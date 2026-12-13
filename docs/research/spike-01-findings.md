@@ -66,3 +66,15 @@ Next steps:
 3. If the slow group is cold starts, try trimming the Worker bundle (for example keep Zod out of the page path).
 
 Verdict for ADR 0005: the fallback trigger ("the free 10 ms CPU limit stops server rendering") has **not** fired, but the stack is **not fully confirmed**. Keep it accepted, flagged amber.
+
+### Per-request CPU from Workers Logs (2026-12-13)
+
+With Workers Logs turned on for `ipl-sim`, 150 requests (curl, one after another, after a few idle minutes) were read back with `cf o11y telemetry query --view events`. Each event carries `cpuTimeMs` and `wallTimeMs`. Every outcome was `ok`.
+
+- CPU time across the 150: p50 3 ms, p90 7 ms, p99 33 ms, max 41 ms. 11 of 150 (7%) were over 10 ms.
+- **The slow ones are at the start.** In request order the first 14 requests had CPU of 41, 23, 4, 33, 3, 3, 18, 24, 2, 27, 36, 3, 25, 22 ms. After about request 14 nearly everything is 1 to 7 ms, with a few stray 9, 10, 15 and 22 ms values (the 15 and 22 are at requests 31 and 33). The tail over 10 ms after the warm-up is 2 of about 136.
+- **Reading (inference):** the high p99 is a warm-up effect on a Worker that has been idle (cold isolate: loading the bundle and running code for the first time), not the steady cost of rendering the page. Steady-state CPU is about 1 to 3 ms, far under the 10 ms limit.
+- Over-limit requests were **not** cut off (`outcome: ok`, status 200), so the free-plan limit did not visibly bite at this size. Do not treat that as a guarantee.
+- Caveats: one client, one region (LHR), 150 events, one session. Scheduler details of when Cloudflare starts new isolates are not verified.
+
+Verdict: the free-plan CPU gate is **passed for steady state** and **at risk for cold starts**. For a game, Lobbies are busy for hours, so a warm Worker is the normal case, but the first request after idle will be slow. The fallback trigger has not fired. Plan: keep the stack, re-measure after the real Lobby page lands (ticket 05), and consider trimming the Worker bundle (Zod is about 80 KiB of its 342 KiB gzipped) to cut warm-up cost.

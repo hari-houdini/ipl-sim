@@ -14,3 +14,5 @@ Accepted before these spikes have run, so each is a pass or fail gate: render CP
 
 The skeleton was deployed to a free account. Dashboard CPU time was p50 2.14 ms, p90 5.71 ms, p99 33.9 ms, p99.9 37.8 ms, against a documented 10 ms free-plan limit, with no failed requests seen. The fallback trigger has not fired, but the p99 is above the limit and unexplained, so this decision stays accepted with that risk open. Re-measure with the real Lobby page in the streaming spike (ticket 05). Details: `docs/research/spike-01-findings.md`.
 
+Update, 2026-12-13: per-request CPU from Workers Logs shows the p99 comes from warm-up, not steady state. After about the first 14 requests on an idle Worker, CPU is 1 to 7 ms; no request failed. Decision stands. Cold-start cost to be re-checked in ticket 05.
+

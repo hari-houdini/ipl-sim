@@ -1,10 +1,25 @@
 import type { Command, CommandResult, Resume } from "./schemas";
 
-/** The one seam between UI and game. The mock and the real game core both implement it. */
+/**
+ * The one doorway (seam) between the screens and the game. The mock and, later, the real game
+ * core both implement it.
+ */
 export interface LobbyAdapter {
-  /** Handle a raw, untrusted message from a viewer (a session id). Validates before acting. */
+  /**
+   * Handles one message from a viewer. The message is untrusted, so it is validated first.
+   *
+   * @param viewer - The viewer's session ID.
+   * @param raw - The unchecked message as received.
+   * @returns `ok` with the new sequence number, or a named error.
+   */
   send(viewer: string, raw: unknown): CommandResult;
-  /** Connect or reconnect. With lastSeq, returns exactly the missed deltas; otherwise a snapshot. */
+  /**
+   * Connects or reconnects a viewer.
+   *
+   * @param viewer - The viewer's session ID.
+   * @param lastSeq - The last event number the viewer saw, if any.
+   * @returns Exactly the missed deltas when `lastSeq` is given, otherwise a full snapshot.
+   */
   connect(viewer: string, lastSeq?: number): Resume;
 }
 

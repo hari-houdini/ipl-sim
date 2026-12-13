@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { LobbyAdapter } from "../../src/server/protocol/adapter";
 import { CommandResult, Delta, Resume } from "../../src/server/protocol/schemas";
 
-/** Reusable: run the same suite against the mock now and the real game core later. */
+/**
+ * The shared rulebook any Lobby implementation must obey. Run it against the mock now and the
+ * real game core later.
+ *
+ * @param name - A label for the implementation being tested.
+ * @param make - Builds a fresh, empty Lobby for each test.
+ */
 export function runLobbyContract(name: string, make: () => LobbyAdapter) {
   describe(`Lobby contract: ${name}`, () => {
     const admin = "s-admin";

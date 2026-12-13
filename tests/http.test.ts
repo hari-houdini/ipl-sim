@@ -2,9 +2,20 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { BASE } from "./config";
 
+/**
+ * Requests the Lobby page from the local test server.
+ *
+ * @param init - Optional request settings, such as headers.
+ * @returns The server's response.
+ */
 const get = (init?: RequestInit) => fetch(`${BASE}/`, init);
 
-// "name=value" of the first Set-Cookie header, split into its parts.
+/**
+ * Reads the single Set-Cookie header and splits it into its parts.
+ *
+ * @param res - A response expected to set exactly one cookie.
+ * @returns The cookie name, value, the raw `name=value` pair, and its lower-cased flags.
+ */
 function sessionCookie(res: Response) {
   const setCookie = res.headers.getSetCookie();
   expect(setCookie).toHaveLength(1);

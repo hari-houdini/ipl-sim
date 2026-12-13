@@ -8,11 +8,24 @@ import {
   type Snapshot,
 } from "../protocol/schemas";
 
+/**
+ * A clock we control by hand, so tests replay the same story with the same times every run.
+ */
 export class FakeClock {
   private t = 0;
+  /**
+   * Reads the current fake time.
+   *
+   * @returns Milliseconds since the clock started.
+   */
   now() {
     return this.t;
   }
+  /**
+   * Moves the fake time forward.
+   *
+   * @param ms - How many milliseconds to add.
+   */
   advance(ms: number) {
     this.t += ms;
   }
@@ -21,6 +34,12 @@ export class FakeClock {
 type P = { id: string; name: string; franchise: string | null; locked: boolean; isAdmin: boolean };
 type DistributiveOmit<T, K extends keyof T> = T extends unknown ? Omit<T, K> : never;
 
+/**
+ * A pretend Lobby that follows the same protocol as the real game, so screens can be built and
+ * tested first. It keeps a numbered log of events and holds secrets that it never sends out.
+ *
+ * @implements {LobbyAdapter}
+ */
 export class MockLobby implements LobbyAdapter {
   // Hidden on purpose: these must never appear in any snapshot or delta (ADR 0002).
   private readonly seed = "mock-secret-seed-0xC0FFEE";
@@ -30,19 +49,35 @@ export class MockLobby implements LobbyAdapter {
   private people: P[] = [];
   private log: Delta[] = [];
 
+  /**
+   * @param clock - The clock used to time-stamp events. Defaults to a new {@link FakeClock}.
+   */
   constructor(private readonly clock = new FakeClock()) {
     void this.seed;
     void this.ratings;
   }
 
+  /** The number of the latest event (0 when nothing has happened yet). */
   private get seq() {
     return this.log.length;
   }
 
+  /**
+   * Adds one event to the numbered log, stamped with the current time.
+   *
+   * @param d - The event, without its number and time.
+   */
   private emit(d: DistributiveOmit<Delta, "seq" | "at">) {
     this.log.push({ ...d, seq: this.seq + 1, at: this.clock.now() } as Delta);
   }
 
+  /**
+   * Checks a viewer's message, applies the rules and records the change.
+   *
+   * @param viewer - The viewer's session ID.
+   * @param raw - The unchecked message as received.
+   * @returns `ok` with the new sequence number, or a named error such as `not_admin`.
+   */
   send(viewer: string, raw: unknown): CommandResult {
     const parsed = Command.safeParse(raw);
     if (!parsed.success) return { ok: false, error: "invalid_command" };
@@ -110,6 +145,13 @@ export class MockLobby implements LobbyAdapter {
     }
   }
 
+  /**
+   * Connects or reconnects a viewer.
+   *
+   * @param viewer - The viewer's session ID.
+   * @param lastSeq - The last event number the viewer saw, if any.
+   * @returns The events they missed (in order), or a full snapshot if they have no valid number.
+   */
   connect(viewer: string, lastSeq?: number): Resume {
     if (lastSeq !== undefined && lastSeq >= 0 && lastSeq <= this.seq) {
       return { kind: "deltas", deltas: this.log.filter((d) => d.seq > lastSeq) };

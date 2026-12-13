@@ -1,16 +1,19 @@
-// Repeatable local latency check for the Lobby page on workerd (`astro preview`).
-// Usage: pnpm measure:latency
-// Wall time includes the local HTTP round trip; it is NOT Cloudflare CPU time and
-// workerd does not enforce the free plan's 10 ms CPU limit locally.
+// Repeatable latency check for the Lobby page.
+// Local (workerd via `astro preview`):  pnpm measure:latency
+// Deployed Worker:  TARGET_URL=https://<name>.<subdomain>.workers.dev/ pnpm measure:latency
+// Wall time includes the HTTP round trip; it is NOT Cloudflare CPU time. For CPU time, read the
+// Worker's metrics in the Cloudflare dashboard after the run. workerd does not enforce the free
+// plan's 10 ms CPU limit locally.
 import { build, preview } from "astro";
 
 const PORT = 4398;
-const URL_ = `http://localhost:${PORT}/`;
+const TARGET = process.env.TARGET_URL;
+const URL_ = TARGET ?? `http://localhost:${PORT}/`;
 const WARMUP = 50;
 const RUNS = 500;
 
-await build({ logLevel: "error" });
-const server = await preview({ logLevel: "error", server: { port: PORT } });
+if (!TARGET) await build({ logLevel: "error" });
+const server = TARGET ? undefined : await preview({ logLevel: "error", server: { port: PORT } });
 try {
   for (let i = 0; i < WARMUP; i++) await (await fetch(URL_)).text();
   const times = [];
@@ -31,5 +34,5 @@ try {
     `n=${RUNS} p50=${q(0.5)}ms p95=${q(0.95)}ms p99=${q(0.99)}ms max=${times.at(-1).toFixed(1)}ms`,
   );
 } finally {
-  await server.stop();
+  await server?.stop();
 }

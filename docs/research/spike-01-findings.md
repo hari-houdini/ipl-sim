@@ -37,3 +37,16 @@ Run on 2026-12-13 with astro 7.5.1, @astrojs/cloudflare 15.0.0, @astrojs/react 7
 3. Streaming path and timers are ticket 05.
 
 Verdict: nothing here argues for the fallback. The one unverified item (free-plan CPU) is the next thing to check.
+
+## Deploy check on the free plan (ticket 24, 2026-12-13)
+
+Deployed with `cf deploy --prebuilt` to a free account as Worker `ipl-sim` (static assets plus the Worker, 338.81 KiB gzipped; Cloudflare reported a Worker startup time of 32 ms). No payment method was needed.
+
+Verified on the live origin:
+- Page returns 200 with the `__Host-sid` cookie (`Path=/; HttpOnly; Secure; SameSite=Lax`).
+- The Content-Security-Policy header and the three other security headers are present.
+- In Chromium the island hydrates ("Lobby is live") with no CSP violation. The only console error is a 404 for `/favicon.ico`.
+- `TARGET_URL=<url> pnpm measure:latency`, 500 requests from one laptop (London edge): p50 191 ms, p95 248 ms, p99 323 ms, max 661 ms. This is wall time including the network, **not CPU time**.
+- Quota use for the whole check: about 600 requests, under 1% of the 100,000 a day shared across the account.
+
+Not verified: CPU time per request. `cf observability tail` showed no events because Workers observability is not enabled on this Worker, and turning it on changes account settings, which was not done. **To close the criterion, read the p99 CPU time from the Cloudflare dashboard (Workers & Pages, ipl-sim, Metrics) after a run of the script and compare with the 10 ms free-plan limit.** Until that number is recorded the CPU gate is open, but nothing so far argues for the fallback: the Worker deploys, starts in 32 ms and serves the page with no errors (no Error 1102 seen).

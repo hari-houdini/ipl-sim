@@ -5,12 +5,12 @@
 **Blocked by:**
 - 01: Walking skeleton on Astro and Cloudflare Workers
 
-**Status:** ready-for-agent (needs the owner to log in with the `cf` CLI and approve the deploy)
+**Status:** partly done: deployed and checked; waiting for the p99 CPU time to be read from the dashboard
 
 **Parent:** the spec in the same folder.
 
-- [ ] The skeleton is deployed to the free plan with no payment method required, and the steps are written down
+- [x] The skeleton is deployed to the free plan with no payment method required, and the steps are written down (see spike 01 findings)
 - [ ] The Lobby page renders without a CPU-exceeded error at the 99th percentile over a repeatable run against the deployed Worker
-- [ ] The session cookie and Content-Security-Policy header are confirmed on the deployed origin, and the island hydrates
+- [x] The session cookie and Content-Security-Policy header are confirmed on the deployed origin, and the island hydrates
 - [ ] Results are added to the spike 01 findings and ADR 0005 is confirmed or revisited, with the fallback trigger named if it fails
-- [ ] Free-plan quota usage after the run is recorded
+- [x] Free-plan quota usage after the run is recorded (about 600 requests)

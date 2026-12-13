@@ -4,9 +4,15 @@ import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { BASE } from "./config";
 
-// Spec: initial JavaScript under 150 KB gzipped.
+/** Spec limit for initial JavaScript: 150 KB gzipped. */
 const BUDGET_BYTES = 150 * 1000;
 
+/**
+ * Measures how big data is after gzip compression, which is what visitors actually download.
+ *
+ * @param data - The file or script text.
+ * @returns Size in bytes at maximum compression.
+ */
 const gz = (data: string | Buffer) => gzipSync(data, { level: 9 }).length;
 
 describe("initial JavaScript budget", () => {

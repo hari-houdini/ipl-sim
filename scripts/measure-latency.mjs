@@ -1,5 +1,5 @@
 // Repeatable local latency check for the Lobby page on workerd (`astro preview`).
-// Usage: npm run measure:latency
+// Usage: pnpm measure:latency
 // Wall time includes the local HTTP round trip; it is NOT Cloudflare CPU time and
 // workerd does not enforce the free plan's 10 ms CPU limit locally.
 import { build, preview } from "astro";

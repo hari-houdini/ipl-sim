@@ -90,8 +90,10 @@ export const devPack = {
     c(24, "Bowler", "India", false, 20, 51, [5, 54, 55, 46, 44]),
   ],
   venues: [
-    { id: "v-01", name: "Fixture Ground", pitch: "balanced" },
-    { id: "v-02", name: "Spin Park", pitch: "spin" },
+    { id: "v-01", name: "Alpha Ground", homeFranchiseId: "f-01", pitch: "flat" },
+    { id: "v-02", name: "Bravo Park", homeFranchiseId: "f-02", pitch: "spin" },
+    { id: "v-03", name: "Charlie Oval", homeFranchiseId: "f-03", pitch: "pace" },
+    { id: "v-04", name: "Delta Dome", homeFranchiseId: "f-04", pitch: "flat" },
   ],
 };
 

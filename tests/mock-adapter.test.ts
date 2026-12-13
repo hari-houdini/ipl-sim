@@ -24,6 +24,13 @@ describe("golden scenario", () => {
     const first = play();
     expect(play()).toEqual(first);
     if (first.kind !== "deltas") throw new Error("expected deltas");
+    expect(first.deltas[3]).toEqual({ seq: 4, at: 2500, type: "locked", id: "b", franchise: "MI" });
+    expect(first.deltas[0]).toEqual({
+      seq: 1,
+      at: 0,
+      type: "joined",
+      participant: { id: "a", name: "Hari", franchise: null, locked: false, isAdmin: true },
+    });
     expect(first.deltas.map((d) => [d.seq, d.at, d.type])).toEqual([
       [1, 0, "joined"],
       [2, 1000, "joined"],

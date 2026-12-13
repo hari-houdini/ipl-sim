@@ -50,8 +50,18 @@ describe("data pack validator", () => {
 
   it("requires a licence for every source", () => {
     const p = copy();
-    p.meta.sources[0].licence = "";
-    expect(issuesFor(p).some((i) => i.rule === "source-licence" || i.rule === "schema")).toBe(true);
+    p.meta.sources[0].licence = "   ";
+    expect(issuesFor(p)).toContainEqual(
+      expect.objectContaining({ rule: "schema", record: "meta.sources.0.licence" }),
+    );
+  });
+
+  it("rejects a venue whose home Franchise does not exist", () => {
+    const p = copy();
+    p.venues[0].homeFranchiseId = "f-99";
+    expect(issuesFor(p)).toContainEqual(
+      expect.objectContaining({ rule: "known-franchise", record: p.venues[0].id }),
+    );
   });
 
   it("rejects an overseas Cricketer marked Uncapped", () => {

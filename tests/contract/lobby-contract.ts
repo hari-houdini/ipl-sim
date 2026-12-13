@@ -82,6 +82,34 @@ export function runLobbyContract(name: string, make: () => LobbyAdapter) {
       for (const d of r.deltas) Delta.parse(d);
     });
 
+    it("tells resuming clients who the new Admin is when the Admin leaves", () => {
+      const l = make();
+      l.send(admin, { type: "join", name: "Hari" });
+      l.send(ann, { type: "join", name: "Ann" });
+      l.send(admin, { type: "leave" });
+      const r = l.connect(ann, 2);
+      if (r.kind !== "deltas") throw new Error("expected deltas");
+      expect(r.deltas.map((d) => d.type)).toEqual(["left", "adminChanged"]);
+      expect(r.deltas[1]).toMatchObject({ type: "adminChanged", id: ann });
+    });
+
+    it("refuses to Lock a second Franchise without an Unlock", () => {
+      const l = make();
+      l.send(admin, { type: "join", name: "Hari" });
+      l.send(admin, { type: "advance" });
+      l.send(admin, { type: "lock", franchise: "MI" });
+      expect(l.send(admin, { type: "lock", franchise: "CSK" })).toEqual({
+        ok: false,
+        error: "already_locked",
+      });
+    });
+
+    it("gives a full snapshot to a client claiming a sequence number from the future", () => {
+      const l = make();
+      l.send(admin, { type: "join", name: "Hari" });
+      expect(l.connect(admin, 99).kind).toBe("snapshot");
+    });
+
     it("a client already up to date receives no deltas", () => {
       const l = make();
       l.send(admin, { type: "join", name: "Hari" });
@@ -94,7 +122,9 @@ export function runLobbyContract(name: string, make: () => LobbyAdapter) {
       l.send(admin, { type: "join", name: "Hari" });
       l.send(admin, { type: "advance" });
       l.send(admin, { type: "lock", franchise: "MI" });
-      const out = JSON.stringify([l.connect(admin), l.connect(admin, 0)]);
+      l.send(ann, { type: "join", name: "Ann" });
+      l.send(admin, { type: "leave" });
+      const out = JSON.stringify([l.connect(ann), l.connect(ann, 0), l.connect(admin)]);
       expect(out).not.toMatch(/seed|rating|mock-secret|0xC0FFEE/i);
     });
   });

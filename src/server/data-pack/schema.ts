@@ -19,7 +19,7 @@ export const Source = z.object({
   id: z.string().min(1).max(32),
   name: z.string().min(1),
   url: z.url(),
-  licence: z.string().min(1, "every source needs a licence"),
+  licence: z.string().trim().min(1, "every source needs a licence"),
 });
 
 /** One Franchise: neutral id, short code (such as MI) and display name. */
@@ -61,11 +61,12 @@ export const CricketerRecord = z.object({
   hidden: HiddenAttributes,
 });
 
-/** A ground, with how its pitch tends to play. */
+/** A ground: the home Franchise's, with how its pitch tends to play (pace, spin or flat). */
 export const VenueRecord = z.object({
   id: NeutralId,
   name: z.string().min(1),
-  pitch: z.enum(["batting", "bowling", "spin", "balanced"]),
+  homeFranchiseId: NeutralId,
+  pitch: z.enum(["pace", "spin", "flat"]),
 });
 
 /** The whole data pack: franchises, Cricketers, venues and the sources behind them. */

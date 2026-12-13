@@ -10,6 +10,7 @@ export const Phase = z.enum(["lobby", "franchise-selection", "auction"]);
 export const FranchiseCode = z.string().regex(/^[A-Z]{2,4}$/);
 /** A Participant's identifier: a short non-empty string. */
 export const ParticipantId = z.string().min(1).max(32);
+/** A display name: 1 to 24 characters after trimming spaces. */
 const Name = z.string().trim().min(1).max(24);
 
 /** Everything a person can ask the game to do. Each message has a `type` field that says which kind it is (a discriminated union), and the server checks the shape before acting. */
@@ -50,36 +51,33 @@ export const Snapshot = z.object({
   participants: z.array(ParticipantView),
 });
 
-/** One numbered change to the Lobby (someone joined, Locked, left, or the Phase changed). Applying deltas in order keeps a client up to date. */
+/** Fields every Delta carries: its sequence number and the time it happened. */
+const DeltaBase = z.object({ seq: z.number().int().positive(), at: z.number() });
+
+/** One numbered change to the Lobby (someone joined, Locked, left, became Admin, or the Phase changed). Applying deltas in order keeps a client up to date. */
 export const Delta = z.discriminatedUnion("type", [
-  z.object({
-    seq: z.number().int().positive(),
-    at: z.number(),
+  DeltaBase.extend({
     type: z.literal("joined"),
     participant: ParticipantView,
   }),
-  z.object({
-    seq: z.number().int().positive(),
-    at: z.number(),
+  DeltaBase.extend({
     type: z.literal("locked"),
     id: ParticipantId,
     franchise: FranchiseCode,
   }),
-  z.object({
-    seq: z.number().int().positive(),
-    at: z.number(),
+  DeltaBase.extend({
     type: z.literal("unlocked"),
     id: ParticipantId,
   }),
-  z.object({
-    seq: z.number().int().positive(),
-    at: z.number(),
+  DeltaBase.extend({
     type: z.literal("left"),
     id: ParticipantId,
   }),
-  z.object({
-    seq: z.number().int().positive(),
-    at: z.number(),
+  DeltaBase.extend({
+    type: z.literal("adminChanged"),
+    id: ParticipantId,
+  }),
+  DeltaBase.extend({
     type: z.literal("phase"),
     phase: Phase,
   }),
@@ -95,6 +93,7 @@ export const ErrorCode = z.enum([
   "not_locked",
   "name_taken",
   "invalid_command",
+  "already_locked",
 ]);
 
 /** The reply to a command: `ok` with the new sequence number, or a named error. */

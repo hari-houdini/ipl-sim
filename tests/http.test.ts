@@ -29,7 +29,7 @@ function sessionCookie(res: Response) {
   };
 }
 
-// 256 bits of randomness as base64url is 43 characters.
+/** What a valid session ID looks like: 256 bits of randomness as 43 base64url characters. */
 const SESSION_VALUE = /^[A-Za-z0-9_-]{43}$/;
 
 describe("Lobby page over HTTP", () => {

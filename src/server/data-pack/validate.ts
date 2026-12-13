@@ -102,6 +102,11 @@ export function validatePack(input: unknown, rules: PackRules = FULL_RULES): Pac
     codes.add(f.code);
   }
 
+  const franchiseIds = new Set(pack.franchises.map((f) => f.id));
+  for (const v of pack.venues)
+    if (!franchiseIds.has(v.homeFranchiseId))
+      add("known-franchise", v.id, `home Franchise "${v.homeFranchiseId}" does not exist`);
+
   const sources = new Set(pack.meta.sources.map((s) => s.id));
   for (const c of pack.cricketers) {
     if (!sources.has(c.sourceId))

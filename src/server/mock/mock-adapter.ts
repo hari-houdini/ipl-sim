@@ -1,8 +1,10 @@
+import type { z } from "zod";
 import type { LobbyAdapter } from "../protocol/adapter";
 import {
   Command,
   type CommandResult,
   type Delta,
+  type ParticipantView,
   type Phase,
   type Resume,
   type Snapshot,
@@ -31,7 +33,9 @@ export class FakeClock {
   }
 }
 
-type P = { id: string; name: string; franchise: string | null; locked: boolean; isAdmin: boolean };
+/** One Participant as the mock stores them: the same fields everyone may see. */
+type P = z.infer<typeof ParticipantView>;
+/** Like `Omit`, but applied to each member of a union separately, so every event keeps its own fields. */
 type DistributiveOmit<T, K extends keyof T> = T extends unknown ? Omit<T, K> : never;
 
 /**
@@ -105,6 +109,7 @@ export class MockLobby implements LobbyAdapter {
     switch (cmd.type) {
       case "lock": {
         if (this.phase !== "franchise-selection") return { ok: false, error: "wrong_phase" };
+        if (me.locked) return { ok: false, error: "already_locked" };
         if (this.people.some((p) => p.id !== viewer && p.locked && p.franchise === cmd.franchise))
           return { ok: false, error: "franchise_taken" };
         me.franchise = cmd.franchise;
@@ -135,8 +140,12 @@ export class MockLobby implements LobbyAdapter {
       }
       case "leave": {
         this.people = this.people.filter((p) => p.id !== viewer);
-        if (me.isAdmin && this.people[0]) this.people[0].isAdmin = true;
         this.emit({ type: "left", id: viewer });
+        const heir = this.people[0];
+        if (me.isAdmin && heir) {
+          heir.isAdmin = true;
+          this.emit({ type: "adminChanged", id: heir.id });
+        }
         return { ok: true, seq: this.seq };
       }
       default:

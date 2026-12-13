@@ -9,9 +9,9 @@ None (can start immediately)
 
 **Parent:** the spec in the same folder.
 
-- [ ] Zod v4 schemas for commands, snapshots and deltas exist in one place and reject malformed messages on the server side
-- [ ] The browser bundle contains no Zod runtime (a test fails if it does); client code uses inferred types only
-- [ ] The mock adapter replays a scripted golden scenario deterministically on a fake clock
-- [ ] A client that reconnects with its last sequence number receives exactly the deltas it missed, in order
-- [ ] Contract tests run against the mock adapter and are structured to be reused against another implementation
-- [ ] A redaction test proves no snapshot or delta contains a hidden rating or the Lobby seed
+- [x] Zod v4 schemas for commands, snapshots and deltas exist in one place and reject malformed messages on the server side
+- [x] The browser bundle contains no Zod runtime (a test fails if it does); client code uses inferred types only
+- [x] The mock adapter replays a scripted golden scenario deterministically on a fake clock
+- [x] A client that reconnects with its last sequence number receives exactly the deltas it missed, in order
+- [x] Contract tests run against the mock adapter and are structured to be reused against another implementation
+- [x] A redaction test proves no snapshot or delta contains a hidden rating or the Lobby seed

@@ -1,0 +1,25 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { describe, expect, it } from "vitest";
+import { BASE } from "./config";
+
+// Spec: initial JavaScript under 150 KB gzipped.
+const BUDGET_BYTES = 150 * 1000;
+
+const gz = (data: string | Buffer) => gzipSync(data, { level: 9 }).length;
+
+describe("initial JavaScript budget", () => {
+  it("stays under 150 KB gzipped for the Lobby page", async () => {
+    // Upper bound: every client script the build emitted, plus the inline scripts.
+    const dir = ".cloudflare/output/v1/workers/default/assets/_astro";
+    const emitted = readdirSync(dir)
+      .filter((f) => f.endsWith(".js"))
+      .map((f) => gz(readFileSync(join(dir, f))));
+    const html = await (await fetch(`${BASE}/`)).text();
+    const inline = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => gz(m[1]));
+    const total = [...emitted, ...inline].reduce((a, b) => a + b, 0);
+    expect(emitted.length).toBeGreaterThan(0);
+    expect(total).toBeLessThan(BUDGET_BYTES);
+  });
+});

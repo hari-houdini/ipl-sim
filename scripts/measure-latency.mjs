@@ -21,7 +21,9 @@ try {
   }
   times.sort((a, b) => a - b);
   const q = (p) => times[Math.floor(p * (times.length - 1))].toFixed(1);
-  console.log(`n=${RUNS} p50=${q(0.5)}ms p95=${q(0.95)}ms p99=${q(0.99)}ms max=${times.at(-1).toFixed(1)}ms`);
+  console.log(
+    `n=${RUNS} p50=${q(0.5)}ms p95=${q(0.95)}ms p99=${q(0.99)}ms max=${times.at(-1).toFixed(1)}ms`,
+  );
 } finally {
   await server.stop();
 }

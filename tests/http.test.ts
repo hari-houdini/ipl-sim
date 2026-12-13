@@ -78,7 +78,9 @@ describe("Lobby page over HTTP", () => {
       const res = await get();
       const csp = res.headers.get("content-security-policy") ?? "";
       const html = await res.text();
-      const inline = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+      const inline = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(
+        (m) => m[1],
+      );
       expect(inline.length).toBeGreaterThan(0); // the island bootstrap is inline
       for (const body of inline) {
         const hash = createHash("sha256").update(body).digest("base64");
@@ -90,7 +92,9 @@ describe("Lobby page over HTTP", () => {
       const res = await get();
       expect(res.headers.get("x-content-type-options")).toBe("nosniff");
       expect(res.headers.get("referrer-policy")).toBe("same-origin");
-      expect(res.headers.get("permissions-policy")).toBe("camera=(), microphone=(), geolocation=()");
+      expect(res.headers.get("permissions-policy")).toBe(
+        "camera=(), microphone=(), geolocation=()",
+      );
     });
   });
 

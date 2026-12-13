@@ -5,7 +5,7 @@
 **Blocked by:**
 None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done locally; the free-plan deploy and CPU check is deferred to ticket 24
 
 **Parent:** the spec in the same folder.
 

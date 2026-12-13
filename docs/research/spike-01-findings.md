@@ -50,3 +50,19 @@ Verified on the live origin:
 - Quota use for the whole check: about 600 requests, under 1% of the 100,000 a day shared across the account.
 
 Not verified: CPU time per request. `cf observability tail` showed no events because Workers observability is not enabled on this Worker, and turning it on changes account settings, which was not done. **To close the criterion, read the p99 CPU time from the Cloudflare dashboard (Workers & Pages, ipl-sim, Metrics) after a run of the script and compare with the 10 ms free-plan limit.** Until that number is recorded the CPU gate is open, but nothing so far argues for the fallback: the Worker deploys, starts in 32 ms and serves the page with no errors (no Error 1102 seen).
+
+### CPU time read from the dashboard (2026-12-13)
+
+Cloudflare dashboard, Worker `ipl-sim`, after about 600 requests (500 from the latency script plus checks): **p50 2.14 ms, p90 5.71 ms, p99 33.9 ms, p99.9 37.8 ms.** A further 300 requests afterwards all returned 200, so no non-200 response was seen in about 900 requests, including no Error 1102.
+
+How to read this (inference, not verified):
+- The documented free-plan limit is 10 ms of CPU per HTTP request ([Workers limits](https://developers.cloudflare.com/workers/platform/limits/#cpu-time)). The typical request is far under it, but **p99 is above it**, so the criterion "no CPU-exceeded error at p99" is **not cleanly met**.
+- The jump from p90 (5.7 ms) to p99 (33.9 ms) with p99.9 close behind (37.8 ms) looks like a separate slow group of about 1 to 2 percent of requests, most likely cold starts (a new isolate loading the 342 KiB Worker bundle with Zod). That is a guess until we can see per-request logs.
+- Why none of those requests failed with 1102 is unexplained. We should not rely on it.
+
+Next steps:
+1. Enable Workers observability on a test Worker (account setting, needs the owner's approval) to see which requests are slow.
+2. Measure again with the real Lobby page and the first Durable Object call in ticket 05, since real requests do more work than this skeleton.
+3. If the slow group is cold starts, try trimming the Worker bundle (for example keep Zod out of the page path).
+
+Verdict for ADR 0005: the fallback trigger ("the free 10 ms CPU limit stops server rendering") has **not** fired, but the stack is **not fully confirmed**. Keep it accepted, flagged amber.

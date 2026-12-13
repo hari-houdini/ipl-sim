@@ -9,3 +9,8 @@ The web app is Astro 7 with React islands, server-rendered on Cloudflare Workers
 The fallback is the same Astro app on the Node adapter with Lobbies in memory on an always-on machine. We switch if the free 10 ms CPU limit stops server rendering, if streaming through the service binding fails, if the `@astrojs/cloudflare` 15 adapter proves unstable, or if Cloudflare changes the free terms. SvelteKit is the framework to try next.
 
 Accepted before these spikes have run, so each is a pass or fail gate: render CPU on the free plan, the SSE and WebSocket path with resume after eviction, hibernation with alarm-driven timers, the v15 adapter with a `__Host-` cookie and CSP, the gzip JavaScript budget, and a quota burn test. Evidence and sources are in `docs/research/stack-and-hosting.md`.
+
+## Note, 2026-12-13: free-plan CPU check
+
+The skeleton was deployed to a free account. Dashboard CPU time was p50 2.14 ms, p90 5.71 ms, p99 33.9 ms, p99.9 37.8 ms, against a documented 10 ms free-plan limit, with no failed requests seen. The fallback trigger has not fired, but the p99 is above the limit and unexplained, so this decision stays accepted with that risk open. Re-measure with the real Lobby page in the streaming spike (ticket 05). Details: `docs/research/spike-01-findings.md`.
+

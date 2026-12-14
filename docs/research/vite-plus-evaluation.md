@@ -1,5 +1,7 @@
 # Vite+ evaluation (ipl-sim)
 
+> **Snapshot.** Written on 2026-12-13, before ticket 26 pinned every dependency exactly, moved to TypeScript 7 and replaced `astro check` with `pnpm typecheck` (ADR 0007). Version ranges and `astro check` mentions below describe that earlier state.
+
 Research date: 2026-12-13. All "accessed" dates are 2026-12-13. Facts come from the Vite+ docs site, the `voidzero-dev/vite-plus` repo (README, `docs/guide/*.md` on `main`, issues, GitHub API), the npm registry and the VoidZero 1.0 post. Repo facts come from files in this checkout. Anything inferred rather than read from a source is labelled **Inference**; gaps are under "Uncertainties".
 
 ## Summary and recommendation

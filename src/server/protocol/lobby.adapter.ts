@@ -1,4 +1,4 @@
-import type { Command, CommandResult, Resume } from "./schemas";
+import type { Command, CommandResult, Resume } from "./protocol.schema";
 
 /**
  * The one doorway (seam) between the screens and the game. The mock and, later, the real game

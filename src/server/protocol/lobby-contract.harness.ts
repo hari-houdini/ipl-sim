@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { LobbyAdapter } from "../../src/server/protocol/adapter";
-import { CommandResult, Delta, Resume } from "../../src/server/protocol/schemas";
+import type { LobbyAdapter } from "./lobby.adapter";
+import { CommandResult, Delta, Resume } from "./protocol.schema";
 
 /**
  * The shared rulebook any Lobby implementation must obey. Run it against the mock now and the

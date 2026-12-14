@@ -9,7 +9,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "vitest run",
-    "measure:latency": "node scripts/measure-latency.mjs",
+    "measure:latency": "node scripts/latency.script.mjs",
     "lint": "biome check",
     "format": "biome check --write"
   },

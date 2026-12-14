@@ -1,5 +1,5 @@
 import { build, preview } from "astro";
-import { PORT } from "./config";
+import { PORT } from "./test-server.config";
 
 let server: Awaited<ReturnType<typeof preview>> | undefined;
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { FakeClock, MockLobby } from "../src/server/mock/mock-adapter";
-import { runLobbyContract } from "./contract/lobby-contract";
+import { runLobbyContract } from "../protocol/lobby-contract.harness";
+import { FakeClock, MockLobby } from "./mock-lobby.adapter";
 
 runLobbyContract("mock adapter", () => new MockLobby(new FakeClock()));
 

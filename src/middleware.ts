@@ -1,5 +1,5 @@
 import { defineMiddleware } from "astro:middleware";
-import { newSessionId, SessionId } from "./server/session";
+import { newSessionId, SessionId } from "./server/session.service";
 
 /** Name of the session cookie. The `__Host-` prefix makes browsers insist on Secure, Path=/ and no Domain. */
 const SESSION_COOKIE = "__Host-sid";

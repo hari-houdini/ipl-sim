@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { BASE } from "./config";
+import { BASE } from "../tests/test-server.config";
 
 /** Spec limit for initial JavaScript: 150 KB gzipped. */
 const BUDGET_BYTES = 150 * 1000;

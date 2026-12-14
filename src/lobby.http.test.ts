@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { BASE } from "./config";
+import { BASE } from "../tests/test-server.config";
 
 /**
  * Requests the Lobby page from the local test server.

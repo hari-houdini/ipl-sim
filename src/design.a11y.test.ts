@@ -1,8 +1,8 @@
 import axe from "axe-core";
 import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
-import { ACCENTED_FRANCHISE_CODES } from "../src/design/franchise-accents";
-import { BASE } from "./config";
+import { BASE } from "../tests/test-server.config";
+import { ACCENTED_FRANCHISE_CODES } from "./design/franchise-accents.const";
 
 /**
  * Fetches a page and returns its HTML together with all the CSS it uses

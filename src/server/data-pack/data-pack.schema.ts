@@ -1,6 +1,6 @@
 // Server-only. The data pack is loaded and checked on the server; browsers never receive it whole.
 import { z } from "zod";
-import { FranchiseCode } from "../protocol/schemas";
+import { FranchiseCode } from "../protocol/protocol.schema";
 
 /** A neutral, meaning-free identifier such as `c-007`. The engine and screens use only these. */
 const NeutralId = z.string().regex(/^[a-z]-[a-z0-9-]+$/, "must look like c-001");

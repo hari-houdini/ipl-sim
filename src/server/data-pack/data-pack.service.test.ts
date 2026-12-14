@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { FULL_RULES, validatePack, visibleFacts } from "../src/server/data-pack/validate";
-import { devPack, FIXTURE_RULES } from "./fixtures/dev-pack";
+import { FULL_RULES, validatePack, visibleFacts } from "./data-pack.service";
+import { devPack, FIXTURE_RULES } from "./dev-pack.const";
 
 /** Makes an independent deep copy of the fixture so a test can break it safely. */
 const copy = () => structuredClone(devPack) as typeof devPack;

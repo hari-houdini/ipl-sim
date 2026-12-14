@@ -10,10 +10,10 @@
   --color-text: #eef1f7;
   --color-text-muted: #a9b4c8;
   --color-link: #7cc4ff;
-  --color-focus: #ffd24a;
+  --color-focus: #ffffff;
 
   /* One accent per Franchise code, from our own palette (no team colours or logos). */
-  --accent-default: #c4cde0;
+  --accent-default: #8fa0c0;
   --accent-csk: #ffd23f;
   --accent-mi: #4aa3ff;
   --accent-rcb: #ff5a5f;

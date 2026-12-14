@@ -1,6 +1,7 @@
 import axe from "axe-core";
 import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
+import { ACCENTED_FRANCHISE_CODES } from "../src/design/franchise-accents";
 import { BASE } from "./config";
 
 /**
@@ -25,12 +26,15 @@ async function load(path: string) {
  *
  * @param css - The stylesheet text.
  * @param name - The property name without the leading dashes, such as `color-bg`.
- * @returns The value as written, such as `#0b0f1a`.
+ * @returns The colour as a six-digit `#rrggbb` value, such as `#0b0f1a`.
+ * @throws If the property is missing or is not a `#rrggbb` colour.
  */
 function token(css: string, name: string): string {
-  const match = css.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`));
+  const match = css.match(new RegExp(`--${name}:\\s*#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})\\b`));
   if (!match) throw new Error(`token --${name} not found`);
-  return match[1];
+  const hex = match[1];
+  // The build shortens colours such as #ffffff to #fff; expand them back.
+  return `#${hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex}`;
 }
 
 /**
@@ -60,7 +64,7 @@ function contrast(a: string, b: string): number {
 }
 
 /** The accent token names under test: one per Franchise code plus the neutral fallback. */
-const ACCENTS = ["csk", "mi", "rcb", "kkr", "dc", "pbks", "rr", "srh", "gt", "lsg", "default"];
+const ACCENTS = [...ACCENTED_FRANCHISE_CODES.map((c) => c.toLowerCase()), "default"];
 
 describe("design foundation", () => {
   it("passes an automated accessibility check on the Lobby page and the design preview", async () => {
@@ -110,8 +114,32 @@ describe("design foundation", () => {
     expect(new Set(accents).size).toBe(accents.length);
     const doc = new JSDOM(html).window.document;
     const chips = [...doc.querySelectorAll("[data-franchise]")].map((c) => c.textContent);
-    expect(chips).toEqual(["CSK", "MI", "RCB", "KKR", "DC", "PBKS", "RR", "SRH", "GT", "LSG"]);
+    expect(chips).toEqual([...ACCENTED_FRANCHISE_CODES]);
     expect(doc.querySelectorAll("img, svg").length).toBe(0);
+  });
+
+  it("keeps focus rings distinct from every Franchise accent", async () => {
+    const { css } = await load("/design");
+    const focus = token(css, "color-focus");
+    for (const name of ACCENTS) {
+      const accent = token(css, `accent-${name}`);
+      const distance = [1, 3, 5]
+        .map(
+          (i) =>
+            Number.parseInt(focus.slice(i, i + 2), 16) -
+            Number.parseInt(accent.slice(i, i + 2), 16),
+        )
+        .reduce((sum, d) => sum + Math.abs(d), 0);
+      expect(distance, name).toBeGreaterThan(90);
+    }
+  });
+
+  it("widens the match centre to side-by-side panels on desktop screens", async () => {
+    const { css } = await load("/design");
+    // The build may rewrite `(min-width: 60rem)` as `(width>=60rem)`; accept either.
+    expect(css).toMatch(
+      /@media\s*\((min-width:\s*60rem|width\s*>=\s*60rem)\)\s*\{\s*\.match-centre/,
+    );
   });
 
   it("replaces animation with static changes under reduced motion", async () => {

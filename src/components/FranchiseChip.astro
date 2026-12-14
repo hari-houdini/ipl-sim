@@ -1,0 +1,11 @@
+---
+import type { ACCENTED_FRANCHISE_CODES } from "../design/franchise-accents";
+
+/** The inputs a Franchise code chip accepts. */
+interface Props {
+  /** The Franchise code to show, such as MI. Shown as text only; there are no logos. */
+  code: (typeof ACCENTED_FRANCHISE_CODES)[number];
+}
+const { code } = Astro.props;
+---
+<span class="chip" data-franchise={code}>{code}</span>

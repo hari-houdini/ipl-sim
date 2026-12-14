@@ -5,12 +5,12 @@
 **Blocked by:**
 - 01: Walking skeleton on Astro and Cloudflare Workers
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Parent:** the spec in the same folder.
 
-- [ ] All text meets WCAG 2.1 AA contrast on the dark palette and focus is always visible
-- [ ] Under reduced motion, animations are replaced by static state changes
-- [ ] The shell works at phone and desktop widths and the match-centre layout switches correctly
-- [ ] Franchise codes render with one accent per Franchise in our own palette
-- [ ] An automated accessibility check runs in the test suite against the shell
+- [x] All text meets WCAG 2.1 AA contrast on the dark palette and focus is always visible
+- [x] Under reduced motion, animations are replaced by static state changes
+- [x] The shell works at phone and desktop widths and the match-centre layout switches correctly
+- [x] Franchise codes render with one accent per Franchise in our own palette
+- [x] An automated accessibility check runs in the test suite against the shell

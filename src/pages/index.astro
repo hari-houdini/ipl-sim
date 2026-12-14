@@ -1,23 +1,8 @@
 ---
 import LobbyIsland from "../components/LobbyIsland";
+import Shell from "../layouts/Shell.astro";
 export const prerender = false;
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
-    <title>IPL Sim</title>
-    <style>
-      :root { color-scheme: dark; }
-      body { margin: 0; padding: 2rem 1rem; background: #0e1116; color: #eef1f5; font: 1rem/1.5 system-ui, sans-serif; }
-    </style>
-  </head>
-  <body>
-    <main>
-      <h1>Lobby</h1>
-      <LobbyIsland client:load />
-    </main>
-  </body>
-</html>
+<Shell title="Lobby">
+  <LobbyIsland client:load />
+</Shell>

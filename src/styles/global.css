@@ -1,0 +1,201 @@
+/* Stadium-at-night design foundation. Dark only (no light theme). All values are tokens below. */
+:root {
+  color-scheme: dark;
+
+  /* Colour: surfaces and text. Every text/surface pair is checked for WCAG 2.1 AA in tests. */
+  --color-bg: #0b0f1a;
+  --color-surface: #141b2b;
+  --color-surface-raised: #1c2538;
+  --color-border: #4a5877;
+  --color-text: #eef1f7;
+  --color-text-muted: #a9b4c8;
+  --color-link: #7cc4ff;
+  --color-focus: #ffffff;
+
+  /* One accent per Franchise code, from our own palette (no team colours or logos). */
+  --accent-default: #8fa0c0;
+  --accent-csk: #ffd23f;
+  --accent-mi: #4aa3ff;
+  --accent-rcb: #ff5a5f;
+  --accent-kkr: #b388ff;
+  --accent-dc: #4dd0e1;
+  --accent-pbks: #ff8a65;
+  --accent-rr: #ff6fb5;
+  --accent-srh: #ffa726;
+  --accent-gt: #7fdbca;
+  --accent-lsg: #9ccc65;
+
+  /* Type */
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* Shape and motion */
+  --radius: 0.5rem;
+  --motion-fast: 120ms;
+  --motion-base: 240ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: var(--text-base) / 1.5 var(--font-body);
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  margin: 0 0 var(--space-3);
+}
+h1 {
+  font-size: var(--text-xl);
+}
+h2 {
+  font-size: var(--text-lg);
+}
+
+a {
+  color: var(--color-link);
+}
+
+/* Focus is always visible, on every interactive element. */
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-2);
+  top: -4rem;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface-raised);
+  border-radius: var(--radius);
+  transition: top var(--motion-fast) var(--motion-ease);
+}
+.skip-link:focus {
+  top: var(--space-2);
+}
+
+.shell-header {
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.shell-title {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.shell-main {
+  padding: var(--space-4);
+  max-width: 80rem;
+  margin: 0 auto;
+}
+
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+}
+.muted {
+  color: var(--color-text-muted);
+}
+
+/* Franchise code chip: text only, accent from the data-franchise attribute. */
+.chip {
+  --accent: var(--accent-default);
+  display: inline-block;
+  padding: var(--space-1) var(--space-3);
+  border: 2px solid var(--accent);
+  border-radius: 999px;
+  background: var(--color-surface-raised);
+  color: var(--accent);
+  font: 700 var(--text-sm) / 1.2 var(--font-mono);
+  letter-spacing: 0.08em;
+}
+.chip[data-franchise="CSK"] {
+  --accent: var(--accent-csk);
+}
+.chip[data-franchise="MI"] {
+  --accent: var(--accent-mi);
+}
+.chip[data-franchise="RCB"] {
+  --accent: var(--accent-rcb);
+}
+.chip[data-franchise="KKR"] {
+  --accent: var(--accent-kkr);
+}
+.chip[data-franchise="DC"] {
+  --accent: var(--accent-dc);
+}
+.chip[data-franchise="PBKS"] {
+  --accent: var(--accent-pbks);
+}
+.chip[data-franchise="RR"] {
+  --accent: var(--accent-rr);
+}
+.chip[data-franchise="SRH"] {
+  --accent: var(--accent-srh);
+}
+.chip[data-franchise="GT"] {
+  --accent: var(--accent-gt);
+}
+.chip[data-franchise="LSG"] {
+  --accent: var(--accent-lsg);
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  margin: 0 0 var(--space-4);
+  list-style: none;
+}
+
+/* Match centre: one stacked column on phones, side-by-side panels on wide screens. */
+.match-centre {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: 1fr;
+}
+@media (min-width: 60rem) {
+  .match-centre {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+/* Reduced motion: no animation or transition; state changes are instant. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: the user's motion preference must beat every component style */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: the user's motion preference must beat every component style */
+    transition: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: the user's motion preference must beat every component style */
+    scroll-behavior: auto !important;
+  }
+}

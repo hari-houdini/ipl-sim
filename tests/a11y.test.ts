@@ -1,0 +1,158 @@
+import axe from "axe-core";
+import { JSDOM } from "jsdom";
+import { describe, expect, it } from "vitest";
+import { ACCENTED_FRANCHISE_CODES } from "../src/design/franchise-accents";
+import { BASE } from "./config";
+
+/**
+ * Fetches a page and returns its HTML together with all the CSS it uses
+ * (inline style tags and linked stylesheets).
+ *
+ * @param path - The page path, such as `/design`.
+ * @returns The page HTML and the combined CSS text.
+ */
+async function load(path: string) {
+  const html = await (await fetch(`${BASE}${path}`)).text();
+  const doc = new JSDOM(html).window.document;
+  let css = [...doc.querySelectorAll("style")].map((s) => s.textContent).join("\n");
+  for (const link of doc.querySelectorAll('link[rel="stylesheet"]')) {
+    css += `\n${await (await fetch(new URL(link.getAttribute("href") ?? "", BASE))).text()}`;
+  }
+  return { html, css };
+}
+
+/**
+ * Reads a CSS custom property's colour value from the combined stylesheet.
+ *
+ * @param css - The stylesheet text.
+ * @param name - The property name without the leading dashes, such as `color-bg`.
+ * @returns The colour as a six-digit `#rrggbb` value, such as `#0b0f1a`.
+ * @throws If the property is missing or is not a `#rrggbb` colour.
+ */
+function token(css: string, name: string): string {
+  const match = css.match(new RegExp(`--${name}:\\s*#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})\\b`));
+  if (!match) throw new Error(`token --${name} not found`);
+  const hex = match[1];
+  // The build shortens colours such as #ffffff to #fff; expand them back.
+  return `#${hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex}`;
+}
+
+/**
+ * Computes the WCAG 2.1 relative luminance of a `#rrggbb` colour.
+ *
+ * @param hex - The colour.
+ * @returns A number from 0 (black) to 1 (white).
+ */
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * Computes the WCAG contrast ratio between two colours.
+ *
+ * @param a - One colour as `#rrggbb`.
+ * @param b - The other colour as `#rrggbb`.
+ * @returns The ratio, from 1 to 21.
+ */
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** The accent token names under test: one per Franchise code plus the neutral fallback. */
+const ACCENTS = [...ACCENTED_FRANCHISE_CODES.map((c) => c.toLowerCase()), "default"];
+
+describe("design foundation", () => {
+  it("passes an automated accessibility check on the Lobby page and the design preview", async () => {
+    for (const path of ["/", "/design"]) {
+      const { html } = await load(path);
+      const dom = new JSDOM(html, { runScripts: "outside-only" });
+      // jsdom cannot compute colours, so contrast is checked from the tokens in the next tests.
+      const results = await axe.run(dom.window.document.documentElement, {
+        rules: { "color-contrast": { enabled: false } },
+      });
+      expect(results.violations.map((v) => `${path}: ${v.id}`)).toEqual([]);
+    }
+  });
+
+  it("keeps all text at WCAG AA contrast on the dark palette", async () => {
+    const { css } = await load("/design");
+    const surfaces = ["color-bg", "color-surface", "color-surface-raised"].map((n) =>
+      token(css, n),
+    );
+    for (const text of ["color-text", "color-text-muted", "color-link"]) {
+      for (const surface of surfaces) {
+        expect(contrast(token(css, text), surface), `${text} on ${surface}`).toBeGreaterThanOrEqual(
+          4.5,
+        );
+      }
+    }
+    // Chips draw their accent as text on the raised surface.
+    for (const name of ACCENTS) {
+      expect(
+        contrast(token(css, `accent-${name}`), token(css, "color-surface-raised")),
+        name,
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("gives focus an indicator that stands out from every surface", async () => {
+    const { css } = await load("/design");
+    for (const surface of ["color-bg", "color-surface", "color-surface-raised"]) {
+      expect(contrast(token(css, "color-focus"), token(css, surface))).toBeGreaterThanOrEqual(3);
+    }
+    expect(css).toMatch(/:focus-visible\s*\{[^}]*outline:\s*3px/);
+  });
+
+  it("gives each Franchise code its own accent", async () => {
+    const { html, css } = await load("/design");
+    const accents = ACCENTS.map((n) => token(css, `accent-${n}`).toLowerCase());
+    expect(new Set(accents).size).toBe(accents.length);
+    const doc = new JSDOM(html).window.document;
+    const chips = [...doc.querySelectorAll("[data-franchise]")].map((c) => c.textContent);
+    expect(chips).toEqual([...ACCENTED_FRANCHISE_CODES]);
+    expect(doc.querySelectorAll("img, svg").length).toBe(0);
+  });
+
+  it("keeps focus rings distinct from every Franchise accent", async () => {
+    const { css } = await load("/design");
+    const focus = token(css, "color-focus");
+    for (const name of ACCENTS) {
+      const accent = token(css, `accent-${name}`);
+      const distance = [1, 3, 5]
+        .map(
+          (i) =>
+            Number.parseInt(focus.slice(i, i + 2), 16) -
+            Number.parseInt(accent.slice(i, i + 2), 16),
+        )
+        .reduce((sum, d) => sum + Math.abs(d), 0);
+      expect(distance, name).toBeGreaterThan(90);
+    }
+  });
+
+  it("widens the match centre to side-by-side panels on desktop screens", async () => {
+    const { css } = await load("/design");
+    // The build may rewrite `(min-width: 60rem)` as `(width>=60rem)`; accept either.
+    expect(css).toMatch(
+      /@media\s*\((min-width:\s*60rem|width\s*>=\s*60rem)\)\s*\{\s*\.match-centre/,
+    );
+  });
+
+  it("replaces animation with static changes under reduced motion", async () => {
+    const { css } = await load("/design");
+    const block = css.match(/prefers-reduced-motion:\s*reduce\)\s*\{(.*?\})\s*\}/s)?.[1] ?? "";
+    expect(block).toMatch(/animation:\s*none/);
+    expect(block).toMatch(/transition:\s*none/);
+  });
+
+  it("offers a skip link and a main landmark on every page", async () => {
+    const { html } = await load("/");
+    const doc = new JSDOM(html).window.document;
+    expect(doc.querySelector('a[href="#main"]')?.textContent).toBe("Skip to content");
+    expect(doc.querySelector("main#main")).not.toBeNull();
+  });
+});

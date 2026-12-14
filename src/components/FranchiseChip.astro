@@ -1,0 +1,9 @@
+---
+/** The inputs a Franchise code chip accepts. */
+interface Props {
+  /** The Franchise code to show, such as MI. Shown as text only; there are no logos. */
+  code: string;
+}
+const { code } = Astro.props;
+---
+<span class="chip" data-franchise={code}>{code}</span>

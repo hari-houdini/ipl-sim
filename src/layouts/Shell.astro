@@ -1,0 +1,29 @@
+---
+import "../styles/global.css";
+
+/** The inputs the page shell accepts. */
+interface Props {
+  /** Page title, shown in the browser tab and as the main heading. */
+  title: string;
+}
+const { title } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>{title} · IPL Sim</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="shell-header">
+      <span class="shell-title">IPL Sim</span>
+    </header>
+    <main id="main" class="shell-main" tabindex="-1">
+      <h1>{title}</h1>
+      <slot />
+    </main>
+  </body>
+</html>

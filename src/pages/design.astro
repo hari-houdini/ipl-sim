@@ -1,0 +1,16 @@
+---
+import FranchiseChip from "../components/FranchiseChip.astro";
+import { ACCENTED_FRANCHISE_CODES } from "../design/franchise-accents";
+import Shell from "../layouts/Shell.astro";
+export const prerender = false;
+---
+<Shell title="Design preview">
+  <p class="muted">Franchise codes and the match-centre layout, for checking the look.</p>
+  <ul class="chip-row" aria-label="Franchise codes">
+    {ACCENTED_FRANCHISE_CODES.map((code) => <li><FranchiseChip code={code} /></li>)}
+  </ul>
+  <div class="match-centre">
+    <section class="panel" aria-labelledby="main-panel"><h2 id="main-panel">Match</h2></section>
+    <section class="panel" aria-labelledby="side-panel"><h2 id="side-panel">Scorecard</h2></section>
+  </div>
+</Shell>

@@ -3,11 +3,18 @@
  * from Astro's `security.csp` setting.
  *
  * @param response - The page's response.
- * @returns The same response with the safety headers set.
+ * @returns The response with the safety headers set. A reply fetched from another Worker has read-only
+ * headers, so for that case a copy is returned (the body is passed on, not read).
  */
 export function addSafetyHeaders(response: Response): Response {
-  response.headers.set("X-Content-Type-Options", "nosniff");
-  response.headers.set("Referrer-Policy", "same-origin");
-  response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-  return response;
+  let target = response;
+  try {
+    target.headers.set("X-Content-Type-Options", "nosniff");
+  } catch {
+    target = new Response(response.body, response);
+    target.headers.set("X-Content-Type-Options", "nosniff");
+  }
+  target.headers.set("Referrer-Policy", "same-origin");
+  target.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  return target;
 }

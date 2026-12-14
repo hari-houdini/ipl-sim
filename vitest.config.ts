@@ -15,6 +15,8 @@ export default defineConfig({
         "src/**/*.harness.ts",
         "src/server/data-pack/dev-pack.const.ts",
         "src/middleware.ts", // Astro glue only; logic is in tested services
+        "src/pages/**", // Astro routes run inside workerd; the .http.test.ts files drive them over HTTP
+        "src/game/game.worker.ts", // runs inside workerd (Durable Object); driven over HTTP by the streaming and hibernation tests
       ],
       thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 },
     },

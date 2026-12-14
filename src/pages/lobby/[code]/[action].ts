@@ -1,0 +1,30 @@
+import { env } from "cloudflare:workers";
+import type { APIRoute } from "astro";
+import { LobbyCode } from "../../../game/room-command.schema";
+import { isSameOrigin } from "../../../server/same-origin.service";
+
+export const prerender = false;
+
+/** The actions a browser may ask a room for. */
+const ACTIONS = new Set(["events", "ws", "state", "say", "open", "bid"]);
+
+/**
+ * The streaming doorway: checks the Lobby code and the request's origin, then hands the request to the
+ * game Worker through the service binding (it has no public address). The reply, including a live stream
+ * or an upgraded WebSocket, is passed straight back to the browser.
+ *
+ * @param context - The Astro request context.
+ * @returns The game Worker's reply, or 403 or 404 when the request is refused.
+ */
+const forward: APIRoute = ({ request, params }) => {
+  if (!LobbyCode.safeParse(params.code).success || !ACTIONS.has(params.action ?? "")) {
+    return new Response("Not found", { status: 404 });
+  }
+  if (!isSameOrigin(request.url, request.headers.get("origin"))) {
+    return new Response("Forbidden", { status: 403 });
+  }
+  return env.GAME.fetch(request);
+};
+
+export const GET = forward;
+export const POST = forward;

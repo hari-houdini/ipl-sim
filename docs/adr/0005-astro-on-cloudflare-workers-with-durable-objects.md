@@ -16,3 +16,7 @@ The skeleton was deployed to a free account. Dashboard CPU time was p50 2.14 ms,
 
 Update, 2026-12-13: per-request CPU from Workers Logs shows the p99 comes from warm-up, not steady state. After about the first 14 requests on an idle Worker, CPU is 1 to 7 ms; no request failed. Decision stands. Cold-start cost to be re-checked in ticket 05.
 
+## Note, 2026-12-14: streaming path spike (ticket 05)
+
+On the local Workers runtime the whole path works: browser, Astro Worker, service binding, Durable Object, over both server-sent events and WebSocket, with resume after eviction, one-alarm Lot timers, hibernation and a deterministic seeded random state. The SSE and WebSocket path also works in Chromium under our Content-Security-Policy. None of the fallback triggers has fired. **This is a local pass, not a Cloudflare confirmation:** the game Worker has not been deployed, the free-plan quota numbers are extrapolated from our own counters rather than read from the dashboard, and the cold-start CPU re-check from the earlier note is still open. Details and the numbers: `docs/research/spike-05-findings.md`.
+

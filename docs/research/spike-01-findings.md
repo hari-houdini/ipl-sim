@@ -18,7 +18,7 @@ Run on 2026-12-13 with astro 7.5.1, @astrojs/cloudflare 15.0.0, @astrojs/react 7
 - **The adapter auto-enables a KV namespace for sessions and an Images binding.** Both are disabled (`session: false`, `imageService: "passthrough"`) so nothing extra is provisioned on the free plan.
 - **Worker bundle:** about 1.0 MiB of JavaScript, 258 KiB as a gzipped tarball of the bundle folder (about 342 KiB once Zod was added for server-side validation). The research file found conflicting figures for the free-plan size limit (see its uncertainties), so I have not claimed a pass against it.
 - **Build output** goes to `.cloudflare/`, not `dist/`.
-- **Typechecking** needs TypeScript 6 and `@astrojs/check`, because `astro check` rejects TypeScript 7.
+- **Typechecking** needed TypeScript 6 and `@astrojs/check` when this was written, because `astro check` rejects TypeScript 7. Ticket 26 moved to TypeScript 7 and `pnpm typecheck` (ADR 0007).
 - **Tests:** run the build and preview in-process through Astro's JavaScript API. Spawning `astro preview` as a child leaves an orphaned server behind, because the CLI re-launches itself detached.
 - **`pnpm audit` / `npm audit` reports 5 moderate issues**, all in a chain under Astro's own SVG tooling (`css-what`, `css-select`, `svgo`). They are build-time dependencies; I did not force a fix.
 - The session ID is random but not yet mapped to a Participant. That mapping belongs to the game core.

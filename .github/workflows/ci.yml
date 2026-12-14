@@ -45,7 +45,7 @@ jobs:
     name: Accessibility and end-to-end (Chromium)
     runs-on: ubuntu-latest
     # The official image already has Chromium.
-    # Tag v1.66.0-noble; keep it equal to the @playwright/test version.
+    # Digest of tag v1.66.0-noble; a step below checks it matches the @playwright/test version.
     container: mcr.microsoft.com/playwright@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -76,7 +76,9 @@ jobs:
         if: steps.scope.outputs.run == 'true'
         run: |
           v=$(node -p "require('@playwright/test/package.json').version")
-          grep -q "Tag v$v-" .github/workflows/ci.yml || { echo "Update the container tag to v$v"; exit 1; }
+          pinned=$(grep -o 'playwright@sha256:[0-9a-f]*' .github/workflows/ci.yml | head -1 | cut -d@ -f2)
+          actual=$(node -e 'fetch(`https://mcr.microsoft.com/v2/playwright/manifests/v${process.argv[1]}-noble`, { method: "HEAD", headers: { accept: "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json" } }).then((r) => console.log(r.headers.get("docker-content-digest")))' "$v")
+          [ -n "$actual" ] && [ "$pinned" = "$actual" ] || { echo "Pinned image $pinned is not v$v-noble ($actual). Update the container digest."; exit 1; }
       - if: steps.scope.outputs.run == 'true'
         run: pnpm test:e2e
         env:

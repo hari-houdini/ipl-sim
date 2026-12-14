@@ -1,13 +1,22 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
+/**
+ * Measures where the Match and Scorecard panels sit on the page.
+ *
+ * @param page - The page showing the design preview.
+ * @returns The position and size of the Match panel, then of the Scorecard panel.
+ */
+const panelBoxes = (page: Page) =>
+  Promise.all([
+    page.getByRole("region", { name: "Match" }).boundingBox(),
+    page.getByRole("region", { name: "Scorecard" }).boundingBox(),
+  ]);
 
 test.describe("match centre layout", () => {
   test("stacks the panels on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto("/design");
-    const [match, score] = await Promise.all([
-      page.getByRole("region", { name: "Match" }).boundingBox(),
-      page.getByRole("region", { name: "Scorecard" }).boundingBox(),
-    ]);
+    const [match, score] = await panelBoxes(page);
     expect(score?.x).toBe(match?.x);
     expect(score?.y).toBeGreaterThan((match?.y ?? 0) + (match?.height ?? 0) - 1);
   });
@@ -15,10 +24,7 @@ test.describe("match centre layout", () => {
   test("puts the panels side by side on a desktop", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/design");
-    const [match, score] = await Promise.all([
-      page.getByRole("region", { name: "Match" }).boundingBox(),
-      page.getByRole("region", { name: "Scorecard" }).boundingBox(),
-    ]);
+    const [match, score] = await panelBoxes(page);
     expect(score?.y).toBe(match?.y);
     expect(score?.x).toBeGreaterThan((match?.x ?? 0) + (match?.width ?? 0) - 1);
   });

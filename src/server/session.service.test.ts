@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { ensureSession, newSessionId, SESSION_COOKIE, SessionId } from "./session.service";
 
-/** A tiny stand-in for the cookie jar that records every cookie the server sets. */
+/**
+ * A tiny stand-in for the cookie jar that records every cookie the server sets.
+ *
+ * @param initial - The session cookie value the visitor already has, if any.
+ * @returns The stand-in jar and the list of cookies set on it.
+ */
 function jar(initial?: string) {
   const set: { name: string; value: string; options: unknown }[] = [];
   return {

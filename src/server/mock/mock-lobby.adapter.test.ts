@@ -6,6 +6,11 @@ runLobbyContract("mock adapter", () => new MockLobby(new FakeClock()));
 
 describe("golden scenario", () => {
   it("replays identically on a fake clock", () => {
+    /**
+     * Plays the same short Lobby scenario on a fresh fake clock.
+     *
+     * @returns What Participant `a` would see on connecting.
+     */
     const play = () => {
       const clock = new FakeClock();
       const l = new MockLobby(clock);
@@ -44,7 +49,11 @@ describe("golden scenario", () => {
 });
 
 describe("rejected commands", () => {
-  /** A Lobby with Hari already joined as `a`. */
+  /**
+   * Makes a Lobby where Hari has already joined as Participant `a`.
+   *
+   * @returns The new Lobby.
+   */
   const lobbyWithHari = () => {
     const l = new MockLobby(new FakeClock());
     l.send("a", { type: "join", name: "Hari" });

@@ -26,14 +26,19 @@ jobs:
           pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.state=="open")][0].number')
           [ -n "$pr" ] || { echo "No open PR for $SHA"; exit 0; }
 
-          # Latest run of each workflow on this commit.
+          # A newer push means this run is about an old commit; its checks decide nothing.
+          head=$(gh pr view "$pr" --repo "$REPO" --json headRefOid --jq .headRefOid)
+          [ "$head" = "$SHA" ] || { echo "PR #$pr has moved past $SHA; ignoring."; exit 0; }
+
+          # Latest pull-request run of each workflow on this commit.
           conclusions=$(for w in CI Security; do
-            gh run list --repo "$REPO" --workflow "$w" --commit "$SHA" --limit 1 \
+            gh run list --repo "$REPO" --workflow "$w" --commit "$SHA" --event pull_request --limit 1 \
               --json status,conclusion --jq '.[0] | if . == null then "missing" elif .status != "completed" then "pending" else .conclusion end'
           done)
           echo "$conclusions"
 
-          if echo "$conclusions" | grep -qE 'pending|missing'; then
+          # A cancelled run was replaced by a newer one, so it counts as still running.
+          if echo "$conclusions" | grep -qE 'pending|missing|cancelled'; then
             echo "Checks still running; leaving the PR as it is."; exit 0
           fi
           draft=$(gh pr view "$pr" --repo "$REPO" --json isDraft --jq .isDraft)

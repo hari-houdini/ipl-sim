@@ -2,10 +2,19 @@ import { describe, expect, it } from "vitest";
 import { FULL_RULES, validatePack, visibleFacts } from "./data-pack.service";
 import { devPack, FIXTURE_RULES } from "./dev-pack.const";
 
-/** Makes an independent deep copy of the fixture so a test can break it safely. */
+/**
+ * Makes an independent deep copy of the fixture so a test can break it safely.
+ *
+ * @returns A fresh copy of the dev pack.
+ */
 const copy = () => structuredClone(devPack) as typeof devPack;
 
-/** Validates a pack with the fixture's small-scale rules and returns the failure list. */
+/**
+ * Validates a pack with the fixture's small-scale rules and returns the failure list.
+ *
+ * @param pack - The pack to check; may be deliberately broken.
+ * @returns The list of validation issues, empty when the pack passes.
+ */
 function issuesFor(pack: unknown) {
   const r = validatePack(pack, FIXTURE_RULES);
   return r.ok ? [] : r.issues;

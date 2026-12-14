@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-import { E2E_PORT } from "./e2e/e2e-server.setup";
+import { E2E_PORT } from "./e2e/e2e-server.const";
 
 /**
  * Settings for the real-browser tests (accessibility and end to end). They run against the built

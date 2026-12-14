@@ -1,7 +1,5 @@
 import { build, preview } from "astro";
-
-/** Port the built app is served on while the browser tests run. */
-export const E2E_PORT = 4322;
+import { E2E_PORT } from "./e2e-server.const";
 
 /**
  * Runs once before the browser tests: builds the app and serves it locally on the Workers runtime.

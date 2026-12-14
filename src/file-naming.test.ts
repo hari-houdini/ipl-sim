@@ -35,8 +35,8 @@ const NAME = new RegExp(
     .join("|")})$`,
 );
 
-/** Matches `global.<type>.<extension>` and `global.<extension>` for cross-domain files. */
-const GLOBAL = /^global(?:\.[a-z]+)?\.(?:css|ts)$/;
+/** Matches the cross-domain files: `global.css`, `global.const.ts` and `global.d.ts`. */
+const GLOBAL = /^global(?:\.const\.ts|\.d\.ts|\.css)$/;
 
 /** Files whose names a tool or framework dictates; they cannot follow the convention. */
 const EXEMPT = [/^src\/pages\//, /^src\/middleware\.ts$/, /^src\/env\.d\.ts$/];
@@ -44,7 +44,7 @@ const EXEMPT = [/^src\/pages\//, /^src\/middleware\.ts$/, /^src\/env\.d\.ts$/];
 /**
  * Lists the tracked and new source files the convention applies to.
  *
- * @returns Repo-relative paths under `src/`, `tests/` and `scripts/`.
+ * @returns Repo-relative paths under `src/`, `tests/`, `scripts/` and `e2e/`.
  */
 function sourceFiles(): string[] {
   return execSync("git ls-files --cached --others --exclude-standard src tests scripts e2e", {

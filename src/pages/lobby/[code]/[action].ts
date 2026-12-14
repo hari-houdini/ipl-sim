@@ -3,12 +3,11 @@ import type { APIRoute } from "astro";
 import { LobbyCode, ROOM_ACTIONS } from "../../../server/game/room-command.schema";
 import { isSameOrigin } from "../../../server/same-origin.service";
 
+/** Marks this route as rendered on demand, never at build time. */
 export const prerender = false;
 
 /** The actions a browser may ask a room for. */
 const ACTIONS = new Set<string>(ROOM_ACTIONS);
-
-/** Marks this route as rendered on demand, never at build time. */
 
 /**
  * The streaming doorway: checks the Lobby code and the request's origin, then hands the request to the
@@ -22,7 +21,9 @@ const forward: APIRoute = ({ request, params }) => {
   if (!LobbyCode.safeParse(params.code).success || !ACTIONS.has(params.action ?? "")) {
     return new Response("Not found", { status: 404 });
   }
-  if (!isSameOrigin(request.url, request.headers.get("origin"))) {
+  // A browser always sends Origin on a WebSocket upgrade, so one without it is refused.
+  const originRequired = params.action === "ws";
+  if (!isSameOrigin(request.url, request.headers.get("origin"), { originRequired })) {
     return new Response("Forbidden", { status: 403 });
   }
   return env.GAME.fetch(request);

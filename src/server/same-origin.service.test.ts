@@ -21,4 +21,9 @@ describe("same-origin check for streaming connections", () => {
       expect(isSameOrigin(url, origin)).toBe(false);
     }
   });
+
+  it("can insist on an Origin, as a WebSocket upgrade from a browser always has one", () => {
+    expect(isSameOrigin(url, null, { originRequired: true })).toBe(false);
+    expect(isSameOrigin(url, "https://ipl.example", { originRequired: true })).toBe(true);
+  });
 });

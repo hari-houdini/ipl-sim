@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   BID_RESET_MS,
+  bidDelta,
   COUNTDOWN_MS,
   canBid,
   deadlineAfterBid,
   lotDeadline,
+  lotEndedDelta,
+  lotOpenedDelta,
   openLot,
   PREVIEW_MS,
   placeBid,
@@ -64,5 +67,32 @@ describe("Auction Lot timer", () => {
     if (!first.ok) throw new Error("first bid should be accepted");
     expect(placeBid(first.lot, "B", 100, PREVIEW_MS + 1)).toEqual({ ok: false, reason: "too low" });
     expect(placeBid(first.lot, "B", 95, PREVIEW_MS + 1)).toEqual({ ok: false, reason: "too low" });
+  });
+
+  it("describes each step of a Lot as a delta body", () => {
+    const lot = openLot(2, 0);
+    expect(lotOpenedDelta(lot)).toEqual({
+      type: "lotOpened",
+      lot: 2,
+      openedAt: 0,
+      deadline: 18_000,
+    });
+    const bid = placeBid(lot, "A", 50, PREVIEW_MS);
+    if (!bid.ok) throw new Error("bid should be accepted");
+    expect(bidDelta(bid.lot)).toEqual({
+      type: "bid",
+      lot: 2,
+      bidder: "A",
+      amount: 50,
+      deadline: PREVIEW_MS + BID_RESET_MS,
+    });
+    expect(lotEndedDelta(bid.lot, 0.25)).toEqual({
+      type: "lotEnded",
+      lot: 2,
+      winner: "A",
+      amount: 50,
+      roll: 0.25,
+    });
+    expect(lotEndedDelta(lot, 0.5)).toMatchObject({ winner: null, amount: 0 });
   });
 });

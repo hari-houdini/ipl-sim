@@ -52,7 +52,9 @@ async function post(code, action, body = {}) {
 async function listen(code, kind, onDelta, signal) {
   counts.connects += 1;
   if (kind === "ws") {
-    const socket = new WebSocket(`${target.replace("http", "ws")}/lobby/${code}/ws`);
+    const socket = new WebSocket(`${target.replace("http", "ws")}/lobby/${code}/ws`, {
+      headers: { origin: target },
+    });
     socket.onmessage = (e) => {
       const m = JSON.parse(String(e.data));
       if (m.event === "delta") onDelta(m.data);
@@ -101,6 +103,7 @@ async function runLobby(index, until) {
   const onDelta = (d) => {
     if (d.type === "bid") amount = Math.max(amount, d.amount);
     if (d.type === "lotEnded") {
+      counts.alarms += 1; // one per Lot that really closed
       amount = 0;
       lotEnded();
     }
@@ -119,7 +122,7 @@ async function runLobby(index, until) {
     let over = false;
     ended.then(() => (over = true));
     while (!over && Date.now() < biddingEnds) {
-      // Each bot thinks for 1 to 6 seconds, then bids a little above the top bid, a few times per Lot.
+      // The Lobby's next bid comes 1 to 2.5 seconds later, a little above the top bid, a few times per Lot.
       await sleep(1000 + Math.random() * 1500);
       if (over || counts.bids > 1e9) break;
       if (Math.random() < 0.7) {
@@ -135,7 +138,6 @@ async function runLobby(index, until) {
       }
     }
     await Promise.race([ended, sleep(10_000)]);
-    counts.alarms += 1;
     await sleep(500);
   }
   const state = await (await fetch(`${target}/lobby/${code}/state`)).json();

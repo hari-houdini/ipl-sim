@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BidCommand, LobbyCode, SayCommand } from "./room-command.schema";
+import { BidCommand, LobbyCode, parseRoomCommand, SayCommand } from "./room-command.schema";
 
 describe("Lobby code", () => {
   it.each(["ABC123", "ZZZZZZ", "234567"])("accepts %s", (code) => {
@@ -30,5 +30,24 @@ describe("room commands", () => {
     ]) {
       expect(BidCommand.safeParse(bad).success).toBe(false);
     }
+  });
+});
+
+describe("parsing a command from a browser", () => {
+  it("turns a valid body into a typed command", () => {
+    expect(parseRoomCommand("say", { text: " hi " })).toEqual({ action: "say", text: "hi" });
+    expect(parseRoomCommand("open", {})).toEqual({ action: "open" });
+    expect(parseRoomCommand("bid", { bidder: "A", amount: 100 })).toEqual({
+      action: "bid",
+      bidder: "A",
+      amount: 100,
+    });
+  });
+
+  it("returns null for a bad body or an action that is not a command", () => {
+    expect(parseRoomCommand("say", { text: 5 })).toBeNull();
+    expect(parseRoomCommand("bid", { bidder: "A" })).toBeNull();
+    expect(parseRoomCommand("events", {})).toBeNull();
+    expect(parseRoomCommand("nope", {})).toBeNull();
   });
 });

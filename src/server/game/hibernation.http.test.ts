@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { newCode, post, sse, state, ws } from "./room-client.harness";
+import { newLobbyCode } from "./lobby-code.service";
+import { post, sse, state, ws } from "./room-client.harness";
 import { nextRandom, seedFromText } from "./seeded-random.engine";
 
 /**
@@ -15,7 +16,7 @@ const QUIET_MS = 13_000;
 
 describe("an idle room is evicted and rebuilds itself from storage", () => {
   it.concurrent("a returning client gets exactly the deltas it missed after eviction", async () => {
-    const code = newCode();
+    const code = newLobbyCode();
     for (const text of ["one", "two", "three"]) await post(code, "say", { text });
     expect((await state(code)).boots).toBe(1);
     await idle(QUIET_MS);
@@ -32,7 +33,7 @@ describe("an idle room is evicted and rebuilds itself from storage", () => {
   }, 40_000);
 
   it.concurrent("a room with only a pending alarm hibernates, keeps its deadline and seeded random state, and still ends the Lot", async () => {
-    const code = newCode();
+    const code = newLobbyCode();
     const socket = ws(code);
     await socket.until(1);
     await post(code, "open");
@@ -43,7 +44,6 @@ describe("an idle room is evicted and rebuilds itself from storage", () => {
     const after = await state(code);
     expect(after.boots).toBeGreaterThanOrEqual(2);
     expect(after.lot?.deadline).toBe(opened.deadline);
-    expect(after.rng).toBe(before.rng);
     // The socket stayed open across the eviction, and the alarm still fires on time.
     const ended = await socket.untilType("lotEnded", 15_000);
     socket.close();

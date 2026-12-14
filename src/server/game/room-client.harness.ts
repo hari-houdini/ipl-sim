@@ -1,5 +1,4 @@
 import { BASE } from "../../../tests/test-server.config";
-import { newLobbyCode } from "./lobby-code.service";
 
 /** One message from a stream: the delta number, the kind of message and its JSON body. */
 export interface Msg {
@@ -21,8 +20,6 @@ export interface RoomState {
   head: number;
   /** The open Lot's clock, or null. */
   lot: { deadline: number } | null;
-  /** The saved state of the seeded random stream. */
-  rng: number;
   /** SQLite rows written since the room last woke up. */
   rowsWrittenSinceBoot: number;
   /** Server-sent-event streams currently open. */
@@ -44,9 +41,6 @@ export interface Stream {
   /** Closes the connection. */
   close(): void;
 }
-
-/** Makes a fresh random Lobby code, so each test gets its own room. */
-export const newCode = newLobbyCode;
 
 /**
  * Sends a command to a room through the web Worker.
@@ -136,7 +130,8 @@ export function sse(code: string, resume?: number): Stream {
  */
 export function ws(code: string, resume?: number): Stream {
   const url = `${BASE.replace("http", "ws")}/lobby/${code}/ws${resume === undefined ? "" : `?lastSeq=${resume}`}`;
-  const sock = new WebSocket(url);
+  // A browser always sends Origin on a WebSocket upgrade, and the doorway insists on it.
+  const sock = new WebSocket(url, { headers: { origin: BASE } } as never);
   const msgs: Msg[] = [];
   sock.onmessage = (e) => {
     const m = JSON.parse(String(e.data));

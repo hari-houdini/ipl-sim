@@ -21,3 +21,29 @@ export const ROOM_ACTIONS = ["events", "ws", "state", ...COMMAND_ACTIONS] as con
 
 /** The name of one room action, such as `bid`. */
 export type RoomAction = (typeof ROOM_ACTIONS)[number];
+
+/** A command after checking: which kind it is, plus the checked fields it needs. */
+export type RoomCommand =
+  | { action: "say"; text: string }
+  | { action: "open" }
+  | { action: "bid"; bidder: string; amount: number };
+
+/**
+ * Checks a POST body against the action it was sent to.
+ *
+ * @param action - The action name from the address, such as `bid`.
+ * @param body - The untrusted JSON body.
+ * @returns The typed command, or null when the action is not a command or the body is not valid.
+ */
+export function parseRoomCommand(action: string, body: unknown): RoomCommand | null {
+  if (action === "open") return { action };
+  if (action === "say") {
+    const parsed = SayCommand.safeParse(body);
+    return parsed.success ? { action, ...parsed.data } : null;
+  }
+  if (action === "bid") {
+    const parsed = BidCommand.safeParse(body);
+    return parsed.success ? { action, ...parsed.data } : null;
+  }
+  return null;
+}

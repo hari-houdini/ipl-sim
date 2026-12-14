@@ -78,3 +78,40 @@ export function placeBid(lot: Lot, bidder: string, amount: number, now: number):
   if (amount <= lot.amount) return { ok: false, reason: "too low" };
   return { ok: true, lot: { ...lot, leader: bidder, amount, deadline: deadlineAfterBid(now) } };
 }
+
+/**
+ * Describes a newly opened Lot as a delta body (the room adds the number and time).
+ *
+ * @param lot - The Lot that just opened.
+ * @returns The delta body.
+ */
+export function lotOpenedDelta(lot: Lot) {
+  return { type: "lotOpened", lot: lot.lot, openedAt: lot.openedAt, deadline: lot.deadline };
+}
+
+/**
+ * Describes an accepted bid as a delta body, including the new closing time.
+ *
+ * @param lot - The Lot after the bid.
+ * @returns The delta body.
+ */
+export function bidDelta(lot: Lot) {
+  return {
+    type: "bid",
+    lot: lot.lot,
+    bidder: lot.leader,
+    amount: lot.amount,
+    deadline: lot.deadline,
+  };
+}
+
+/**
+ * Describes a closed Lot as a delta body. The winner is null when nobody bid.
+ *
+ * @param lot - The Lot as it stood when it closed.
+ * @param roll - The seeded random number drawn for this result.
+ * @returns The delta body.
+ */
+export function lotEndedDelta(lot: Lot, roll: number) {
+  return { type: "lotEnded", lot: lot.lot, winner: lot.leader, amount: lot.amount, roll };
+}

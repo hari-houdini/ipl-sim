@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { BASE } from "../../../tests/test-server.config";
-import { newCode, post, sse, ws } from "./room-client.harness";
+import { newLobbyCode } from "./lobby-code.service";
+import { post, sse, ws } from "./room-client.harness";
 
 describe.each([
   ["server-sent events", sse],
   ["WebSocket", ws],
 ] as const)("streaming a room over %s through the web Worker", (_name, connect) => {
   it("sends a snapshot first, then numbered deltas in order", async () => {
-    const code = newCode();
+    const code = newLobbyCode();
     const c = connect(code);
     await c.until(1);
     expect(c.msgs[0].event).toBe("snapshot");
@@ -23,7 +24,7 @@ describe.each([
   });
 
   it("resumes with exactly the deltas it missed, and no snapshot", async () => {
-    const code = newCode();
+    const code = newLobbyCode();
     const first = connect(code);
     await first.until(1);
     await post(code, "say", { text: "a" });
@@ -42,7 +43,7 @@ describe.each([
   });
 
   it("sends a new client a snapshot that already includes earlier deltas", async () => {
-    const code = newCode();
+    const code = newLobbyCode();
     await post(code, "say", { text: "early" });
     const c = connect(code);
     const [snap] = await c.until(1);
@@ -54,11 +55,32 @@ describe.each([
 
 describe("the streaming doorway", () => {
   it("refuses a stream asked for from another origin", async () => {
-    const res = await fetch(`${BASE}/lobby/${newCode()}/events`, {
+    const res = await fetch(`${BASE}/lobby/${newLobbyCode()}/events`, {
       headers: { origin: "https://evil.example" },
     });
     expect(res.status).toBe(403);
     await res.body?.cancel();
+  });
+
+  it("refuses a WebSocket upgrade that carries no Origin, and answers a non-upgrade request with 426", async () => {
+    const code = newLobbyCode();
+    expect((await fetch(`${BASE}/lobby/${code}/ws`)).status).toBe(403);
+    const plain = await fetch(`${BASE}/lobby/${code}/ws`, { headers: { origin: BASE } });
+    expect(plain.status).toBe(426);
+  });
+
+  it("answers a ping on an open WebSocket with a pong", async () => {
+    const sock = new WebSocket(`${BASE.replace("http", "ws")}/lobby/${newLobbyCode()}/ws`, {
+      headers: { origin: BASE },
+    } as never);
+    const pong = new Promise<string>((resolve) => {
+      sock.onmessage = (e) => {
+        if (String(e.data) === "pong") resolve("pong");
+      };
+      sock.onopen = () => sock.send("ping");
+    });
+    expect(await pong).toBe("pong");
+    sock.close();
   });
 
   it("refuses a Lobby code that is not six allowed characters", async () => {
@@ -66,13 +88,13 @@ describe("the streaming doorway", () => {
   });
 
   it("adds the browser safety headers to a reply that came through the service binding", async () => {
-    const res = await fetch(`${BASE}/lobby/${newCode()}/state`);
+    const res = await fetch(`${BASE}/lobby/${newLobbyCode()}/state`);
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     await res.body?.cancel();
   });
 
   it("rejects an unknown action and a malformed command", async () => {
-    const code = newCode();
+    const code = newLobbyCode();
     expect((await post(code, "nope")).status).toBe(404);
     expect((await post(code, "say", { text: 5 })).status).toBe(400);
   });
@@ -80,7 +102,7 @@ describe("the streaming doorway", () => {
 
 describe("an Auction Lot timer driven by one alarm", () => {
   it("ends two clients' countdown within a second of each other and of the deadline", async () => {
-    const code = newCode();
+    const code = newLobbyCode();
     const a = sse(code);
     const b = ws(code);
     await a.until(1);
@@ -104,8 +126,20 @@ describe("an Auction Lot timer driven by one alarm", () => {
     expect(endA.data.winner).toBe("X");
   }, 25_000);
 
+  it("refuses a second Lot while one is open, and a bid that is not above the top bid", async () => {
+    const code = newLobbyCode();
+    expect((await post(code, "bid", { bidder: "X", amount: 100 })).status).toBe(409); // no Lot yet
+    expect((await post(code, "open")).status).toBe(200);
+    expect((await post(code, "open")).status).toBe(409);
+    await new Promise((r) => setTimeout(r, 3200));
+    expect((await post(code, "bid", { bidder: "X", amount: 100 })).status).toBe(200);
+    const low = await post(code, "bid", { bidder: "Y", amount: 100 });
+    expect(low.status).toBe(409);
+    expect(await low.json()).toMatchObject({ reason: "too low" });
+  });
+
   it("refuses a bid during the preview", async () => {
-    const code = newCode();
+    const code = newLobbyCode();
     await post(code, "open");
     expect((await post(code, "bid", { bidder: "X", amount: 100 })).status).toBe(409);
   });

@@ -98,6 +98,22 @@ describe("data pack validator", () => {
     expect(issuesFor(p)).toContainEqual(expect.objectContaining({ rule: "cricketer-count" }));
   });
 
+  it("rejects duplicate Franchise codes", () => {
+    const p = copy();
+    p.franchises[1].code = p.franchises[0].code;
+    expect(issuesFor(p)).toContainEqual(
+      expect.objectContaining({ rule: "unique-code", record: p.franchises[1].id }),
+    );
+  });
+
+  it("flags a tie at the Marquee cut-off", () => {
+    const p = copy();
+    const sorted = [...p.cricketers].sort((a, b) => b.visible.overall - a.visible.overall);
+    sorted[FIXTURE_RULES.marquee].visible.overall =
+      sorted[FIXTURE_RULES.marquee - 1].visible.overall;
+    expect(issuesFor(p).map((i) => i.rule)).toContain("marquee-tie");
+  });
+
   it("rejects a non-object pack without throwing", () => {
     expect(validatePack(null, FIXTURE_RULES).ok).toBe(false);
     expect(validatePack("nope", FIXTURE_RULES).ok).toBe(false);

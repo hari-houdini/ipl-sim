@@ -42,3 +42,46 @@ describe("golden scenario", () => {
     ]);
   });
 });
+
+describe("rejected commands", () => {
+  /** A Lobby with Hari already joined as `a`. */
+  const lobbyWithHari = () => {
+    const l = new MockLobby(new FakeClock());
+    l.send("a", { type: "join", name: "Hari" });
+    return l;
+  };
+
+  it("rejects a second join by the same Participant", () => {
+    expect(lobbyWithHari().send("a", { type: "join", name: "Hari2" })).toEqual({
+      ok: false,
+      error: "already_joined",
+    });
+  });
+
+  it("rejects a name another Participant already uses, ignoring case", () => {
+    expect(lobbyWithHari().send("b", { type: "join", name: "hari" })).toEqual({
+      ok: false,
+      error: "name_taken",
+    });
+  });
+
+  it("rejects joining after the Lobby phase has ended", () => {
+    const l = lobbyWithHari();
+    l.send("a", { type: "advance" });
+    expect(l.send("b", { type: "join", name: "Ann" })).toEqual({ ok: false, error: "wrong_phase" });
+  });
+
+  it("rejects commands that later phases will handle", () => {
+    expect(lobbyWithHari().send("a", { type: "voteSkip" })).toEqual({
+      ok: false,
+      error: "wrong_phase",
+    });
+  });
+
+  it("rejects a command with the wrong shape", () => {
+    expect(lobbyWithHari().send("a", { type: "nonsense" })).toEqual({
+      ok: false,
+      error: "invalid_command",
+    });
+  });
+});

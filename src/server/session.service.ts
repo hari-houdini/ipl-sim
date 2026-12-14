@@ -22,3 +22,32 @@ export function newSessionId(): string {
   for (const b of bytes) binary += String.fromCharCode(b);
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
+
+/** Name of the session cookie. The `__Host-` prefix makes browsers insist on Secure, Path=/ and no Domain. */
+export const SESSION_COOKIE = "__Host-sid";
+
+/** The small part of Astro's cookie jar that `ensureSession` needs. */
+interface CookieJar {
+  get(name: string): { value: string } | undefined;
+  set(
+    name: string,
+    value: string,
+    options: { httpOnly: boolean; secure: boolean; sameSite: "lax"; path: string },
+  ): void;
+}
+
+/**
+ * Gives a visitor a session cookie if they have none, and replaces one that looks tampered with.
+ *
+ * @param cookies - The visitor's cookie jar for this request.
+ */
+export function ensureSession(cookies: CookieJar): void {
+  if (SessionId.safeParse(cookies.get(SESSION_COOKIE)?.value).success) return;
+  // `__Host-` requires Secure, Path=/ and no Domain attribute.
+  cookies.set(SESSION_COOKIE, newSessionId(), {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: "/",
+  });
+}

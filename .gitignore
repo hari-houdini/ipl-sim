@@ -6,3 +6,6 @@ dist/
 .dev.vars
 .env
 .cloudflare/
+coverage/
+playwright-report/
+test-results/

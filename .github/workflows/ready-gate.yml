@@ -1,0 +1,46 @@
+name: Ready gate
+
+# Moves a PR out of draft only when every CI and Security check has passed, and back to draft
+# when one fails. Runs after those workflows finish.
+on:
+  workflow_run:
+    workflows: [CI, Security]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: write
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.event == 'pull_request'
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Mark ready or return to draft
+        run: |
+          pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.state=="open")][0].number')
+          [ -n "$pr" ] || { echo "No open PR for $SHA"; exit 0; }
+
+          # Latest run of each workflow on this commit.
+          conclusions=$(for w in CI Security; do
+            gh run list --repo "$REPO" --workflow "$w" --commit "$SHA" --limit 1 \
+              --json status,conclusion --jq '.[0] | if . == null then "missing" elif .status != "completed" then "pending" else .conclusion end'
+          done)
+          echo "$conclusions"
+
+          if echo "$conclusions" | grep -qE 'pending|missing'; then
+            echo "Checks still running; leaving the PR as it is."; exit 0
+          fi
+          draft=$(gh pr view "$pr" --repo "$REPO" --json isDraft --jq .isDraft)
+          if echo "$conclusions" | grep -qvx success; then
+            [ "$draft" = "true" ] || gh pr ready "$pr" --repo "$REPO" --undo
+            echo "A check failed: PR #$pr is a draft."
+          else
+            [ "$draft" = "false" ] || gh pr ready "$pr" --repo "$REPO"
+            echo "All checks passed: PR #$pr is ready for review."
+          fi

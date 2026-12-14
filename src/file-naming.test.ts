@@ -22,7 +22,7 @@ const TYPES: Record<string, string> = {
   setup: "ts",
   config: "ts|mjs",
   script: "mjs",
-  test: "ts",
+  test: "ts|tsx",
 };
 
 /** A lower-case word, optionally joined to more words with hyphens. */
@@ -47,7 +47,7 @@ const EXEMPT = [/^src\/pages\//, /^src\/middleware\.ts$/, /^src\/env\.d\.ts$/];
  * @returns Repo-relative paths under `src/`, `tests/` and `scripts/`.
  */
 function sourceFiles(): string[] {
-  return execSync("git ls-files --cached --others --exclude-standard src tests scripts", {
+  return execSync("git ls-files --cached --others --exclude-standard src tests scripts e2e", {
     encoding: "utf8",
   })
     .split("\n")

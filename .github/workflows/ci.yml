@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [planning]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint and typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm exec astro check
+
+  test:
+    name: Tests and coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Runs unit, component, integration, contract and HTTP tests; fails below 90% coverage.
+      - run: pnpm test
+
+  browser:
+    name: Accessibility and end-to-end (Chromium)
+    runs-on: ubuntu-latest
+    # The official image already has Chromium; keep its tag equal to the @playwright/test version.
+    container: mcr.microsoft.com/playwright:v1.66.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Decide whether the browser tests are needed
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if [ -z "$BASE" ] || git diff --name-only "$BASE"...HEAD | grep -qE '^(src/|e2e/|tests/|public/|package\.json|pnpm-lock\.yaml|astro\.config|playwright\.config|\.github/)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No code, test or lockfile changes: browser tests skipped."
+          fi
+      - if: steps.scope.outputs.run == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.scope.outputs.run == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - if: steps.scope.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Check the image matches the installed Playwright
+        if: steps.scope.outputs.run == 'true'
+        run: |
+          v=$(node -p "require('@playwright/test/package.json').version")
+          grep -q "playwright:v$v-" .github/workflows/ci.yml || { echo "Update the container tag to v$v"; exit 1; }
+      - if: steps.scope.outputs.run == 'true'
+        run: pnpm test:e2e
+        env:
+          HOME: /root
+      - if: failure() && steps.scope.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: test-results/
+          retention-days: 7

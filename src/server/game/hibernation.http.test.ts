@@ -6,6 +6,7 @@ import { nextRandom, seedFromText } from "./seeded-random.engine";
  * Waits without touching the room, so it can go idle and be evicted from memory.
  *
  * @param ms - How long to stay quiet.
+ * @returns A promise that settles after that time.
  */
 const idle = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

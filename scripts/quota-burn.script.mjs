@@ -2,26 +2,24 @@
 //   TARGET_URL=http://localhost:4321 LOBBIES=10 BOTS=10 MINUTES=3 node scripts/quota-burn.script.mjs
 // It plays ten Lobbies of ten bots through the real streaming path, counts requests and row
 // writes, and scales the result to the free plan's daily limits. Use MINUTES=60 for the full hour.
-import { estimate } from "../src/game/quota-estimate.engine.ts";
+import { newLobbyCode } from "../src/server/game/lobby-code.service.ts";
+import { estimate } from "../src/server/game/quota-estimate.engine.ts";
 
+/** Where the app is running. */
 const target = process.env.TARGET_URL ?? "http://localhost:4321";
+/** How many Lobbies run at once. */
 const lobbies = Number(process.env.LOBBIES ?? 10);
+/** How many bots join each Lobby. */
 const bots = Number(process.env.BOTS ?? 10);
+/** How long to keep opening Lots, in minutes. */
 const minutes = Number(process.env.MINUTES ?? 3);
+/** Which stream the bots use: `sse`, `ws` or `mixed`. */
 const transport = process.env.TRANSPORT ?? "mixed"; // sse | ws | mixed
 
+/** Running totals of what the run sent. */
 const counts = { http: 0, connects: 0, alarms: 0, lots: 0, bids: 0, refused: 0 };
+/** Waits for a number of milliseconds. */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-
-/**
- * Makes a random six-character Lobby code.
- *
- * @returns The code.
- */
-function newCode() {
-  return Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => alphabet[b % 32]).join("");
-}
 
 /**
  * Sends a command to a room and counts it as one request.
@@ -95,10 +93,11 @@ async function listen(code, kind, onDelta, signal) {
  * @returns The Lobby code.
  */
 async function runLobby(index, until) {
-  const code = newCode();
+  const code = newLobbyCode();
   const stop = new AbortController();
   let lotEnded = () => {};
   let amount = 0;
+  /** Tracks the top bid and wakes the Lobby loop when a Lot ends. */
   const onDelta = (d) => {
     if (d.type === "bid") amount = Math.max(amount, d.amount);
     if (d.type === "lotEnded") {

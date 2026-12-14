@@ -5,8 +5,9 @@ import {
   canBid,
   deadlineAfterBid,
   lotDeadline,
-  msUntil,
+  openLot,
   PREVIEW_MS,
+  placeBid,
 } from "./lot-timer.engine";
 
 describe("Auction Lot timer", () => {
@@ -36,8 +37,32 @@ describe("Auction Lot timer", () => {
     expect(canBid({ openedAt, deadline }, deadline)).toBe(false);
   });
 
-  it("never reports a negative wait", () => {
-    expect(msUntil(5000, 1000)).toBe(4000);
-    expect(msUntil(5000, 9000)).toBe(0);
+  it("opens a Lot with no bids and the full preview-plus-countdown clock", () => {
+    expect(openLot(3, 1000)).toEqual({
+      lot: 3,
+      openedAt: 1000,
+      deadline: 19_000,
+      leader: null,
+      amount: 0,
+    });
+  });
+
+  it("takes a higher bid after the preview and puts the clock back to eight seconds", () => {
+    const lot = openLot(1, 0);
+    const result = placeBid(lot, "A", 100, PREVIEW_MS);
+    expect(result).toEqual({
+      ok: true,
+      lot: { ...lot, leader: "A", amount: 100, deadline: PREVIEW_MS + BID_RESET_MS },
+    });
+  });
+
+  it("refuses a bid in the preview, after the deadline, or not above the top bid, and says why", () => {
+    const lot = openLot(1, 0);
+    expect(placeBid(lot, "A", 100, 10)).toEqual({ ok: false, reason: "closed" });
+    expect(placeBid(lot, "A", 100, lot.deadline)).toEqual({ ok: false, reason: "closed" });
+    const first = placeBid(lot, "A", 100, PREVIEW_MS);
+    if (!first.ok) throw new Error("first bid should be accepted");
+    expect(placeBid(first.lot, "B", 100, PREVIEW_MS + 1)).toEqual({ ok: false, reason: "too low" });
+    expect(placeBid(first.lot, "B", 95, PREVIEW_MS + 1)).toEqual({ ok: false, reason: "too low" });
   });
 });

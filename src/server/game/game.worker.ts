@@ -1,16 +1,9 @@
 import { DurableObject } from "cloudflare:workers";
-import { canBid, deadlineAfterBid, type LotClock, lotDeadline } from "./lot-timer.engine";
+import { type Lot, openLot, placeBid } from "./lot-timer.engine";
 import { planResume } from "./resume.engine";
-import { BidCommand, SayCommand } from "./room-command.schema";
+import { BidCommand, COMMAND_ACTIONS, SayCommand } from "./room-command.schema";
 import { nextRandom, seedFromText } from "./seeded-random.engine";
 import { sseFrame, wsFrame } from "./stream-frame.service";
-
-/** The Lot being auctioned, as saved: its clock plus the current top bid. */
-interface Lot extends LotClock {
-  lot: number;
-  leader: string | null;
-  amount: number;
-}
 
 /** What a room must remember to rebuild itself: the open Lot, how many Lots it has opened, and its random state. */
 interface SavedState {
@@ -49,9 +42,11 @@ export class GameRoom extends DurableObject {
       this.run("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
       // The room's state is saved with every delta, so the newest delta holds everything needed to rebuild.
       const last = this.sql("SELECT seq, state FROM events ORDER BY seq DESC LIMIT 1").toArray()[0];
+      const name = ctx.id.name;
+      if (!name) throw new Error("a room must be reached by name (its Lobby code)");
       const saved: SavedState = last
         ? JSON.parse(last.state as string)
-        : { lot: null, lotCount: 0, rng: seedFromText(ctx.id.name ?? "unnamed") };
+        : { lot: null, lotCount: 0, rng: seedFromText(name) };
       this.head = (last?.seq as number | undefined) ?? 0;
       ({ lot: this.lot, lotCount: this.lotCount, rng: this.rng } = saved);
       this.boots = this.getMeta("boots", 0) + 1;
@@ -122,6 +117,7 @@ export class GameRoom extends DurableObject {
 
   /** Answers one request from the web Worker: a stream, a command or a diagnostic read. */
   async fetch(request: Request): Promise<Response> {
+    const arrivedAt = Date.now(); // commands are ordered by when they arrive, before the body is read
     const url = new URL(request.url);
     const action = url.pathname.split("/")[3];
     const last = request.headers.get("last-event-id") ?? url.searchParams.get("lastSeq");
@@ -131,8 +127,8 @@ export class GameRoom extends DurableObject {
       return this.openEventStream(request, lastSeq);
     if (request.method === "GET" && action === "ws") return this.openWebSocket(request, lastSeq);
     if (request.method === "GET" && action === "state") return this.report();
-    if (request.method === "POST" && ["say", "open", "bid"].includes(action)) {
-      return this.command(action, await request.json().catch(() => ({})));
+    if (request.method === "POST" && (COMMAND_ACTIONS as readonly string[]).includes(action)) {
+      return this.command(action, await request.json().catch(() => ({})), arrivedAt);
     }
     return json({ error: "not found" }, 404);
   }
@@ -182,9 +178,8 @@ export class GameRoom extends DurableObject {
     socket.close(code === 1005 ? 1000 : code);
   }
 
-  /** Applies one command and replies with its result. */
-  private command(action: string, body: unknown): Response {
-    const now = Date.now();
+  /** Applies one command, as of the moment it arrived, and replies with its result. */
+  private command(action: string, body: unknown, now: number): Response {
     if (action === "say") {
       const parsed = SayCommand.safeParse(body);
       if (!parsed.success) return json({ error: "invalid" }, 400);
@@ -194,13 +189,7 @@ export class GameRoom extends DurableObject {
     if (action === "open") {
       if (this.lot) return json({ error: "lot already open" }, 409);
       this.lotCount += 1;
-      this.lot = {
-        lot: this.lotCount,
-        openedAt: now,
-        deadline: lotDeadline(now),
-        leader: null,
-        amount: 0,
-      };
+      this.lot = openLot(this.lotCount, now);
       this.ctx.storage.setAlarm(this.lot.deadline);
       this.append({
         type: "lotOpened",
@@ -212,15 +201,11 @@ export class GameRoom extends DurableObject {
     }
     const parsed = BidCommand.safeParse(body);
     if (!parsed.success) return json({ error: "invalid" }, 400);
-    if (!this.lot || !canBid(this.lot, now) || parsed.data.amount <= this.lot.amount) {
-      return json({ error: "bid refused" }, 409);
-    }
-    this.lot = {
-      ...this.lot,
-      leader: parsed.data.bidder,
-      amount: parsed.data.amount,
-      deadline: deadlineAfterBid(now),
-    };
+    const result = this.lot
+      ? placeBid(this.lot, parsed.data.bidder, parsed.data.amount, now)
+      : null;
+    if (!result?.ok) return json({ error: "bid refused", reason: result?.reason ?? "closed" }, 409);
+    this.lot = result.lot;
     this.ctx.storage.setAlarm(this.lot.deadline);
     this.append({
       type: "bid",
@@ -240,16 +225,24 @@ export class GameRoom extends DurableObject {
       return;
     }
     const { value, state } = nextRandom(this.rng);
-    this.rng = state;
     const ended = this.lot;
+    const rngBefore = this.rng;
+    this.rng = state;
     this.lot = null;
-    this.append({
-      type: "lotEnded",
-      lot: ended.lot,
-      winner: ended.leader,
-      amount: ended.amount,
-      roll: value,
-    });
+    try {
+      this.append({
+        type: "lotEnded",
+        lot: ended.lot,
+        winner: ended.leader,
+        amount: ended.amount,
+        roll: value,
+      });
+    } catch (error) {
+      // Put the room back as it was so the retried alarm can still end the Lot.
+      this.lot = ended;
+      this.rng = rngBefore;
+      throw error;
+    }
   }
 
   /** Diagnostics for the spike: how often this room woke up, what it holds, and how many rows it has written since waking. */

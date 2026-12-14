@@ -1,45 +1,52 @@
-import { BASE } from "../../tests/test-server.config";
+import { BASE } from "../../../tests/test-server.config";
+import { newLobbyCode } from "./lobby-code.service";
 
 /** One message from a stream: the delta number, the kind of message and its JSON body. */
 export interface Msg {
+  /** The delta number (a snapshot carries the room's newest number). */
   seq: number;
+  /** `delta` or `snapshot`. */
   event: string;
+  /** The message body. */
   data: Record<string, unknown>;
+  /** When it arrived at the test, in milliseconds since 1970. */
   at: number;
 }
 
 /** What the spike's diagnostic endpoint reports about a room. */
 export interface RoomState {
+  /** How many times the room has woken up from storage (1 on its first run). */
   boots: number;
+  /** The newest delta number. */
   head: number;
+  /** The open Lot's clock, or null. */
   lot: { deadline: number } | null;
+  /** The saved state of the seeded random stream. */
   rng: number;
+  /** SQLite rows written since the room last woke up. */
   rowsWrittenSinceBoot: number;
+  /** Server-sent-event streams currently open. */
   openStreams: number;
+  /** WebSockets currently open. */
   sockets: number;
+  /** The server clock, in milliseconds since 1970. */
   serverNow: number;
 }
 
 /** A live connection a test can wait on and close. */
 export interface Stream {
+  /** Everything received so far, in arrival order. */
   msgs: Msg[];
   /** Waits until at least `n` messages have arrived (or throws after `ms`). */
   until(n: number, ms?: number): Promise<Msg[]>;
   /** Waits for the first message of a given delta type. */
   untilType(type: string, ms?: number): Promise<Msg>;
+  /** Closes the connection. */
   close(): void;
 }
 
-/**
- * Makes a fresh random six-character Lobby code so each test gets its own room.
- *
- * @returns A code such as `T3A9Z1`.
- */
-export const newCode = () =>
-  Array.from(
-    crypto.getRandomValues(new Uint8Array(6)),
-    (b) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32],
-  ).join("");
+/** Makes a fresh random Lobby code, so each test gets its own room. */
+export const newCode = newLobbyCode;
 
 /**
  * Sends a command to a room through the web Worker.

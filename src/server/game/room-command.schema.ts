@@ -12,3 +12,12 @@ export const BidCommand = z.object({
   bidder: z.string().min(1).max(32),
   amount: z.number().int().positive(),
 });
+
+/** The commands a browser can send a room with POST. */
+export const COMMAND_ACTIONS = ["say", "open", "bid"] as const;
+
+/** Everything a browser can ask a room for: the commands plus the stream and diagnostic reads (GET). */
+export const ROOM_ACTIONS = ["events", "ws", "state", ...COMMAND_ACTIONS] as const;
+
+/** The name of one room action, such as `bid`. */
+export type RoomAction = (typeof ROOM_ACTIONS)[number];

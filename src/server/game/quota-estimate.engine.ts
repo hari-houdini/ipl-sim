@@ -53,6 +53,7 @@ export interface Estimate {
 export function estimate(m: Measured): Estimate {
   if (m.lobbies <= 0) throw new Error("estimate needs at least one of lobbies");
   if (m.seconds <= 0) throw new Error("estimate needs a positive number of seconds");
+  /** Scales a total counted over the whole run to one Lobby for one hour. */
   const toHour = (total: number) => (total / m.lobbies / m.seconds) * 3600;
   const perLobbyHour: PerLobbyHour = {
     workerRequests: toHour(m.workerRequests),

@@ -4,6 +4,6 @@ import { defineWorker, exports } from "cf/config";
 export const gameWorker = defineWorker({
   name: "ipl-sim-game",
   compatibilityDate: "2026-12-01",
-  entrypoint: "./src/game/game.worker.ts",
+  entrypoint: "./src/server/game/game.worker.ts",
   exports: { default: exports.worker(), GameRoom: exports.durableObject({ storage: "sqlite" }) },
 });

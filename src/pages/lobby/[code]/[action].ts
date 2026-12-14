@@ -1,12 +1,14 @@
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
-import { LobbyCode } from "../../../game/room-command.schema";
+import { LobbyCode, ROOM_ACTIONS } from "../../../server/game/room-command.schema";
 import { isSameOrigin } from "../../../server/same-origin.service";
 
 export const prerender = false;
 
 /** The actions a browser may ask a room for. */
-const ACTIONS = new Set(["events", "ws", "state", "say", "open", "bid"]);
+const ACTIONS = new Set<string>(ROOM_ACTIONS);
+
+/** Marks this route as rendered on demand, never at build time. */
 
 /**
  * The streaming doorway: checks the Lobby code and the request's origin, then hands the request to the
@@ -26,5 +28,7 @@ const forward: APIRoute = ({ request, params }) => {
   return env.GAME.fetch(request);
 };
 
+/** Streams and reads go through the doorway. */
 export const GET = forward;
+/** Commands go through the doorway. */
 export const POST = forward;

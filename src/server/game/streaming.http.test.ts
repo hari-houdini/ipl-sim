@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BASE } from "../../tests/test-server.config";
+import { BASE } from "../../../tests/test-server.config";
 import { newCode, post, sse, ws } from "./room-client.harness";
 
 describe.each([

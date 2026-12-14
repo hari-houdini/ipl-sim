@@ -6,7 +6,8 @@ Read `CONTEXT.md` for the domain language and `docs/adr/` for decisions before c
 
 - Use **pnpm**, never npm or yarn. The `packageManager` field pins the version. If a bare `pnpm` command fails on your machine, run it through `npx pnpm@<version>`.
 - Lint and format with **Biome v2**: `pnpm lint` to check, `pnpm format` to fix. Do not add ESLint or Prettier.
-- Typecheck with `pnpm exec astro check`. It needs TypeScript 6, so do not upgrade TypeScript past 6.
+- Typecheck with `pnpm typecheck`. It covers `.ts` and `.tsx` but not the frontmatter in `.astro` files (see ADR 0007).
+- Pin every dependency to an exact version (no `^` or `~`) and every GitHub Action to a full commit SHA with a `# vX.Y.Z` comment. Use the latest stable release that is at least 7 days old; new urgent security patches go in `minimumReleaseAgeExclude` with an advisory link. See ADR 0007.
 - Test with `pnpm test`. Tests go through public interfaces only (HTTP, the Lobby protocol, the match engine). See ADR 0004.
 - Build every ticket test first with `/mattpocock-skills:tdd`, starting from the expected use cases.
 - Coverage must stay at 90% or more (lines, branches, functions, statements). Put logic in plain `.ts` modules so tests can reach it.

@@ -6,7 +6,7 @@ status: accepted
 
 Every change goes through the same automated checks before a person is asked to review it.
 
-**Checks.** Biome, `astro check` and every kind of test (unit, component, integration, contract, end to end) run in CI, with a 90% coverage gate on lines, branches, functions and statements. Accessibility runs in CI too: axe inside real Chromium, on hydrated pages, at phone and desktop widths and under reduced motion. A fast jsdom axe check of the served HTML (`src/design.a11y.test.ts`) also runs with the unit tests; it cannot judge colour contrast. `pnpm audit` (high severity and above), dependency review and secret scanning run on every PR and weekly.
+**Checks.** Biome, `pnpm typecheck` and every kind of test (unit, component, integration, contract, end to end) run in CI, with a 90% coverage gate on lines, branches, functions and statements. Accessibility runs in CI too: axe inside real Chromium, on hydrated pages, at phone and desktop widths and under reduced motion. A fast jsdom axe check of the served HTML (`src/design.a11y.test.ts`) also runs with the unit tests; it cannot judge colour contrast. `pnpm audit` (high severity and above), dependency review and secret scanning run on every PR and weekly.
 
 **Coverage.** Coverage is measured in-process by Vitest. Code that only runs inside the built Worker is reached through HTTP tests and does not count, so logic lives in plain `.ts` modules that tests call directly. `.astro` templates and config files are excluded from the denominator in one explicit list; changing that list needs a stated reason in the PR.
 

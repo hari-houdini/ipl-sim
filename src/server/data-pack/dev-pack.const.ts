@@ -1,4 +1,4 @@
-import type { PackRules } from "../../src/server/data-pack/validate";
+import type { PackRules } from "./data-pack.service";
 
 type Role = "Batter" | "Wicketkeeper" | "All-rounder" | "Bowler";
 type Hidden = [

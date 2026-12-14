@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { LobbyAdapter } from "../protocol/adapter";
+import type { LobbyAdapter } from "../protocol/lobby.adapter";
 import {
   Command,
   type CommandResult,
@@ -8,7 +8,7 @@ import {
   type Phase,
   type Resume,
   type Snapshot,
-} from "../protocol/schemas";
+} from "../protocol/protocol.schema";
 
 /**
  * A clock we control by hand, so tests replay the same story with the same times every run.

@@ -1,4 +1,4 @@
-import { type CricketerRecord, Pack } from "./schema";
+import { type CricketerRecord, Pack } from "./data-pack.schema";
 
 /** The size and balance a pack must reach. */
 export type PackRules = {

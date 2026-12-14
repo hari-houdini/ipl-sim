@@ -1,11 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { FULL_RULES, validatePack, visibleFacts } from "../src/server/data-pack/validate";
-import { devPack, FIXTURE_RULES } from "./fixtures/dev-pack";
+import { FULL_RULES, validatePack, visibleFacts } from "./data-pack.service";
+import { devPack, FIXTURE_RULES } from "./dev-pack.const";
 
-/** Makes an independent deep copy of the fixture so a test can break it safely. */
+/**
+ * Makes an independent deep copy of the fixture so a test can break it safely.
+ *
+ * @returns A fresh copy of the dev pack.
+ */
 const copy = () => structuredClone(devPack) as typeof devPack;
 
-/** Validates a pack with the fixture's small-scale rules and returns the failure list. */
+/**
+ * Validates a pack with the fixture's small-scale rules and returns the failure list.
+ *
+ * @param pack - The pack to check; may be deliberately broken.
+ * @returns The list of validation issues, empty when the pack passes.
+ */
 function issuesFor(pack: unknown) {
   const r = validatePack(pack, FIXTURE_RULES);
   return r.ok ? [] : r.issues;
@@ -96,6 +105,22 @@ describe("data pack validator", () => {
     const p = copy();
     p.cricketers = p.cricketers.slice(0, FIXTURE_RULES.marquee - 1);
     expect(issuesFor(p)).toContainEqual(expect.objectContaining({ rule: "cricketer-count" }));
+  });
+
+  it("rejects duplicate Franchise codes", () => {
+    const p = copy();
+    p.franchises[1].code = p.franchises[0].code;
+    expect(issuesFor(p)).toContainEqual(
+      expect.objectContaining({ rule: "unique-code", record: p.franchises[1].id }),
+    );
+  });
+
+  it("flags a tie at the Marquee cut-off", () => {
+    const p = copy();
+    const sorted = [...p.cricketers].sort((a, b) => b.visible.overall - a.visible.overall);
+    sorted[FIXTURE_RULES.marquee].visible.overall =
+      sorted[FIXTURE_RULES.marquee - 1].visible.overall;
+    expect(issuesFor(p).map((i) => i.rule)).toContain("marquee-tie");
   });
 
   it("rejects a non-object pack without throwing", () => {

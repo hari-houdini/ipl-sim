@@ -8,6 +8,10 @@ Read `CONTEXT.md` for the domain language and `docs/adr/` for decisions before c
 - Lint and format with **Biome v2**: `pnpm lint` to check, `pnpm format` to fix. Do not add ESLint or Prettier.
 - Typecheck with `pnpm exec astro check`. It needs TypeScript 6, so do not upgrade TypeScript past 6.
 - Test with `pnpm test`. Tests go through public interfaces only (HTTP, the Lobby protocol, the match engine). See ADR 0004.
+- Build every ticket test first with `/mattpocock-skills:tdd`, starting from the expected use cases.
+- Coverage must stay at 90% or more (lines, branches, functions, statements). Put logic in plain `.ts` modules so tests can reach it.
+- Browser tests (accessibility, end to end) live in `e2e/` and run with `pnpm test:e2e` (set `PW_CHANNEL=chrome` to use your own Chrome). Name files `<domain>.<subtype?>.<type>.<extension>` and co-locate `.test.ts` files; no barrel files. See ADR 0006 for the allowed types.
+- Open PRs as drafts (`gh pr create --draft`). CI marks a PR ready only when every check passes. Run `pnpm audit` before adding dependencies.
 - Build scripts of dependencies are blocked by default. Approve one only if the install needs it (currently only `workerd`), in `pnpm-workspace.yaml`.
 
 ## Validation and view models

@@ -5,11 +5,11 @@
 **Blocked by:**
 - 06: Match engine
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Parent:** the spec in the same folder.
 
-- [ ] Results, scorecards and statistics are consistent with the underlying log for every tested seed
-- [ ] The condensed event list has about twelve to twenty events covering milestones, wickets, over summaries and the result
-- [ ] Orange Cap, Purple Cap, Most Valuable Cricketer, Emerging Cricketer, Best Buy and the Lobby Squad-value award are computed with documented weights and tie-breaks
-- [ ] The weights live in one place and a change to them changes the outputs in tests
+- [x] Results, scorecards and statistics are consistent with the underlying log for every tested seed
+- [x] The condensed event list has about twelve to twenty events covering milestones, wickets, over summaries and the result
+- [x] Orange Cap, Purple Cap, Most Valuable Cricketer, Emerging Cricketer, Best Buy and the Lobby Squad-value award are computed with documented weights and tie-breaks
+- [x] The weights live in one place and a change to them changes the outputs in tests

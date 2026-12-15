@@ -218,11 +218,12 @@ function candidates(log: MatchLog): {
       });
     };
     for (const ball of deliveries) {
-      position += 1;
+      // Close the previous over before counting this ball, so its summary sorts ahead of this ball's own events.
       if (ball.over !== over.number) {
         closeOver();
         over = { number: ball.over, runs: 0, wickets: 0 };
       }
+      position += 1;
       const total = ball.batRuns + (ball.extra?.runs ?? 0);
       teamRuns += total;
       over.runs += total;

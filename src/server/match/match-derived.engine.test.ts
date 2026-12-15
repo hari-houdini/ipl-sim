@@ -286,6 +286,19 @@ describe("condensed events", () => {
     }
   });
 
+  it("never puts an over's summary after events from a later over", () => {
+    for (const log of logs) {
+      const story = deriveCondensedEvents(log).filter((event) => event.kind !== "result");
+      for (let index = 1; index < story.length; index += 1) {
+        const before = story[index - 1];
+        const after = story[index];
+        if ("over" in before && "over" in after && before.innings === after.innings) {
+          expect(after.over).toBeGreaterThanOrEqual(before.over);
+        }
+      }
+    }
+  });
+
   it("reports a hand-written milestone with the balls it took", () => {
     const fifty = logOf([
       inningsStart(1, "home"),

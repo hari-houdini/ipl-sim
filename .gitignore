@@ -9,3 +9,6 @@ dist/
 coverage/
 playwright-report/
 test-results/
+
+# Personal teaching notes and lessons (not part of the product)
+.teach/

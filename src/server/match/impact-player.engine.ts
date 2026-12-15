@@ -15,6 +15,45 @@ export interface ImpactSituation {
 }
 
 /**
+ * Puts the Impact Player into an XI in place of someone.
+ *
+ * @param xi - The XI, in batting order.
+ * @param out - The player coming off.
+ * @param impact - The Impact Player coming on, who takes the same batting slot.
+ * @returns The new XI.
+ */
+export function swapIn(xi: MatchPlayer[], out: MatchPlayer, impact: MatchPlayer): MatchPlayer[] {
+  return xi.map((p) => (p.id === out.id ? impact : p));
+}
+
+/**
+ * The batting side's players who may be replaced: those yet to bat who are not the Wicketkeeper.
+ *
+ * @param order - The XI in batting order.
+ * @param nextIn - How many batters have been in so far.
+ * @returns The ids of players who may be replaced.
+ */
+export function unbattedPool(order: MatchPlayer[], nextIn: number): Set<string> {
+  return new Set(
+    order
+      .slice(nextIn)
+      .filter((p) => p.role !== "Wicketkeeper")
+      .map((p) => p.id),
+  );
+}
+
+/**
+ * The fielding side's players who may be replaced: those who have not bowled and are not the Wicketkeeper.
+ *
+ * @param xi - The XI.
+ * @param bowled - Overs bowled so far, by player id.
+ * @returns The ids of players who may be replaced.
+ */
+export function unbowledPool(xi: MatchPlayer[], bowled: Map<string, number>): Set<string> {
+  return new Set(xi.filter((p) => p.role !== "Wicketkeeper" && !bowled.has(p.id)).map((p) => p.id));
+}
+
+/**
  * How useful a Cricketer is overall: batting plus bowling.
  *
  * @param p - The Cricketer.
@@ -38,7 +77,7 @@ export function pickImpactSwap(s: ImpactSituation): MatchPlayer | null {
     .sort((a, b) => value(a) - value(b));
   for (const out of candidates) {
     if (value(s.impact) < value(out) + IMPACT_MARGIN) return null;
-    const next = s.xi.map((p) => (p.id === out.id ? s.impact : p));
+    const next = swapIn(s.xi, out, s.impact);
     if (next.filter((p) => p.overseas).length > MAX_OVERSEAS) continue;
     if (next.filter(isBowlingOption).length < MIN_BOWLING_OPTIONS) continue;
     if (

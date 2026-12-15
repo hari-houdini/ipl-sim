@@ -1,4 +1,4 @@
-import type { MatchEvent, MatchPlayer, Side } from "./match.types";
+import type { DeliveryEvent, MatchEvent, MatchPlayer, Side } from "./match.types";
 import type { Rng } from "./match-rng.engine";
 
 /** One side while the Match is being played: its XI in batting order (changes if the Impact Player comes on). */
@@ -33,4 +33,16 @@ export interface InningsOutcome {
   wickets: number;
   /** Legal balls bowled. */
   legalBalls: number;
+}
+
+/** What one delivery produced. */
+export interface DeliveryResult {
+  /** The log entry. */
+  event: DeliveryEvent;
+  /** Runs added to the batting side's total, including extras. */
+  runs: number;
+  /** Runs off the bat, which decide whether the batters cross. */
+  batRuns: number;
+  /** Whether the ball counted towards the over. */
+  legal: boolean;
 }

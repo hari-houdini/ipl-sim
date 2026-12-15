@@ -1,18 +1,26 @@
 import { chooseBowler } from "./bowling-plan.engine";
 import { bowlDelivery, formOf } from "./delivery.engine";
-import { pickImpactSwap } from "./impact-player.engine";
+import {
+  type ImpactSituation,
+  pickImpactSwap,
+  swapIn,
+  unbattedPool,
+  unbowledPool,
+} from "./impact-player.engine";
 import {
   BALLS_PER_OVER,
+  BOWLER_CHOICE_NOISE,
   HOME_EDGE,
   IMPACT_FROM_OVER,
   MATCH_OVERS,
   MATCH_WICKETS,
+  OPENERS,
   SUPER_OVER_BALLS,
   SUPER_OVER_WICKETS,
 } from "./match.const";
 import type { MatchPlayer, Side } from "./match.types";
 import type { InningsOutcome, MatchContext } from "./match-context.types";
-import { must, otherSide } from "./match-helpers.service";
+import { otherSide, required } from "./match-guards.service";
 
 /**
  * Plays one innings, appending every event to the log.
@@ -38,9 +46,9 @@ export function playInnings(
   ctx.events.push({ type: "inningsStart", innings, batting, superOver, target });
 
   let order = superOver ? ctx.sides[batting].xi.slice(0, maxWickets + 1) : ctx.sides[batting].xi;
-  let striker = must(order[0]);
-  let nonStriker = must(order[1]);
-  let nextIn = 2;
+  let striker = required(order[0]);
+  let nonStriker = required(order[1]);
+  let nextIn = OPENERS;
   let runs = 0;
   let wickets = 0;
   let legalBalls = 0;
@@ -50,43 +58,27 @@ export function playInnings(
 
   overLoop: for (let over = 0; over < maxOvers; over++) {
     if (!superOver && over >= IMPACT_FROM_OVER) {
-      tryImpact(
-        ctx,
-        innings,
-        batting,
-        order,
-        nextIn,
-        [striker, nonStriker],
+      const at = { innings, over };
+      const remaining = MATCH_OVERS - over;
+      // The at-crease batters are already in (nextIn counts them), so the pool is simply those still to come.
+      tryImpact(ctx, batting, at, unbattedPool(order, nextIn), null);
+      tryImpact(ctx, fielding, at, unbowledPool(ctx.sides[fielding].xi, bowled), {
+        oversLeft: remaining,
         bowled,
-        lastBowler,
-        MATCH_OVERS - over,
-        over,
-      );
-      tryImpact(
-        ctx,
-        innings,
-        fielding,
-        ctx.sides[fielding].xi,
-        0,
-        [],
-        bowled,
-        lastBowler,
-        MATCH_OVERS - over,
-        over,
-        true,
-      );
+        last: lastBowler,
+      });
       // A swap replaces the player in the same batting slot, so pick up the updated order.
       order = ctx.sides[batting].xi;
     }
     const bowlingXi = ctx.sides[fielding].xi;
     const bowler: MatchPlayer = superOver
-      ? must([...bowlingXi].sort((a, b) => b.bowling - a.bowling)[0])
+      ? required([...bowlingXi].sort((a, b) => b.bowling - a.bowling)[0])
       : chooseBowler(
           bowlingXi,
           bowled,
           lastBowler,
           maxOvers - over,
-          (p) => p.bowling * formOf(ctx, p) + ctx.rng.next() * 15,
+          (p) => p.bowling * formOf(ctx, p) + ctx.rng.next() * BOWLER_CHOICE_NOISE,
         );
     bowled.set(bowler.id, (bowled.get(bowler.id) ?? 0) + 1);
     lastBowler = bowler.id;
@@ -121,7 +113,7 @@ export function playInnings(
           reason = "allOut";
           break overLoop;
         }
-        const incoming = must(order[nextIn]);
+        const incoming = required(order[nextIn]);
         nextIn += 1;
         if (out === striker.id) striker = incoming;
         else nonStriker = incoming;
@@ -142,54 +134,29 @@ export function playInnings(
  * Brings on a side's Impact Player at the start of an over if the simple situation rules say so.
  *
  * @param ctx - The Match-wide state.
- * @param innings - The innings number.
  * @param side - The side that may swap.
- * @param order - That side's XI in the order it bats (or its XI when fielding).
- * @param nextIn - How many batters have been in (batting side only).
- * @param atCrease - The two batters at the crease (batting side only).
- * @param bowled - Overs bowled so far this innings (fielding side only).
- * @param last - The previous over's bowler.
- * @param oversLeft - Overs still to bowl.
- * @param over - The over about to start.
- * @param isFielding - Whether this side is fielding.
+ * @param at - The innings number and the over about to start.
+ * @param replaceable - Ids of that side's players who may be replaced right now.
+ * @param fielding - The bowling state when the side is fielding, or null when it is batting.
  */
 function tryImpact(
   ctx: MatchContext,
-  innings: number,
   side: Side,
-  order: MatchPlayer[],
-  nextIn: number,
-  atCrease: MatchPlayer[],
-  bowled: Map<string, number>,
-  last: string | null,
-  oversLeft: number,
-  over: number,
-  isFielding = false,
+  at: { innings: number; over: number },
+  replaceable: Set<string>,
+  fielding: ImpactSituation["fielding"],
 ): void {
   const state = ctx.sides[side];
   if (state.impactUsed) return;
-  const replaceable = new Set<string>();
-  if (isFielding) {
-    for (const p of state.xi)
-      if (p.role !== "Wicketkeeper" && !bowled.has(p.id)) replaceable.add(p.id);
-  } else {
-    for (const p of order.slice(nextIn)) if (p.role !== "Wicketkeeper") replaceable.add(p.id);
-    for (const p of atCrease) replaceable.delete(p.id);
-  }
-  const out = pickImpactSwap({
-    xi: state.xi,
-    impact: state.impact,
-    replaceable,
-    fielding: isFielding ? { oversLeft, bowled, last } : null,
-  });
+  const out = pickImpactSwap({ xi: state.xi, impact: state.impact, replaceable, fielding });
   if (!out) return;
-  state.xi = state.xi.map((p) => (p.id === out.id ? state.impact : p));
+  state.xi = swapIn(state.xi, out, state.impact);
   state.impactUsed = true;
   ctx.events.push({
     type: "impact",
     side,
-    innings,
-    over,
+    innings: at.innings,
+    over: at.over,
     playerIn: state.impact.id,
     playerOut: out.id,
   });

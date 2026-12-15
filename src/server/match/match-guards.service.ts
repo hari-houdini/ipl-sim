@@ -17,7 +17,7 @@ export function otherSide(side: Side): Side {
  * @returns The thing.
  * @throws When it is missing, which means the engine has a bug.
  */
-export function must<T>(value: T | undefined): T {
+export function required<T>(value: T | undefined): T {
   if (value === undefined) throw new Error("match engine invariant broken");
   return value;
 }

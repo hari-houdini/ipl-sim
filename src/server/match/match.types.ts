@@ -14,6 +14,7 @@ export type PlayerRole = "Batter" | "Wicketkeeper" | "All-rounder" | "Bowler";
 export interface MatchPlayer {
   /** The neutral id from the data pack. */
   id: string;
+  /** Their playing category. */
   role: PlayerRole;
   /** Whether they count against the four-Overseas limit. */
   overseas: boolean;
@@ -31,15 +32,21 @@ export interface MatchPlayer {
 
 /** One Franchise's team sheet: the Playing XI in batting order, plus the Impact Player waiting on the bench. */
 export interface MatchSide {
+  /** Which Franchise this is. */
   franchiseId: string;
+  /** The Playing XI in batting order. */
   xi: MatchPlayer[];
+  /** The Impact Player waiting on the bench. */
   impact: MatchPlayer;
 }
 
 /** Everything the engine needs for one Match. With the same input and seed, the log is always the same. */
 export interface MatchInput {
+  /** The home side. */
   home: MatchSide;
+  /** The away side. */
   away: MatchSide;
+  /** The ground: for now only the hidden pitch tendency. */
   venue: { pitch: Pitch };
   /** A whole number from 0 to 4294967295 that makes every random choice repeatable. */
   seed: number;

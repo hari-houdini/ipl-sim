@@ -12,10 +12,11 @@ import {
   MIN_BOWLING_OPTIONS,
   PITCH_JITTER,
   TURNING_PITCH_BIAS,
+  XI_SIZE,
 } from "./match.const";
 import type { MatchEvent, MatchInput, MatchLog, MatchResult, MatchSide, Side } from "./match.types";
 import type { InningsOutcome, MatchContext, PlayingSide } from "./match-context.types";
-import { otherSide } from "./match-helpers.service";
+import { otherSide } from "./match-guards.service";
 import { createRng } from "./match-rng.engine";
 
 /**
@@ -38,8 +39,8 @@ export function deriveMatchSeed(lobbySeed: string, matchKey: string): number {
  * options, or lists the Impact Player (or anyone twice).
  */
 function checkSide(name: string, side: MatchSide): void {
-  if (side.xi.length !== 11) throw new RangeError(`${name}: a Playing XI has eleven players`);
-  if (new Set([...side.xi, side.impact].map((p) => p.id)).size !== 12) {
+  if (side.xi.length !== XI_SIZE) throw new RangeError(`${name}: a Playing XI has eleven players`);
+  if (new Set([...side.xi, side.impact].map((p) => p.id)).size !== XI_SIZE + 1) {
     throw new RangeError(`${name}: the Impact Player must not already be in the XI`);
   }
   if (side.xi.filter((p) => p.overseas).length > MAX_OVERSEAS) {
@@ -107,6 +108,17 @@ export function simulateMatch(input: MatchInput): MatchLog {
 }
 
 /**
+ * Builds a result for a Match settled without a super over.
+ *
+ * @param winner - The winning side.
+ * @param margin - How they won.
+ * @returns The result.
+ */
+function plainWin(winner: Side, margin: MatchResult["margin"]): MatchResult {
+  return { winner, margin, superOverRounds: 0, decidedByCoin: false };
+}
+
+/**
  * Works out the result, playing super overs when the scores are level.
  *
  * @param ctx - The Match-wide state.
@@ -124,19 +136,8 @@ function decide(
   b: InningsOutcome,
 ): MatchResult {
   if (b.runs > a.runs)
-    return {
-      winner: second,
-      margin: { kind: "wickets", value: MATCH_WICKETS - b.wickets },
-      superOverRounds: 0,
-      decidedByCoin: false,
-    };
-  if (a.runs > b.runs)
-    return {
-      winner: first,
-      margin: { kind: "runs", value: a.runs - b.runs },
-      superOverRounds: 0,
-      decidedByCoin: false,
-    };
+    return plainWin(second, { kind: "wickets", value: MATCH_WICKETS - b.wickets });
+  if (a.runs > b.runs) return plainWin(first, { kind: "runs", value: a.runs - b.runs });
   let innings = 3;
   for (let round = 1; round <= MAX_SUPER_OVERS; round++) {
     const leader = round % 2 === 1 ? second : first;

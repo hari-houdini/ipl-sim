@@ -6,14 +6,24 @@ import {
 } from "./ball-outcome.engine";
 import {
   BALLS_PER_OVER,
+  CLUTCH_NEUTRAL,
+  CLUTCH_WEIGHT,
   DEATH_FROM_OVER,
+  EXTRA_RUNS,
+  FIELDER_BASE_WEIGHT,
+  FIELDING_NEUTRAL,
+  KEEPER_FIELDER_BONUS,
   MAX_EDGE,
   NO_BALL_CHANCE,
+  PAR_RUN_RATE,
+  PRESSURE_MAX,
+  PRESSURE_MIN,
+  RUN_OUT_NON_STRIKER_CHANCE,
   WIDE_CHANCE,
 } from "./match.const";
 import type { DismissalKind, MatchPlayer } from "./match.types";
-import type { MatchContext } from "./match-context.types";
-import { must } from "./match-helpers.service";
+import type { DeliveryResult, MatchContext } from "./match-context.types";
+import { required } from "./match-guards.service";
 
 /**
  * A player's form multiplier this Match.
@@ -28,19 +38,31 @@ export function formOf(ctx: MatchContext, p: MatchPlayer): number {
 
 /** What one delivery needs to know. */
 export interface DeliveryState {
+  /** The innings number: 1 and 2 are the Match, 3 and up are super overs. */
   innings: number;
+  /** The over, counting from 0. */
   over: number;
+  /** Legal balls already bowled in this over. */
   ball: number;
+  /** Who is bowling. */
   bowler: MatchPlayer;
+  /** Who faces the ball. */
   striker: MatchPlayer;
+  /** Who is at the other end. */
   nonStriker: MatchPlayer;
+  /** The fielding side's XI. */
   fieldingXi: MatchPlayer[];
+  /** Whether this is a super over. */
   superOver: boolean;
   /** A small edge for the batting side when it is the home side, or against it when it is the away side. */
   homeEdge: number;
+  /** The runs to beat when chasing, or null when batting first. */
   target: number | null;
+  /** Runs the batting side has so far this innings. */
   runs: number;
+  /** Legal balls bowled so far this innings. */
   legalBalls: number;
+  /** Legal balls in the whole innings. */
   maxBalls: number;
 }
 
@@ -51,7 +73,7 @@ export interface DeliveryState {
  * @param d - The situation.
  * @returns The event, the runs it adds, the runs off the bat and whether the ball was legal.
  */
-export function bowlDelivery(ctx: MatchContext, d: DeliveryState) {
+export function bowlDelivery(ctx: MatchContext, d: DeliveryState): DeliveryResult {
   const base = {
     type: "delivery" as const,
     innings: d.innings,
@@ -68,10 +90,10 @@ export function bowlDelivery(ctx: MatchContext, d: DeliveryState) {
         ...base,
         legal: false,
         batRuns: 0,
-        extra: { kind: "wide" as const, runs: 1 },
+        extra: { kind: "wide" as const, runs: EXTRA_RUNS },
         wicket: null,
       },
-      runs: 1,
+      runs: EXTRA_RUNS,
       batRuns: 0,
       legal: false,
     };
@@ -90,7 +112,7 @@ export function bowlDelivery(ctx: MatchContext, d: DeliveryState) {
     };
   }
   const batRuns = OUTCOME_RUNS[outcome];
-  const extra = noBall ? { kind: "noBall" as const, runs: 1 } : null;
+  const extra = noBall ? { kind: "noBall" as const, runs: EXTRA_RUNS } : null;
   return {
     event: { ...base, legal: !noBall, batRuns, extra, wicket: null },
     runs: batRuns + (extra?.runs ?? 0),
@@ -108,20 +130,26 @@ export function bowlDelivery(ctx: MatchContext, d: DeliveryState) {
  */
 function situation(ctx: MatchContext, d: DeliveryState): BallContext {
   const lateOrSuper = d.superOver || d.over >= DEATH_FROM_OVER;
-  const clutch = lateOrSuper ? (d.striker.clutch - 50) * 0.15 : 0;
+  const clutch = lateOrSuper ? (d.striker.clutch - CLUTCH_NEUTRAL) * CLUTCH_WEIGHT : 0;
   const batting = d.striker.batting * formOf(ctx, d.striker) + clutch;
   const bowling = d.bowler.bowling * formOf(ctx, d.bowler);
   const avgFielding = d.fieldingXi.reduce((sum, p) => sum + p.fielding, 0) / d.fieldingXi.length;
   const ballsLeft = d.maxBalls - d.legalBalls;
-  const required =
+  const requiredRate =
     d.target === null ? 0 : ((d.target + 1 - d.runs) * BALLS_PER_OVER) / Math.max(ballsLeft, 1);
-  const pressure = d.target === null ? 0 : Math.max(-0.3, Math.min(0.8, (required - 8) / 8));
+  const pressure =
+    d.target === null
+      ? 0
+      : Math.max(
+          PRESSURE_MIN,
+          Math.min(PRESSURE_MAX, (requiredRate - PAR_RUN_RATE) / PAR_RUN_RATE),
+        );
   const edge = (batting - bowling) / 100 + ctx.pitchBias + d.homeEdge;
   return {
     edge: Math.max(-MAX_EDGE, Math.min(MAX_EDGE, edge)),
     over: d.over,
     pressure,
-    fielding: (avgFielding - 60) / 100,
+    fielding: (avgFielding - FIELDING_NEUTRAL) / 100,
   };
 }
 
@@ -135,12 +163,18 @@ function situation(ctx: MatchContext, d: DeliveryState): BallContext {
 function dismiss(ctx: MatchContext, d: DeliveryState) {
   const keeper = d.fieldingXi.find((p) => p.role === "Wicketkeeper");
   const kind: DismissalKind = ctx.rng.pick(dismissalWeights(keeper !== undefined));
-  const playerOut = kind === "runOut" && ctx.rng.next() < 0.3 ? d.nonStriker.id : d.striker.id;
+  const playerOut =
+    kind === "runOut" && ctx.rng.next() < RUN_OUT_NON_STRIKER_CHANCE
+      ? d.nonStriker.id
+      : d.striker.id;
   let fielder: string | null = null;
-  if (kind === "stumped") fielder = must(keeper).id;
+  if (kind === "stumped") fielder = required(keeper).id;
   else if (kind === "caught" || kind === "runOut") {
     const weights = Object.fromEntries(
-      d.fieldingXi.map((p) => [p.id, p.fielding + 10 + (p.role === "Wicketkeeper" ? 15 : 0)]),
+      d.fieldingXi.map((p) => [
+        p.id,
+        p.fielding + FIELDER_BASE_WEIGHT + (p.role === "Wicketkeeper" ? KEEPER_FIELDER_BONUS : 0),
+      ]),
     );
     fielder = ctx.rng.pick(weights);
   }

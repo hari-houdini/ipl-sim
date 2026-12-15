@@ -10,7 +10,7 @@ export const MAX_OVERS_PER_BOWLER = 4;
 export const SUPER_OVER_BALLS = 6;
 /** Wickets that end a super-over innings. */
 export const SUPER_OVER_WICKETS = 2;
-/** How many super overs are played before a seeded coin settles a Match that is still level. */
+/** How many super overs are played before a seeded coin settles a Match that is still level (see ADR 0008). */
 export const MAX_SUPER_OVERS = 5;
 
 /** A Cricketer with at least this bowling rating counts as a bowling option. */
@@ -51,3 +51,29 @@ export const EDGE_SENSITIVITY = 0.4;
 export const DEATH_FROM_OVER = 16;
 /** Overs (counting from 0) before this one are the powerplay. */
 export const POWERPLAY_OVERS = 6;
+/** Players in a Playing XI. */
+export const XI_SIZE = 11;
+/** The two batters who open an innings and so are already in when the first ball is bowled. */
+export const OPENERS = 2;
+/** Chance a run-out takes the non-striker rather than the striker. */
+export const RUN_OUT_NON_STRIKER_CHANCE = 0.3;
+/** Runs added by a wide or a no-ball. */
+export const EXTRA_RUNS = 1;
+/** Clutch rating that counts as average; above it helps a batter late in an innings, below it hurts. */
+export const CLUTCH_NEUTRAL = 50;
+/** How much each clutch point above or below average adds to a batter's rating in the death overs and super overs. */
+export const CLUTCH_WEIGHT = 0.15;
+/** The runs per over a chase needs before the pressure starts to bite. */
+export const PAR_RUN_RATE = 8;
+/** The least pressure a chase can feel (an easy chase). */
+export const PRESSURE_MIN = -0.3;
+/** The most pressure a chase can feel (a steep chase). */
+export const PRESSURE_MAX = 0.8;
+/** Fielding rating that counts as average for the fielding side. */
+export const FIELDING_NEUTRAL = 60;
+/** Weight every fielder gets when picking who takes a catch or run-out, before their fielding rating. */
+export const FIELDER_BASE_WEIGHT = 10;
+/** Extra weight a Wicketkeeper gets when picking who takes a catch or run-out. */
+export const KEEPER_FIELDER_BONUS = 15;
+/** How many rating points of luck the greedy bowler choice adds, so the same bowler is not always picked. */
+export const BOWLER_CHOICE_NOISE = 15;

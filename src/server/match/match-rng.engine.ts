@@ -16,6 +16,7 @@ export interface Rng {
  */
 export function createRng(seed: number): Rng {
   let state = seed >>> 0;
+  /** Draws the next number and moves the state on. */
   const next = () => {
     const drawn = nextRandom(state);
     state = drawn.state;
@@ -23,6 +24,7 @@ export function createRng(seed: number): Rng {
   };
   return {
     next,
+    /** Picks a key with chance proportional to its weight. */
     pick<K extends string>(weights: Record<K, number>): K {
       const keys = Object.keys(weights) as K[];
       const total = keys.reduce((sum, k) => sum + weights[k], 0);

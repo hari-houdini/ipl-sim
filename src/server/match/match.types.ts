@@ -12,13 +12,20 @@ export type PlayerRole = "Batter" | "Wicketkeeper" | "All-rounder" | "Bowler";
  * the hidden ratings (0 to 100). It never carries a name; names are looked up by id outside the engine.
  */
 export interface MatchPlayer {
+  /** The neutral id from the data pack. */
   id: string;
   role: PlayerRole;
+  /** Whether they count against the four-Overseas limit. */
   overseas: boolean;
+  /** How well they bat, 0 to 100. */
   batting: number;
+  /** How well they bowl, 0 to 100. */
   bowling: number;
+  /** How well they field, 0 to 100. */
   fielding: number;
+  /** How steady their form is, 0 to 100 (higher means less match-to-match swing). */
   consistency: number;
+  /** How well they handle pressure, 0 to 100. */
   clutch: number;
 }
 

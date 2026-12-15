@@ -1,4 +1,4 @@
-import { EDGE_SENSITIVITY } from "./match.const";
+import { DEATH_FROM_OVER, EDGE_SENSITIVITY, POWERPLAY_OVERS } from "./match.const";
 import type { DismissalKind } from "./match.types";
 
 /** What can happen to a legal ball off the bat. */
@@ -26,6 +26,7 @@ export interface BallContext {
   fielding: number;
 }
 
+/** The odds of each result of a ball between two evenly matched players, before any situation changes them (they need not add up to one). */
 const BASE: Record<BallOutcome, number> = {
   dot: 0.35,
   one: 0.34,
@@ -45,8 +46,8 @@ const BASE: Record<BallOutcome, number> = {
  */
 export function outcomeWeights(c: BallContext): Record<BallOutcome, number> {
   const e = c.edge * EDGE_SENSITIVITY;
-  const death = c.over >= 16;
-  const powerplay = c.over < 6;
+  const death = c.over >= DEATH_FROM_OVER;
+  const powerplay = c.over < POWERPLAY_OVERS;
   const boundary = (powerplay ? 1.1 : death ? 1.35 : 0.9) * (1 + 0.5 * Math.max(c.pressure, 0));
   const wicket = (death ? 1.3 : powerplay ? 1 : 0.95) * (1 + 0.4 * Math.max(c.pressure, 0));
   return {

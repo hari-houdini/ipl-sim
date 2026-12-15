@@ -1,16 +1,12 @@
 import { seedFromText } from "../game/seeded-random.engine";
 import { isBowlingOption } from "./bowling-plan.engine";
-import {
-  type InningsOutcome,
-  type MatchContext,
-  type PlayingSide,
-  playInnings,
-} from "./innings.engine";
+import { playInnings } from "./innings.engine";
 import {
   FIELD_FIRST_CHANCE,
   FIELD_FIRST_CHANCE_SPIN,
   FLAT_PITCH_BIAS,
   FORM_SPREAD,
+  MATCH_WICKETS,
   MAX_OVERSEAS,
   MAX_SUPER_OVERS,
   MIN_BOWLING_OPTIONS,
@@ -18,6 +14,8 @@ import {
   TURNING_PITCH_BIAS,
 } from "./match.const";
 import type { MatchEvent, MatchInput, MatchLog, MatchResult, MatchSide, Side } from "./match.types";
+import type { InningsOutcome, MatchContext, PlayingSide } from "./match-context.types";
+import { otherSide } from "./match-helpers.service";
 import { createRng } from "./match-rng.engine";
 
 /**
@@ -76,17 +74,19 @@ export function simulateMatch(input: MatchInput): MatchLog {
   const jitter = (rng.next() - 0.5) * 2 * PITCH_JITTER;
   const pitchBias = (input.venue.pitch === "flat" ? FLAT_PITCH_BIAS : -TURNING_PITCH_BIAS) + jitter;
 
-  const toss = input.toss ?? {
+  // Always draw the toss so a fixed toss does not shift every later random choice.
+  const drawnToss = {
     winner: (rng.next() < 0.5 ? "home" : "away") as Side,
     decision:
       rng.next() < (input.venue.pitch === "spin" ? FIELD_FIRST_CHANCE_SPIN : FIELD_FIRST_CHANCE)
         ? ("field" as const)
         : ("bat" as const),
   };
+  const toss = input.toss ?? drawnToss;
   const events: MatchEvent[] = [{ type: "toss", winner: toss.winner, decision: toss.decision }];
-  const other = (s: Side): Side => (s === "home" ? "away" : "home");
-  const first: Side = toss.decision === "bat" ? toss.winner : other(toss.winner);
+  const first: Side = toss.decision === "bat" ? toss.winner : otherSide(toss.winner);
 
+  /** Copies a team sheet into its playing state. */
   const side = (s: MatchSide): PlayingSide => ({
     xi: [...s.xi],
     impact: s.impact,
@@ -101,7 +101,7 @@ export function simulateMatch(input: MatchInput): MatchLog {
   };
 
   const a = playInnings(ctx, 1, first, false, null);
-  const second = other(first);
+  const second = otherSide(first);
   const b = playInnings(ctx, 2, second, false, a.runs);
   return { events, result: decide(ctx, first, second, a, b) };
 }
@@ -126,7 +126,7 @@ function decide(
   if (b.runs > a.runs)
     return {
       winner: second,
-      margin: { kind: "wickets", value: 10 - b.wickets },
+      margin: { kind: "wickets", value: MATCH_WICKETS - b.wickets },
       superOverRounds: 0,
       decidedByCoin: false,
     };
@@ -140,7 +140,7 @@ function decide(
   let innings = 3;
   for (let round = 1; round <= MAX_SUPER_OVERS; round++) {
     const leader = round % 2 === 1 ? second : first;
-    const chaser = leader === "home" ? "away" : "home";
+    const chaser = otherSide(leader);
     const x = playInnings(ctx, innings, leader, true, null);
     const y = playInnings(ctx, innings + 1, chaser, true, x.runs);
     innings += 2;

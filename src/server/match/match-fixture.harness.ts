@@ -36,6 +36,7 @@ export function ofRole(
   rating: number,
   overseas = false,
 ): MatchPlayer {
+  /** Keeps a rating between 0 and 100. */
   const clamp = (n: number) => Math.max(0, Math.min(100, n));
   const strengths = {
     Batter: { batting: rating, bowling: 10 },

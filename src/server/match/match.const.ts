@@ -6,7 +6,7 @@ export const BALLS_PER_OVER = 6;
 export const MATCH_WICKETS = 10;
 /** The most overs one bowler may bowl in a Match innings. */
 export const MAX_OVERS_PER_BOWLER = 4;
-/** Overs in a super over. */
+/** Legal balls in a super over (one over). */
 export const SUPER_OVER_BALLS = 6;
 /** Wickets that end a super-over innings. */
 export const SUPER_OVER_WICKETS = 2;
@@ -47,3 +47,7 @@ export const NO_BALL_CHANCE = 0.008;
 export const MAX_EDGE = 0.85;
 /** How strongly a rating gap turns into better or worse odds. Lower means more upsets; tuned so a 20-point gap wins most, not all, matches. */
 export const EDGE_SENSITIVITY = 0.4;
+/** The first over (counting from 0) of the death overs, when boundaries and wickets come faster. */
+export const DEATH_FROM_OVER = 16;
+/** Overs (counting from 0) before this one are the powerplay. */
+export const POWERPLAY_OVERS = 6;

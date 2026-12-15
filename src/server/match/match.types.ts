@@ -1,5 +1,7 @@
-/** Which Franchise a statement is about: the home side (listed first) or the away side. */
-export type Side = "home" | "away";
+/** Which Franchise a statement is about: the home side (listed first) or the away side (defined by its schema). */
+import type { Side } from "./match-stats.schema";
+
+export type { Side };
 
 /** A hidden tendency of a ground, shown to Participants only as a one-line hint. */
 export type Pitch = "pace" | "spin" | "flat";

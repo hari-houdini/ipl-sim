@@ -89,6 +89,18 @@ describe("awards from a hand-written season", () => {
   });
 });
 
+describe("Purple Cap tie-break", () => {
+  it("splits a wickets tie by bowling economy before batting strike rate", () => {
+    // Q1 also bats at a strike rate of 400, but Q2 bowls the cheaper wicket.
+    const events = [
+      ...tieLog.events.slice(1),
+      delivery({ innings: 2, striker: "Q1", bowler: "Z", batRuns: 4 }),
+    ];
+    const awards = computeAwards([{ stage: "league", log: logOf(events) }], tiePlayers, SIMPLE);
+    expect(awards.purpleCap).toEqual({ playerId: "Q2", value: 1 });
+  });
+});
+
 describe("weights and stages", () => {
   it("changes the outputs when the weights change", () => {
     const wicketsOnly = computeAwards(tieSeason, tiePlayers, { ...SIMPLE, run: 0, wicket: 100 });

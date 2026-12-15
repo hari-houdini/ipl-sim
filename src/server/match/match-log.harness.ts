@@ -1,4 +1,5 @@
 import type { DeliveryEvent, MatchEvent, MatchLog, MatchResult, Side } from "./match.types";
+import { MATCH_INNINGS } from "./match-derived.const";
 
 /**
  * Builds one delivery for hand-written logs in tests: a legal dot ball unless told otherwise.
@@ -31,7 +32,13 @@ export function delivery(overrides: Partial<DeliveryEvent> = {}): DeliveryEvent 
  * @returns The event.
  */
 export function inningsStart(innings: number, batting: Side): MatchEvent {
-  return { type: "inningsStart", innings, batting, superOver: innings > 2, target: null };
+  return {
+    type: "inningsStart",
+    innings,
+    batting,
+    superOver: innings > MATCH_INNINGS,
+    target: null,
+  };
 }
 
 /**

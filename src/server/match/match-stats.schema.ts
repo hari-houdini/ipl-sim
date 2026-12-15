@@ -238,3 +238,28 @@ export const CandidateSchema = z.object({
 });
 /** A condensed event waiting to be chosen. */
 export type Candidate = z.infer<typeof CandidateSchema>;
+
+/** The candidates for a condensed event list, split by kind so each kind can be limited separately. */
+export const CandidatePoolSchema = z.object({
+  milestones: z.array(CandidateSchema),
+  wickets: z.array(CandidateSchema),
+  overs: z.array(CandidateSchema),
+});
+/** The candidates for a condensed event list. */
+export type CandidatePool = z.infer<typeof CandidatePoolSchema>;
+
+/** Which skill a tie is split by first: batters by strike rate, bowlers by economy. */
+export const TieBreakOrderSchema = z.enum(["batting", "bowling"]);
+/** Which skill a tie is split by first. */
+export type TieBreakOrder = z.infer<typeof TieBreakOrderSchema>;
+
+/** The totals a tie-break needs, shared by one Match's stats and a season's stats. */
+export const RateTotalsSchema = PlayerMatchStatsSchema.pick({
+  playerId: true,
+  runs: true,
+  ballsFaced: true,
+  runsConceded: true,
+  legalBallsBowled: true,
+});
+/** The totals a tie-break needs. */
+export type RateTotals = z.infer<typeof RateTotalsSchema>;

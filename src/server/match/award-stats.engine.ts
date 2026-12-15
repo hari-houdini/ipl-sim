@@ -7,6 +7,7 @@ import type {
   PlayerAward,
   PlayerSeasonStats,
   SeasonMatch,
+  TieBreakOrder,
 } from "./match-stats.schema";
 import {
   compareRates,
@@ -16,15 +17,15 @@ import {
 } from "./player-stats.engine";
 
 /**
- * Orders two Cricketers for an Award: the bigger headline number first, then the better strike rate, then the better
- * (lower) economy for those who bowled, then the lower id so the order is always the same.
+ * Orders two Cricketers for an Award: the bigger headline number first, then the shared tie-break (see compareRates).
  *
  * @param headline - Gives the number the Award is about.
+ * @param order - Which skill splits a tie first (bowling for the Purple Cap, batting otherwise).
  * @returns A sort comparison, best first.
  */
-function ranking(headline: (stats: PlayerSeasonStats) => number) {
+function ranking(headline: (stats: PlayerSeasonStats) => number, order: TieBreakOrder) {
   return (first: PlayerSeasonStats, second: PlayerSeasonStats): number =>
-    headline(second) - headline(first) || compareRates(first, second);
+    headline(second) - headline(first) || compareRates(first, second, order);
 }
 
 /**
@@ -32,13 +33,15 @@ function ranking(headline: (stats: PlayerSeasonStats) => number) {
  *
  * @param pool - The Cricketers to choose from.
  * @param headline - The number the Award is about.
+ * @param order - Which skill splits a tie first (default batting).
  * @returns The winner and their number, or null when the pool is empty.
  */
 function winner(
   pool: PlayerSeasonStats[],
   headline: (stats: PlayerSeasonStats) => number,
+  order: TieBreakOrder = "batting",
 ): PlayerAward | null {
-  const [top] = [...pool].sort(ranking(headline));
+  const [top] = [...pool].sort(ranking(headline, order));
   return top ? { playerId: top.playerId, value: headline(top) } : null;
 }
 
@@ -111,7 +114,7 @@ export function computeAwards(
   return {
     players: all,
     orangeCap: playedAny ? winner(all, (stats) => stats.runs) : null,
-    purpleCap: playedAny ? winner(all, (stats) => stats.wickets) : null,
+    purpleCap: playedAny ? winner(all, (stats) => stats.wickets, "bowling") : null,
     mostValuable: playedAny ? winner(all, (stats) => stats.points) : null,
     emerging: playedAny
       ? winner(

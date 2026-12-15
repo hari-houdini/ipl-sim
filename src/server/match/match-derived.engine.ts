@@ -6,6 +6,7 @@ import {
   FOUR_RUNS,
   MATCH_INNINGS,
   MILESTONE_STEP,
+  NO_OVER_YET,
   SIX_RUNS,
   WICKET_OVER_BONUS,
 } from "./match-derived.const";
@@ -13,10 +14,12 @@ import type {
   BattingLine,
   BowlingLine,
   Candidate,
+  CandidatePool,
   CondensedEvent,
   InningsCard,
   ResultCard,
   Scorecard,
+  Side,
 } from "./match-stats.schema";
 import {
   compareRates,
@@ -47,7 +50,7 @@ function matchDeliveries(log: MatchLog): Map<number, DeliveryEvent[]> {
  * @returns A map from innings number to the batting side.
  */
 function battingSides(log: MatchLog) {
-  const sides = new Map<number, "home" | "away">();
+  const sides = new Map<number, Side>();
   for (const event of log.events)
     if (event.type === "inningsStart") sides.set(event.innings, event.batting);
   return sides;
@@ -61,11 +64,7 @@ function battingSides(log: MatchLog) {
  * @param deliveries - The deliveries of that innings, in order.
  * @returns The innings card.
  */
-function buildInnings(
-  innings: number,
-  batting: "home" | "away",
-  deliveries: DeliveryEvent[],
-): InningsCard {
+function buildInnings(innings: number, batting: Side, deliveries: DeliveryEvent[]): InningsCard {
   const batters = new Map<string, BattingLine>();
   const bowlers = new Map<string, BowlingLine>();
   const card: InningsCard = {
@@ -152,6 +151,7 @@ export function deriveScorecard(log: MatchLog): Scorecard {
  *
  * @param log - The Match log.
  * @returns The result card.
+ * @throws RangeError when the log has no toss or no deliveries.
  */
 export function deriveResultCard(log: MatchLog): ResultCard {
   const toss = log.events.find((event) => event.type === "toss");
@@ -160,6 +160,8 @@ export function deriveResultCard(log: MatchLog): ResultCard {
   const stats = derivePlayerMatchStats(scorecard, log.result.winner).sort(
     (first, second) => second.points - first.points || compareRates(first, second),
   );
+  const [topPlayer] = stats;
+  if (!topPlayer) throw new RangeError("a Match log has at least one delivery");
   return {
     toss: { winner: toss.winner, decision: toss.decision },
     innings: scorecard.innings.map((innings) => ({
@@ -172,7 +174,7 @@ export function deriveResultCard(log: MatchLog): ResultCard {
     margin: log.result.margin,
     superOverRounds: log.result.superOverRounds,
     decidedByCoin: log.result.decidedByCoin,
-    manOfTheMatch: stats[0].playerId,
+    manOfTheMatch: topPlayer.playerId,
   };
 }
 
@@ -182,11 +184,7 @@ export function deriveResultCard(log: MatchLog): ResultCard {
  * @param log - The Match log.
  * @returns The candidates in the order they happened.
  */
-function candidates(log: MatchLog): {
-  milestones: Candidate[];
-  wickets: Candidate[];
-  overs: Candidate[];
-} {
+function candidates(log: MatchLog): CandidatePool {
   const out = {
     milestones: [] as Candidate[],
     wickets: [] as Candidate[],
@@ -199,10 +197,10 @@ function candidates(log: MatchLog): {
     const runsBy = new Map<string, { runs: number; balls: number }>();
     let teamRuns = 0;
     let teamWickets = 0;
-    let over = { number: -1, runs: 0, wickets: 0 };
+    let over = { number: NO_OVER_YET, runs: 0, wickets: 0 };
     /** Closes the over being counted and offers it as a summary. */
     const closeOver = () => {
-      if (over.number < 0) return;
+      if (over.number === NO_OVER_YET) return;
       out.overs.push({
         event: {
           kind: "overSummary",

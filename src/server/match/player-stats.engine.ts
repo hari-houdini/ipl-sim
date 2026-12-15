@@ -1,7 +1,14 @@
 import { AWARD_WEIGHTS } from "./award-weights.const";
 import { BALLS_PER_OVER } from "./match.const";
 import { STRIKE_RATE_BALLS } from "./match-derived.const";
-import type { AwardWeights, PlayerMatchStats, Scorecard, Side } from "./match-stats.schema";
+import type {
+  AwardWeights,
+  PlayerMatchStats,
+  RateTotals,
+  Scorecard,
+  Side,
+  TieBreakOrder,
+} from "./match-stats.schema";
 
 /**
  * Runs per hundred balls.
@@ -84,29 +91,27 @@ export function derivePlayerMatchStats(
 }
 
 /**
- * The tie-break shared by every Award and the Man of the Match: the better strike rate first, then the better (lower)
- * economy for those who bowled, then the lower id so the order is always the same.
+ * The tie-break shared by every Award and the Man of the Match. Batters are split by the better strike rate first and
+ * bowlers by the better (lower) economy first; the other skill comes second, and the lower id last so the order is
+ * always the same. A Cricketer who never bowled ranks last on economy.
  *
  * @param first - One Cricketer's totals.
  * @param second - Another Cricketer's totals.
+ * @param order - Which skill splits the tie first (default batting).
  * @returns A sort comparison, best first.
  */
 export function compareRates(
-  first: Pick<
-    PlayerMatchStats,
-    "playerId" | "runs" | "ballsFaced" | "runsConceded" | "legalBallsBowled"
-  >,
-  second: Pick<
-    PlayerMatchStats,
-    "playerId" | "runs" | "ballsFaced" | "runsConceded" | "legalBallsBowled"
-  >,
+  first: RateTotals,
+  second: RateTotals,
+  order: TieBreakOrder = "batting",
 ): number {
   /** Economy, with Cricketers who never bowled ranked last. */
-  const economy = (stats: typeof first) =>
+  const economy = (stats: RateTotals) =>
     stats.legalBallsBowled === 0 ? Infinity : economyOf(stats.runsConceded, stats.legalBallsBowled);
-  return (
-    strikeRateOf(second.runs, second.ballsFaced) - strikeRateOf(first.runs, first.ballsFaced) ||
-    economy(first) - economy(second) ||
-    first.playerId.localeCompare(second.playerId)
-  );
+  const byStrikeRate =
+    strikeRateOf(second.runs, second.ballsFaced) - strikeRateOf(first.runs, first.ballsFaced);
+  const byEconomy = economy(first) - economy(second);
+  const [primary, secondary] =
+    order === "batting" ? [byStrikeRate, byEconomy] : [byEconomy, byStrikeRate];
+  return primary || secondary || first.playerId.localeCompare(second.playerId);
 }

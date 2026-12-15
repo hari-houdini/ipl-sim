@@ -239,6 +239,10 @@ describe("consistency with the log for every tested seed", () => {
     }
   });
 
+  it("refuses a log with no deliveries", () => {
+    expect(() => deriveResultCard(logOf([inningsStart(1, "home")]))).toThrow(RangeError);
+  });
+
   it("is repeatable for the same log", () => {
     expect(deriveResultCard(logs[0])).toEqual(deriveResultCard(logs[0]));
     expect(deriveCondensedEvents(logs[0])).toEqual(deriveCondensedEvents(logs[0]));

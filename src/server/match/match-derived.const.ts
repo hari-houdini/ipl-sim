@@ -16,3 +16,5 @@ export const CONDENSED_WICKETS = 5;
 export const CONDENSED_STORY_EVENTS = 15;
 /** How much a wicket adds to the interest of the over it fell in, in runs. */
 export const WICKET_OVER_BONUS = 8;
+/** Stands for "no over has started yet" while replaying an innings. */
+export const NO_OVER_YET = -1;

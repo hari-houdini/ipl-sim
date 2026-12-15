@@ -20,6 +20,14 @@ Read `CONTEXT.md` for the domain language and `docs/adr/` for decisions before c
 - Use **Zod v4** (`zod`) for every piece of code that runs only on the server: validating incoming commands, parsing cookies and headers, and converting server data into view models.
 - **Never import Zod from code that ships to the browser** (React islands, client scripts). Client code uses TypeScript types inferred from the schemas through `import type`. Keep server-only modules under `src/server/`.
 - Hidden ratings and the Lobby seed must never appear in a view model (ADR 0002).
+- **Server data types come from Zod schemas.** In `src/server/`, never write an `interface` or an object `type` for data (a command, event, team sheet, result, view model). Write the schema, then `export type Player = z.infer<typeof PlayerSchema>;` next to it in the same `.schema.ts` file. Parse a schema at trust boundaries (incoming commands, cookies, headers, data packs, the match engine's input), not on every internal call. See ADR 0009.
+- **Exempt:** types that describe behaviour or hold live runtime handles (an interface of methods such as the Lobby adapter, an object holding functions or a `Map` or `Set`). Write these directly, with a one-line JSDoc saying why they are not a schema. Test harness types follow the same rule.
+- `.types` files are for browser code and for those exempt behaviour types. A data shape under `src/server/` belongs in a `.schema.ts` file.
+
+## Names and numbers
+
+- **No ambiguous names.** Never use a single-letter name (`i`, `x`, `d`, `p`, `a`, `b`), including short callback parameters: write `(player) => player.bowling`, not `(p) => p.bowling`. Name a variable for what it holds. The common abbreviations `ctx` and `rng` are allowed. Applies to all code, tests included.
+- **No magic numbers.** A number in logic gets a named constant that says what it means. `0` and `1` are fine. A number is fine as the value of a named `const` or as a field in a named table (the table's name is the explanation). Expected values in tests are exempt.
 
 ## Documentation
 

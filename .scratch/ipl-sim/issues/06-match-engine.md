@@ -5,12 +5,12 @@
 **Blocked by:**
 - 03: Data pack schema, validator and dev fixture pack
 
-**Status:** ready-for-agent
+**Status:** done: `simulateMatch` in `src/server/match/`. Calibrated numbers are in the commit message; derived results, scorecards and Award statistics are ticket 07.
 
 **Parent:** the spec in the same folder.
 
-- [ ] The same inputs and seed always produce the same log
-- [ ] Logs obey the rules: six legal balls an over, ten wickets maximum, correct innings and super-over handling
-- [ ] An Impact Player swap never breaks the four-Overseas limit
-- [ ] Over many seeds, stronger XIs win more often and scores stay within a believable range
-- [ ] Match noise for form, pitch and toss is present and seeded
+- [x] The same inputs and seed always produce the same log
+- [x] Logs obey the rules: six legal balls an over, ten wickets maximum, correct innings and super-over handling
+- [x] An Impact Player swap never breaks the four-Overseas limit
+- [x] Over many seeds, stronger XIs win more often and scores stay within a believable range
+- [x] Match noise for form, pitch and toss is present and seeded

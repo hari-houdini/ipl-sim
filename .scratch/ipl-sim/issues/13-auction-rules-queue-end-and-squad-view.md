@@ -5,11 +5,11 @@
 **Blocked by:**
 - 12: Auction: live Lot and bidding race
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Parent:** the spec in the same folder.
 
-- [ ] Refused bids explain exactly which rule blocked them
-- [ ] The Squad view shows Role, Overseas and Uncapped Indian progress against the minimums
-- [ ] The queue shows upcoming Lots in Set order and the accelerated round appears for unsold Cricketers
-- [ ] After the Auction, shortfalls are shown as auto-filled and everyone sees a waiting screen until the Admin advances
+- [x] Refused bids explain exactly which rule blocked them
+- [x] The Squad view shows Role, Overseas and Uncapped Indian progress against the minimums
+- [x] The queue shows upcoming Lots in Set order and the accelerated round appears for unsold Cricketers
+- [x] After the Auction, shortfalls are shown as auto-filled and everyone sees a waiting screen until the Admin advances

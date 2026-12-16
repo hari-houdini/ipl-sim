@@ -18,6 +18,7 @@ const LOT: NonNullable<AuctionView["lot"]> = {
     basePriceLakh: 200,
     overall: 95,
   },
+  set: "Marquee",
   opensAt: 3000,
   endsAt: 18_000,
   currentBidLakh: null,
@@ -35,7 +36,7 @@ const PEOPLE = [
     isAdmin: true,
     isBot: false,
     purseLakh: 10_000,
-    squadSize: 0,
+    squad: [],
   },
   {
     id: "p2",
@@ -45,7 +46,7 @@ const PEOPLE = [
     isAdmin: false,
     isBot: false,
     purseLakh: 9000,
-    squadSize: 3,
+    squad: [],
   },
 ];
 
@@ -63,6 +64,7 @@ function show(
     youId?: string;
     finished?: boolean;
     result?: NonNullable<AuctionView["lastResult"]>;
+    upcoming?: AuctionView["upcoming"];
   } = {},
 ) {
   const onBid = overrides.onBid ?? vi.fn();
@@ -75,6 +77,7 @@ function show(
         lotsTotal: 24,
         finished: overrides.finished ?? false,
         lastResult: overrides.result ?? null,
+        upcoming: overrides.upcoming ?? [],
       }}
       serverNow={overrides.serverNow ?? 5000}
       participants={PEOPLE}
@@ -146,14 +149,26 @@ describe("the Lot on the block", () => {
 
   it("shows how the last Lot ended where everyone can see it", () => {
     show({
-      result: { lot: 1, cricketerName: "Fixture Cricketer 9", winnerId: "p2", amountLakh: 150 },
+      result: {
+        lot: 1,
+        cricketerName: "Fixture Cricketer 9",
+        cricketer: { ...LOT.cricketer, name: "Fixture Cricketer 9" },
+        winnerId: "p2",
+        amountLakh: 150,
+      },
     });
     expect(screen.getByText("Fixture Cricketer 9 sold to Ann for ₹1.5 crore.")).toBeTruthy();
   });
 
   it("says when the last Lot went unsold", () => {
     show({
-      result: { lot: 1, cricketerName: "Fixture Cricketer 9", winnerId: null, amountLakh: null },
+      result: {
+        lot: 1,
+        cricketerName: "Fixture Cricketer 9",
+        cricketer: { ...LOT.cricketer, name: "Fixture Cricketer 9" },
+        winnerId: null,
+        amountLakh: null,
+      },
     });
     expect(screen.getByText("Fixture Cricketer 9 went unsold.")).toBeTruthy();
   });
@@ -161,6 +176,41 @@ describe("the Lot on the block", () => {
   it("gives screen reader users the time left on the Lot at milestones", () => {
     show({ serverNow: 5000 });
     expect(screen.getAllByRole("status", { hidden: true }).length).toBeGreaterThan(0);
+  });
+
+  it("says which Set the Lot is in", () => {
+    show();
+    expect(screen.getByText("Marquee Set")).toBeTruthy();
+  });
+
+  it("lists the upcoming Lots in order with only the permitted facts, read only", () => {
+    show({
+      upcoming: [
+        {
+          cricketer: { ...LOT.cricketer, id: "c-2", name: "Next One", role: "Bowler" },
+          set: "Marquee",
+        },
+        {
+          cricketer: { ...LOT.cricketer, id: "c-3", name: "Then Two", role: "Wicketkeeper" },
+          set: "Capped",
+        },
+      ],
+    });
+    const items = screen
+      .getAllByRole("listitem")
+      .filter((item) => /Next One|Then Two/.test(item.textContent ?? ""));
+    expect(items.map((item) => item.textContent)).toEqual([
+      expect.stringContaining("Next One"),
+      expect.stringContaining("Then Two"),
+    ]);
+    expect(items[1].textContent).toMatch(/Wicketkeeper/);
+    expect(items[1].textContent).toMatch(/Capped/);
+    expect(items[0].querySelector("button")).toBeNull();
+  });
+
+  it("explains which Squad rule blocks the bid", () => {
+    show({ youId: "p1", lot: { nextBidLakh: 20_000 } });
+    expect(screen.getByText("You do not have enough Purse for that bid.")).toBeTruthy();
   });
 
   it("says when every Lot is done", () => {

@@ -5,10 +5,21 @@ export const COUNTDOWN_MS = 15000;
 /** What the countdown is reset to on every bid, in milliseconds. */
 export const BID_RESET_MS = 8000;
 
-/** One Lot's clock: when it opened and when it will close if nobody bids. */
+/** How long a Lot is shown in the accelerated round, in milliseconds. */
+export const ACCELERATED_PREVIEW_MS = 1000;
+/** How long the first countdown runs in the accelerated round, in milliseconds. */
+export const ACCELERATED_COUNTDOWN_MS = 5000;
+/** What the countdown is reset to on every bid in the accelerated round, in milliseconds. */
+export const ACCELERATED_RESET_MS = 3000;
+
+/** One Lot's clock: when it opened and when it will close if nobody bids. The accelerated round sets its own shorter times. */
 export interface LotClock {
   openedAt: number;
   deadline: number;
+  /** How long the preview lasts; the standard preview when missing. */
+  previewMs?: number;
+  /** What a bid resets the countdown to; the standard reset when missing. */
+  resetMs?: number;
 }
 
 /**
@@ -39,7 +50,7 @@ export function deadlineAfterBid(now: number): number {
  * @returns `true` when the bid may be accepted.
  */
 export function canBid(lot: LotClock, now: number): boolean {
-  return now >= lot.openedAt + PREVIEW_MS && now < lot.deadline;
+  return now >= lot.openedAt + (lot.previewMs ?? PREVIEW_MS) && now < lot.deadline;
 }
 
 /** A Lot being auctioned: its clock plus the current top bid (`leader` is null until someone bids). */
@@ -60,6 +71,25 @@ export function openLot(lotNumber: number, now: number): Lot {
   return { lot: lotNumber, openedAt: now, deadline: lotDeadline(now), leader: null, amount: 0 };
 }
 
+/**
+ * Opens a Lot in the accelerated round for Cricketers nobody bought: a short preview, a short countdown and a short reset.
+ *
+ * @param lotNumber - Which Lot this is in the Auction, counting from 1.
+ * @param now - The current time in milliseconds since 1970.
+ * @returns The new Lot.
+ */
+export function openAcceleratedLot(lotNumber: number, now: number): Lot {
+  return {
+    lot: lotNumber,
+    openedAt: now,
+    deadline: now + ACCELERATED_PREVIEW_MS + ACCELERATED_COUNTDOWN_MS,
+    previewMs: ACCELERATED_PREVIEW_MS,
+    resetMs: ACCELERATED_RESET_MS,
+    leader: null,
+    amount: 0,
+  };
+}
+
 /** The answer to a bid: the Lot after it, or why it was refused. */
 export type BidResult = { ok: true; lot: Lot } | { ok: false; reason: "closed" | "too low" };
 
@@ -76,7 +106,10 @@ export type BidResult = { ok: true; lot: Lot } | { ok: false; reason: "closed" |
 export function placeBid(lot: Lot, bidder: string, amount: number, now: number): BidResult {
   if (!canBid(lot, now)) return { ok: false, reason: "closed" };
   if (amount <= lot.amount) return { ok: false, reason: "too low" };
-  return { ok: true, lot: { ...lot, leader: bidder, amount, deadline: deadlineAfterBid(now) } };
+  return {
+    ok: true,
+    lot: { ...lot, leader: bidder, amount, deadline: now + (lot.resetMs ?? BID_RESET_MS) },
+  };
 }
 
 /**

@@ -29,7 +29,7 @@ function lobby(phase: Snapshot["phase"], locked: string[]): Snapshot {
       isAdmin: index === 0,
       isBot: false,
       purseLakh: 10_000,
-      squadSize: 0,
+      squad: [],
     })),
   };
 }

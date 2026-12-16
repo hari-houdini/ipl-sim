@@ -64,6 +64,26 @@ const MESSAGES: Record<ErrorCode, FriendlyMessage> = {
     problem: "This Lobby has ended.",
     action: "Nobody is left in it. Go back to Home to start or join another.",
   },
+  bid_closed: {
+    problem: "Bidding is not open on this Lot right now.",
+    action: "Wait for the countdown, or for the next Lot.",
+  },
+  bid_outdated: {
+    problem: "The price moved before your bid arrived.",
+    action: "Check the new price and bid again.",
+  },
+  already_leading: {
+    problem: "You already have the top bid.",
+    action: "Wait for someone to bid against you.",
+  },
+  not_enough_purse: {
+    problem: "You do not have enough Purse left for that bid.",
+    action: "Pass on this Cricketer, or wait for a cheaper Lot.",
+  },
+  squad_full: {
+    problem: "Your Squad is full.",
+    action: "You cannot bid on more Cricketers.",
+  },
   too_late: {
     problem: "The Deadline has passed, so Franchises are final.",
     action: "Wait for the Admin to move the Lobby on.",

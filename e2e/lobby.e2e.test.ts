@@ -175,3 +175,56 @@ test.describe("Franchise selection", () => {
     await expect(friend.getByRole("heading", { name: "Auction" })).toBeVisible();
   });
 });
+
+test.describe("the Auction", () => {
+  test("Participants bid on the Lot live, the last bidder wins, and reduced motion is respected", async ({
+    browser,
+  }) => {
+    test.setTimeout(60_000);
+    const host = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
+    await host.goto("/");
+    await expect(host.locator("[data-hydrated=true]")).toBeVisible();
+    await host.locator("#create-name").fill("Hari");
+    await host.getByRole("button", { name: "Create Lobby" }).click();
+    const code = (await host.locator(".code").textContent()) ?? "";
+
+    const friend = await (await browser.newContext()).newPage();
+    await friend.goto(`/lobby/${code}`);
+    await expect(friend.locator("[data-hydrated=true]")).toBeVisible();
+    await friend.locator("#lobby-join-name").fill("Ann");
+    await friend.getByRole("button", { name: "Join Lobby" }).click();
+    await host.getByRole("button", { name: "Start game" }).click();
+    await friend.getByRole("radio", { name: /Mumbai Indians \(MI\)/ }).check();
+    await friend.getByRole("button", { name: "Lock Franchise" }).click();
+    await host.getByRole("radio", { name: /Chennai Super Kings \(CSK\)/ }).check();
+    await host.getByRole("button", { name: "Lock Franchise" }).click();
+    await host.getByRole("button", { name: "Advance to Auction" }).click();
+
+    await expect(host.getByText(/Bidding opens in/)).toBeVisible();
+    await expect(host.getByText("Overall rating")).toBeVisible();
+    await expect(friend.getByText(/Bidding is open/)).toBeVisible({ timeout: 10_000 });
+    await friend.getByRole("button", { name: /^Bid/ }).click();
+    await expect(friend.getByText(/You lead/)).toBeVisible();
+    await expect(host.getByText(/Led by Ann/)).toBeVisible();
+    const audit = await new AxeBuilder({ page: friend })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(audit.violations.map((violation) => violation.id)).toEqual([]);
+
+    // Reduced motion: the price does not animate.
+    const animation = await host
+      .locator(".price")
+      .evaluate((element) => getComputedStyle(element).animationName);
+    expect(animation).toBe("none");
+
+    // Keyboard only: the Bid button can be focused and pressed with Enter.
+    const hostBid = host.getByRole("button", { name: /^Bid/ });
+    await hostBid.focus();
+    await host.keyboard.press("Enter");
+    await expect(host.getByText(/You lead/)).toBeVisible();
+
+    // The last valid bidder wins when the countdown ends, and the next Lot opens.
+    await expect(host.getByText(/Lot 2 of/)).toBeVisible({ timeout: 20_000 });
+    await expect(host.getByText(/1 of 15/).first()).toBeVisible();
+  });
+});

@@ -1,4 +1,8 @@
-import type { Delta, Snapshot } from "../server/protocol/protocol.schema";
+import type { AuctionView, Delta, Snapshot } from "../server/protocol/protocol.schema";
+import { formatLakh } from "./money.service";
+
+/** The Auction before any Lot has opened, for a client that missed its start. */
+const EMPTY_AUCTION: AuctionView = { lot: null, lotsDone: 0, lotsTotal: 0, finished: false };
 
 /**
  * Brings a snapshot up to date by applying the events that came after it, in order.
@@ -38,6 +42,50 @@ function applyOne(snapshot: Snapshot, delta: Delta): Snapshot {
         participants: participants.map((person) =>
           person.id === delta.id ? { ...person, isBot: true } : person,
         ),
+      };
+    case "lotOpened":
+      return {
+        ...snapshot,
+        auction: { ...(snapshot.auction ?? EMPTY_AUCTION), lot: delta.lot },
+      };
+    case "bid":
+      return {
+        ...snapshot,
+        auction: snapshot.auction?.lot
+          ? {
+              ...snapshot.auction,
+              lot: {
+                ...snapshot.auction.lot,
+                currentBidLakh: delta.amountLakh,
+                leaderId: delta.bidderId,
+                nextBidLakh: delta.nextBidLakh,
+                endsAt: delta.endsAt,
+              },
+            }
+          : snapshot.auction,
+      };
+    case "lotClosed":
+      return {
+        ...snapshot,
+        auction: snapshot.auction
+          ? { ...snapshot.auction, lotsDone: snapshot.auction.lotsDone + 1 }
+          : snapshot.auction,
+        participants: participants.map((person) =>
+          person.id === delta.winnerId && delta.amountLakh
+            ? {
+                ...person,
+                purseLakh: person.purseLakh - delta.amountLakh,
+                squadSize: person.squadSize + 1,
+              }
+            : person,
+        ),
+      };
+    case "auctionFinished":
+      return {
+        ...snapshot,
+        auction: snapshot.auction
+          ? { ...snapshot.auction, lot: null, finished: true }
+          : snapshot.auction,
       };
     case "adminChanged":
       return {
@@ -82,6 +130,22 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
       names.set(delta.participant.id, delta.participant.name);
       if (delta.participant.isBot) botsJoined += 1;
       else sentences.push(`${delta.participant.name} joined.`);
+    } else if (delta.type === "lotOpened") {
+      sentences.push(
+        `Now on the block: ${delta.lot.cricketer.name}, ${delta.lot.cricketer.role}, base price ${formatLakh(delta.lot.cricketer.basePriceLakh)}.`,
+      );
+    } else if (delta.type === "bid") {
+      sentences.push(
+        `${names.get(delta.bidderId) ?? "Someone"} bid ${formatLakh(delta.amountLakh)}.`,
+      );
+    } else if (delta.type === "lotClosed") {
+      sentences.push(
+        delta.winnerId && delta.amountLakh
+          ? `${names.get(delta.winnerId) ?? "Someone"} bought ${delta.cricketerName} for ${formatLakh(delta.amountLakh)}.`
+          : `${delta.cricketerName} went unsold.`,
+      );
+    } else if (delta.type === "auctionFinished") {
+      sentences.push("All Lots are done.");
     } else if (delta.type === "locked") {
       sentences.push(`${names.get(delta.id) ?? "Someone"} locked ${delta.franchise}.`);
     } else if (delta.type === "unlocked") {

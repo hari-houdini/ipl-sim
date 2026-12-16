@@ -1,12 +1,12 @@
 // Server-only. The data pack is loaded and checked on the server; browsers never receive it whole.
 import { z } from "zod";
-import { FranchiseCode } from "../protocol/protocol.schema";
+import { CricketerRole, FranchiseCode } from "../protocol/protocol.schema";
 
 /** A neutral, meaning-free identifier such as `c-007`. The engine and screens use only these. */
 const NeutralId = z.string().regex(/^[a-z]-[a-z0-9-]+$/, "must look like c-001");
 
 /** The four playing categories of a Cricketer. */
-export const Role = z.enum(["Batter", "Wicketkeeper", "All-rounder", "Bowler"]);
+export const Role = CricketerRole;
 
 /** The allowed starting prices in lakh (20 lakh up to 2 crore). */
 export const BASE_PRICE_TIERS_LAKH = [20, 30, 50, 75, 100, 150, 200] as const;

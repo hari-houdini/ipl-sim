@@ -68,6 +68,8 @@ describe("golden scenario", () => {
         locked: false,
         isAdmin: true,
         isBot: false,
+        purseLakh: 10_000,
+        squadSize: 0,
       },
     });
     expect(first.deltas.map((delta) => [delta.seq, delta.at, delta.type])).toEqual([
@@ -81,6 +83,7 @@ describe("golden scenario", () => {
       [7, 92_500, "locked"],
       ...[8, 9, 10, 11, 12, 13, 14, 15].map((seq) => [seq, 92_500, "joined"]),
       [16, 92_500, "phase"],
+      [17, 92_500, "lotOpened"],
     ]);
   });
 });

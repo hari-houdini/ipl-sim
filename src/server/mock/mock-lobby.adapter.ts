@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { PURSE_LAKH, SQUAD_SIZE } from "../protocol/auction-rules.const";
 import { isNameAllowed } from "../protocol/display-name.service";
 import { FRANCHISE_CODES } from "../protocol/franchise.const";
 import type { LobbyAdapter } from "../protocol/lobby.adapter";
@@ -15,6 +16,7 @@ import {
   type Snapshot,
   type Timing,
 } from "../protocol/protocol.schema";
+import { type AuctionEvent, type DistributiveOmit, MockAuction } from "./mock-auction.adapter";
 
 /**
  * Anything that can tell the time in milliseconds. It is a set of methods (behaviour), so it is an interface rather
@@ -66,11 +68,6 @@ export class FakeClock implements Clock {
 
 /** One Participant as the mock stores them: the same fields everyone may see. */
 type Person = z.infer<typeof ParticipantView>;
-/** Like `Omit`, but applied to each member of a union separately, so every event keeps its own fields. */
-type DistributiveOmit<Union, Key extends keyof Union> = Union extends unknown
-  ? Omit<Union, Key>
-  : never;
-
 /**
  * A pretend Lobby that follows the same protocol as the real game, so screens can be built and
  * tested first. It keeps a numbered log of events and holds secrets that it never sends out.
@@ -95,6 +92,8 @@ export class MockLobby implements LobbyAdapter {
   private readonly replacedViewers = new Set<string>();
   /** The last time each Participant (by public id) was heard from, for the grace period. */
   private readonly lastSeen = new Map<string, number>();
+  /** The Auction, once it has started. */
+  private auction: MockAuction | null = null;
   /** True once the Franchises have been handed out to everyone (the Deadline passed, or the Admin moved on early). */
   private settled = false;
   /** True once no humans remain. */
@@ -168,6 +167,8 @@ export class MockLobby implements LobbyAdapter {
         locked: true,
         isAdmin: false,
         isBot: true,
+        purseLakh: PURSE_LAKH,
+        squadSize: 0,
       };
       this.people.push(bot);
       this.emit({ type: "joined", participant: { ...bot } });
@@ -276,6 +277,7 @@ export class MockLobby implements LobbyAdapter {
   private admit(viewer: string): "replaced" | "ended" | null {
     this.sweep();
     this.settleSelection();
+    if (this.auction) this.record(this.auction.advanceTo(this.clock.now()));
     if (this.replacedViewers.has(viewer)) return "replaced";
     if (this.ended) return "ended";
     this.touch(viewer);
@@ -313,9 +315,29 @@ export class MockLobby implements LobbyAdapter {
    * Adds one event to the numbered log, stamped with the current time.
    *
    * @param change - The event, without its number and time.
+   * @param at - When it happened; defaults to now.
    */
-  private emit(change: DistributiveOmit<Delta, "seq" | "at">) {
-    this.log.push({ ...change, seq: this.seq + 1, at: this.clock.now() } as Delta);
+  private emit(change: DistributiveOmit<Delta, "seq" | "at">, at = this.clock.now()) {
+    this.log.push({ ...change, seq: this.seq + 1, at } as Delta);
+  }
+
+  /**
+   * Records what happened in the Auction. A sale takes the price out of the winner's Purse and puts the Cricketer in their
+   * Squad.
+   *
+   * @param events - What happened, oldest first, each with the moment it was due.
+   */
+  private record(events: AuctionEvent[]) {
+    for (const { at, change } of events) {
+      if (change.type === "lotClosed" && change.winnerId && change.amountLakh) {
+        const winner = this.people.find((person) => person.id === change.winnerId);
+        if (winner) {
+          winner.purseLakh -= change.amountLakh;
+          winner.squadSize += 1;
+        }
+      }
+      this.emit(change, at);
+    }
   }
 
   /**
@@ -350,6 +372,8 @@ export class MockLobby implements LobbyAdapter {
         locked: false,
         isAdmin: this.people.length === 0,
         isBot: false,
+        purseLakh: PURSE_LAKH,
+        squadSize: 0,
       };
       this.people.push(person);
       this.touch(viewer);
@@ -398,6 +422,10 @@ export class MockLobby implements LobbyAdapter {
         const seconds = deadlineSeconds(next, this.timing);
         this.deadlineAt = seconds === null ? null : this.clock.now() + seconds * MS_PER_SECOND;
         this.emit({ type: "phase", phase: next, deadlineAt: this.deadlineAt });
+        if (next === "auction") {
+          this.auction = new MockAuction(this.code);
+          this.record(this.auction.start(this.clock.now()));
+        }
         return { ok: true, seq: this.seq };
       }
       case "remove": {
@@ -418,8 +446,17 @@ export class MockLobby implements LobbyAdapter {
         this.drop(me);
         return { ok: true, seq: this.seq };
       }
+      case "bid": {
+        if (this.phase !== "auction" || !this.auction) return { ok: false, error: "wrong_phase" };
+        if (me.squadSize >= SQUAD_SIZE) return { ok: false, error: "squad_full" };
+        if (cmd.amountLakh > me.purseLakh) return { ok: false, error: "not_enough_purse" };
+        const placed = this.auction.bid(me.id, cmd.lot, cmd.amountLakh, this.clock.now());
+        if (!placed.ok) return placed;
+        this.record([placed.event]);
+        return { ok: true, seq: this.seq };
+      }
       default:
-        // bid, setXI, voteSkip arrive with later phases; valid shape but not yet playable.
+        // setXI, voteSkip arrive with later phases; valid shape but not yet playable.
         return { ok: false, error: "wrong_phase" };
     }
   }
@@ -435,7 +472,11 @@ export class MockLobby implements LobbyAdapter {
     const barred = this.admit(viewer);
     if (barred) return { kind: barred };
     if (lastSeq !== undefined && lastSeq >= 0 && lastSeq <= this.seq) {
-      return { kind: "deltas", deltas: this.log.filter((delta) => delta.seq > lastSeq) };
+      return {
+        kind: "deltas",
+        deltas: this.log.filter((delta) => delta.seq > lastSeq),
+        serverNow: this.clock.now(),
+      };
     }
     const snapshot: Snapshot = {
       v: 1,
@@ -447,6 +488,7 @@ export class MockLobby implements LobbyAdapter {
       serverNow: this.clock.now(),
       you: this.publicIds.get(viewer) ?? null,
       phase: this.phase,
+      auction: this.auction?.view() ?? null,
       participants: this.people.map((person) => ({ ...person })),
     };
     return { kind: "snapshot", snapshot };

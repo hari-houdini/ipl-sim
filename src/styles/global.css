@@ -320,3 +320,33 @@ a {
 .franchises li {
   padding: var(--space-1) 0;
 }
+
+/* Auction: the Lot on the block. The price flashes when a bid lands, but never for people who ask for less motion. */
+.lot {
+  margin: var(--space-4) 0;
+}
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+.facts dt {
+  color: var(--color-text-muted);
+}
+.facts dd {
+  margin: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flash {
+    animation: price-flash var(--motion-base) var(--motion-ease);
+  }
+}
+@keyframes price-flash {
+  from {
+    background: var(--color-surface-raised);
+  }
+  to {
+    background: transparent;
+  }
+}

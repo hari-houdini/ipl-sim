@@ -18,6 +18,7 @@ function lobby(phase: Snapshot["phase"], locked: string[]): Snapshot {
     capacity: 10,
     deadlineAt: null,
     serverNow: 0,
+    auction: null,
     you: "p1",
     phase,
     participants: ["Hari", "Ann", "Bo"].map((name, index) => ({
@@ -27,6 +28,8 @@ function lobby(phase: Snapshot["phase"], locked: string[]): Snapshot {
       locked: locked.includes(name),
       isAdmin: index === 0,
       isBot: false,
+      purseLakh: 10_000,
+      squadSize: 0,
     })),
   };
 }

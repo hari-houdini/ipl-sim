@@ -42,6 +42,39 @@ export const Command = z.discriminatedUnion("type", [
 /** One Franchise as shown to people: its short code and its full name. Names and codes only, never logos (CONTEXT.md). */
 export const FranchiseInfo = z.object({ code: FranchiseCode, name: z.string().min(1) });
 
+/** The four playing categories of a Cricketer. */
+export const CricketerRole = z.enum(["Batter", "Wicketkeeper", "All-rounder", "Bowler"]);
+
+/** The only facts about a Cricketer that anyone sees: name, Role, country, capped status, Base Price and one overall rating. The finer attributes never leave the server (ADR 0002). */
+export const CricketerView = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  role: CricketerRole,
+  country: z.string().min(1),
+  capped: z.boolean(),
+  basePriceLakh: z.number().int().positive(),
+  overall: z.number().int().min(1).max(100),
+});
+
+/** The Lot on the block: who it is, when bidding opens and closes (on the server's clock), the top bid and who leads, and the price the next bid must be. */
+export const AuctionLotView = z.object({
+  lot: z.number().int().positive(),
+  cricketer: CricketerView,
+  opensAt: z.number(),
+  endsAt: z.number(),
+  currentBidLakh: z.number().int().positive().nullable(),
+  leaderId: ParticipantId.nullable(),
+  nextBidLakh: z.number().int().positive(),
+});
+
+/** The Auction as everyone sees it: the Lot on the block (null between Lots or when finished), how many Lots are done, how many there are, and whether it is over. */
+export const AuctionView = z.object({
+  lot: AuctionLotView.nullable(),
+  lotsDone: z.number().int().nonnegative(),
+  lotsTotal: z.number().int().nonnegative(),
+  finished: z.boolean(),
+});
+
 /** What everyone may see about one Participant: name, Franchise, whether they have Locked, and whether they are the Admin. */
 export const ParticipantView = z.object({
   id: ParticipantId,
@@ -49,6 +82,10 @@ export const ParticipantView = z.object({
   franchise: FranchiseCode.nullable(),
   locked: z.boolean(),
   isAdmin: z.boolean(),
+  /** What is left of their Purse, in lakh. */
+  purseLakh: z.number().int().nonnegative(),
+  /** How many Cricketers are in their Squad. */
+  squadSize: z.number().int().nonnegative(),
   /** True once a Bot has taken over this Participant's place (they left, or were away longer than the grace period). */
   isBot: z.boolean(),
 });
@@ -67,6 +104,8 @@ export const Snapshot = z.object({
   /** Your own public id, or null when you are not in the Lobby (for example before you join). */
   you: ParticipantId.nullable(),
   phase: Phase,
+  /** The Auction, or null before it starts. */
+  auction: AuctionView.nullable(),
   participants: z.array(ParticipantView),
 });
 
@@ -96,6 +135,26 @@ export const Delta = z.discriminatedUnion("type", [
     type: z.literal("removed"),
     id: ParticipantId,
   }),
+  DeltaBase.extend({
+    type: z.literal("lotOpened"),
+    lot: AuctionLotView,
+  }),
+  DeltaBase.extend({
+    type: z.literal("bid"),
+    lot: z.number().int().positive(),
+    bidderId: ParticipantId,
+    amountLakh: z.number().int().positive(),
+    nextBidLakh: z.number().int().positive(),
+    endsAt: z.number(),
+  }),
+  DeltaBase.extend({
+    type: z.literal("lotClosed"),
+    lot: z.number().int().positive(),
+    cricketerName: z.string().min(1),
+    winnerId: ParticipantId.nullable(),
+    amountLakh: z.number().int().positive().nullable(),
+  }),
+  DeltaBase.extend({ type: z.literal("auctionFinished") }),
   DeltaBase.extend({
     type: z.literal("botTookOver"),
     id: ParticipantId,
@@ -132,6 +191,11 @@ export const ErrorCode = z.enum([
   "replaced",
   "lobby_ended",
   "too_late",
+  "bid_closed",
+  "bid_outdated",
+  "already_leading",
+  "not_enough_purse",
+  "squad_full",
 ]);
 
 /** The reply to a command: `ok` with the new sequence number, or a named error. */
@@ -143,13 +207,24 @@ export const CommandResult = z.discriminatedUnion("ok", [
 /** The reply to connecting: either a full snapshot, or just the deltas the client missed. */
 export const Resume = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("snapshot"), snapshot: Snapshot }),
-  z.object({ kind: z.literal("deltas"), deltas: z.array(Delta) }),
+  z.object({
+    kind: z.literal("deltas"),
+    deltas: z.array(Delta),
+    /** What the server's clock says now, so screens count down from the right moment. */
+    serverNow: z.number(),
+  }),
   /** A Bot has taken over this viewer's place; they cannot come back. */
   z.object({ kind: z.literal("replaced") }),
   /** No humans remain, so the Lobby is over. */
   z.object({ kind: z.literal("ended") }),
 ]);
 
+/** A Cricketer's permitted facts, as a TypeScript type. */
+export type CricketerView = z.infer<typeof CricketerView>;
+/** The Lot on the block, as a TypeScript type. */
+export type AuctionLotView = z.infer<typeof AuctionLotView>;
+/** The Auction, as a TypeScript type. */
+export type AuctionView = z.infer<typeof AuctionView>;
 /** One Franchise, as a TypeScript type. */
 export type FranchiseInfo = z.infer<typeof FranchiseInfo>;
 /** A command message, as a TypeScript type (no runtime cost in the browser). */

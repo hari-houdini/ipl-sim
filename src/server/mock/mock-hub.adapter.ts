@@ -1,24 +1,7 @@
-import { z } from "zod";
 import { newLobbyCode } from "../game/lobby-code.service";
-import { type CommandResult, ErrorCode, type Resume, Timing } from "../protocol/protocol.schema";
+import type { CommandResult } from "../protocol/protocol.schema";
+import { CreateLobbyInput, type CreateResult, type HubResume } from "./mock-hub.schema";
 import { FakeClock, MockLobby } from "./mock-lobby.adapter";
-
-/** What a browser sends to create a Lobby: the Admin's display name and the timing setting. */
-export const CreateLobbyInput = z.object({
-  name: z.string().trim().min(1).max(24),
-  timing: Timing,
-});
-
-/** The reply to creating a Lobby: its new code, or a named error. */
-export const CreateResult = z.discriminatedUnion("ok", [
-  z.object({ ok: z.literal(true), code: z.string() }),
-  z.object({ ok: z.literal(false), error: ErrorCode }),
-]);
-/** The reply to creating a Lobby. */
-export type CreateResult = z.infer<typeof CreateResult>;
-
-/** The reply to connecting by code: a normal resume, or `missing` when no Lobby has that code. */
-export type HubResume = Resume | { kind: "missing" };
 
 /**
  * A pretend directory of Lobbies for the mock: it creates Lobbies, finds them by code and passes messages on. The real

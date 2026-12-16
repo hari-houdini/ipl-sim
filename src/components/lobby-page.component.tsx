@@ -1,5 +1,5 @@
 import { fetchTransport } from "./lobby-fetch.adapter";
-import LobbyRoom from "./lobby-room.component";
+import LobbyScreen from "./lobby-screen.component";
 
 /** The inputs the Lobby page island accepts. */
 interface LobbyPageProps {
@@ -14,5 +14,5 @@ interface LobbyPageProps {
  * @returns The Lobby screen.
  */
 export default function LobbyPage({ code }: LobbyPageProps) {
-  return <LobbyRoom code={code} transport={fetchTransport()} />;
+  return <LobbyScreen code={code} transport={fetchTransport()} />;
 }

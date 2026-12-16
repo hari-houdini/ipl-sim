@@ -1,6 +1,7 @@
 // Server-only. The browser imports the inferred TYPES with `import type`, never this runtime.
 import { z } from "zod";
 import { LobbyCode } from "../game/room-command.schema";
+import { MAX_PARTICIPANTS, NAME_MAX } from "./lobby-limits.const";
 
 /** The protocol's version number. Bump it when the message shapes change in a way old clients cannot read. */
 export const PROTOCOL_VERSION = 1;
@@ -9,14 +10,12 @@ export const PROTOCOL_VERSION = 1;
 export const Phase = z.enum(["lobby", "franchise-selection", "auction"]);
 /** How long Deadlines last: Standard, or Relaxed (every Deadline doubled). Chosen by the Admin when the Lobby is created. */
 export const Timing = z.enum(["standard", "relaxed"]);
-/** The most human Participants one Lobby holds. */
-export const MAX_PARTICIPANTS = 10;
 /** A Franchise's short code, 2 to 4 capital letters such as MI. */
 export const FranchiseCode = z.string().regex(/^[A-Z]{2,4}$/);
 /** A Participant's identifier: a short non-empty string. */
 export const ParticipantId = z.string().min(1).max(32);
 /** A display name: 1 to 24 characters after trimming spaces. */
-const Name = z.string().trim().min(1).max(24);
+const Name = z.string().trim().min(1).max(NAME_MAX);
 
 /** Everything a person can ask the game to do. Each message has a `type` field that says which kind it is (a discriminated union), and the server checks the shape before acting. */
 export const Command = z.discriminatedUnion("type", [

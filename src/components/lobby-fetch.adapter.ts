@@ -1,4 +1,4 @@
-import type { CreateResult } from "../server/mock/mock-hub.adapter";
+import type { CreateResult } from "../server/mock/mock-hub.schema";
 import type { CommandResult } from "../server/protocol/protocol.schema";
 import type { ConnectReply, LobbyTransport } from "./lobby-transport.types";
 

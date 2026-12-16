@@ -1,31 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Snapshot } from "../server/protocol/protocol.schema";
+import { NAME_MAX } from "../server/protocol/lobby-limits.const";
+import type { Command, Snapshot } from "../server/protocol/protocol.schema";
+import Alert from "./alert.component";
 import { useHydrated } from "./hydration.service";
-import { messageFor } from "./lobby-error-message.service";
+import { type FriendlyMessage, messageFor } from "./lobby-error-message.service";
 import type { LobbyTransport } from "./lobby-transport.types";
 import { applyDeltas, describeChanges } from "./lobby-view.service";
 
 /** How often the screen asks the game for news, in milliseconds. The real game core will stream instead. */
 export const POLL_MS = 1500;
-/** The longest display name the game accepts. */
-const NAME_MAX = 24;
 
 /** The inputs the Lobby screen accepts. */
-interface LobbyRoomProps {
+interface LobbyScreenProps {
   /** The Lobby code from the address. */
   code: string;
   /** How the screen reaches the game. */
   transport: LobbyTransport;
   /** How often to ask for news, in milliseconds (tests make it short). */
   pollMs?: number;
-}
-
-/** A problem to show: what went wrong and what to do. */
-interface Problem {
-  /** What went wrong. */
-  problem: string;
-  /** What to do next. */
-  action: string;
 }
 
 /**
@@ -35,17 +27,17 @@ interface Problem {
  * @param props - The code, the transport and the polling interval.
  * @returns The Lobby screen.
  */
-export default function LobbyRoom({ code, transport, pollMs = POLL_MS }: LobbyRoomProps) {
+export default function LobbyScreen({ code, transport, pollMs = POLL_MS }: LobbyScreenProps) {
   const hydrated = useHydrated();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [missing, setMissing] = useState(false);
   const [offline, setOffline] = useState(false);
   const [removed, setRemoved] = useState(false);
   const [announcement, setAnnouncement] = useState("");
-  const [problem, setProblem] = useState<Problem | null>(null);
+  const [problem, setProblem] = useState<FriendlyMessage | null>(null);
   const [joinName, setJoinName] = useState("");
   const latest = useRef<Snapshot | null>(null);
-  const wasMember = useRef(false);
+  const wasParticipant = useRef(false);
 
   /** Asks the game for news and folds it into what is shown. */
   const refresh = useCallback(async () => {
@@ -56,12 +48,9 @@ export default function LobbyRoom({ code, transport, pollMs = POLL_MS }: LobbyRo
       let next: Snapshot | null = null;
       if (reply.kind === "snapshot") next = reply.snapshot;
       else if (current) {
-        next = applyDeltas(current, reply.deltas);
-        if (next)
-          setAnnouncement(
-            (before) =>
-              describeChanges(current, reply.kind === "deltas" ? reply.deltas : []) || before,
-          );
+        const { deltas } = reply;
+        next = applyDeltas(current, deltas);
+        if (next) setAnnouncement((before) => describeChanges(current, deltas) || before);
         else {
           // An event went missing: start again from a full snapshot.
           reply = await transport.connect(code);
@@ -70,9 +59,9 @@ export default function LobbyRoom({ code, transport, pollMs = POLL_MS }: LobbyRo
       }
       setOffline(false);
       if (!next) return;
-      const member = next.participants.some((person) => person.id === next.you);
-      if (wasMember.current && !member) setRemoved(true);
-      wasMember.current = member;
+      const isParticipant = next.participants.some((person) => person.id === next.you);
+      if (wasParticipant.current && !isParticipant) setRemoved(true);
+      wasParticipant.current = isParticipant;
       latest.current = next;
       setSnapshot(next);
     } catch {
@@ -92,7 +81,7 @@ export default function LobbyRoom({ code, transport, pollMs = POLL_MS }: LobbyRo
    *
    * @param command - The command to send.
    */
-  async function act(command: Parameters<LobbyTransport["send"]>[1]) {
+  async function act(command: Command) {
     setProblem(null);
     try {
       const result = await transport.send(code, command);
@@ -103,14 +92,13 @@ export default function LobbyRoom({ code, transport, pollMs = POLL_MS }: LobbyRo
     await refresh();
   }
 
+  /** The link every dead end offers. */
   const home = <a href="/">Back to Home</a>;
   if (missing) {
     const message = messageFor("lobby_not_found");
     return (
       <div data-hydrated={hydrated}>
-        <p role="alert" className="notice">
-          <strong>{message.problem}</strong> {message.action}
-        </p>
+        <Alert message={message} />
         <p>{home}</p>
       </div>
     );
@@ -118,9 +106,7 @@ export default function LobbyRoom({ code, transport, pollMs = POLL_MS }: LobbyRo
   if (removed) {
     return (
       <div data-hydrated={hydrated}>
-        <p role="alert" className="notice">
-          <strong>The Admin removed you from this Lobby.</strong> You cannot rejoin it.
-        </p>
+        <Alert message={messageFor("removed")} />
         <p>{home}</p>
       </div>
     );
@@ -171,16 +157,9 @@ export default function LobbyRoom({ code, transport, pollMs = POLL_MS }: LobbyRo
           ))}
         </ul>
       </section>
-      {problem ? (
-        <p role="alert" className="notice">
-          <strong>{problem.problem}</strong> {problem.action}
-        </p>
-      ) : null}
+      {problem ? <Alert message={problem} /> : null}
       {started && !me ? (
-        <p role="alert" className="notice">
-          <strong>{messageFor("lobby_started").problem}</strong>{" "}
-          {messageFor("lobby_started").action}
-        </p>
+        <Alert message={messageFor("lobby_started")} />
       ) : started ? (
         <p>The game has started. Franchise selection comes next.</p>
       ) : me?.isAdmin ? (
@@ -224,10 +203,10 @@ function JoinForm({ name, onName, onJoin }: JoinFormProps) {
         onJoin();
       }}
     >
-      <label className="field" htmlFor="room-join-name">
+      <label className="field" htmlFor="lobby-join-name">
         Your display name
         <input
-          id="room-join-name"
+          id="lobby-join-name"
           value={name}
           maxLength={NAME_MAX}
           autoComplete="nickname"

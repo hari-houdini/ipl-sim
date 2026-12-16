@@ -1,4 +1,4 @@
-import type { CreateResult } from "../server/mock/mock-hub.adapter";
+import type { CreateResult } from "../server/mock/mock-hub.schema";
 import type { Command, CommandResult, Resume, Timing } from "../server/protocol/protocol.schema";
 
 /** The reply to asking for a Lobby's view: the usual resume, or `missing` when no Lobby has that code. */

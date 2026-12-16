@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { mockHub } from "../../../server/mock/mock-hub.service";
-import { SESSION_COOKIE } from "../../../server/session.service";
+import { sessionOf } from "../../../server/session.service";
 
 /** Marks this route as rendered on demand, never at build time. */
 export const prerender = false;
@@ -14,7 +14,8 @@ export const prerender = false;
 export const GET: APIRoute = ({ url, params, cookies }) => {
   const raw = url.searchParams.get("lastSeq");
   const lastSeq = raw === null || raw === "" ? undefined : Number(raw);
-  const viewer = cookies.get(SESSION_COOKIE)?.value ?? "";
+  const viewer = sessionOf(cookies);
+  if (!viewer) return new Response("No session", { status: 401 });
   return Response.json(
     mockHub.connect(params.code ?? "", viewer, Number.isInteger(lastSeq) ? lastSeq : undefined),
   );

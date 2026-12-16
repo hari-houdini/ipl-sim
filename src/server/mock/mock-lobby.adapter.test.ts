@@ -13,18 +13,18 @@ describe("golden scenario", () => {
      */
     const play = () => {
       const clock = new FakeClock();
-      const l = new MockLobby(clock);
-      l.send("a", { type: "join", name: "Hari" });
+      const lobby = new MockLobby(clock);
+      lobby.send("a", { type: "join", name: "Hari" });
       clock.advance(1000);
-      l.send("b", { type: "join", name: "Ann" });
+      lobby.send("b", { type: "join", name: "Ann" });
       clock.advance(1000);
-      l.send("a", { type: "advance" });
+      lobby.send("a", { type: "advance" });
       clock.advance(500);
-      l.send("b", { type: "lock", franchise: "MI" });
-      l.send("a", { type: "lock", franchise: "CSK" });
-      l.send("b", { type: "unlock" });
-      l.send("a", { type: "advance" });
-      return l.connect("a", 0);
+      lobby.send("b", { type: "lock", franchise: "MI" });
+      lobby.send("a", { type: "lock", franchise: "CSK" });
+      lobby.send("b", { type: "unlock" });
+      lobby.send("a", { type: "advance" });
+      return lobby.connect("a", 0);
     };
     const first = play();
     expect(play()).toEqual(first);
@@ -42,7 +42,7 @@ describe("golden scenario", () => {
       type: "joined",
       participant: { id: "p1", name: "Hari", franchise: null, locked: false, isAdmin: true },
     });
-    expect(first.deltas.map((d) => [d.seq, d.at, d.type])).toEqual([
+    expect(first.deltas.map((delta) => [delta.seq, delta.at, delta.type])).toEqual([
       [1, 0, "joined"],
       [2, 1000, "joined"],
       [3, 2000, "phase"],
@@ -61,9 +61,9 @@ describe("rejected commands", () => {
    * @returns The new Lobby.
    */
   const lobbyWithHari = () => {
-    const l = new MockLobby(new FakeClock());
-    l.send("a", { type: "join", name: "Hari" });
-    return l;
+    const lobby = new MockLobby(new FakeClock());
+    lobby.send("a", { type: "join", name: "Hari" });
+    return lobby;
   };
 
   it("rejects a second join by the same Participant", () => {
@@ -81,9 +81,9 @@ describe("rejected commands", () => {
   });
 
   it("rejects joining after the Lobby phase has ended", () => {
-    const l = lobbyWithHari();
-    l.send("a", { type: "advance" });
-    expect(l.send("b", { type: "join", name: "Ann" })).toEqual({
+    const lobby = lobbyWithHari();
+    lobby.send("a", { type: "advance" });
+    expect(lobby.send("b", { type: "join", name: "Ann" })).toEqual({
       ok: false,
       error: "lobby_started",
     });

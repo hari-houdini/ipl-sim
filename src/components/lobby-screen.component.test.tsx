@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { hubTransport, hubWithCodes, publicId } from "./hub-transport.harness";
-import LobbyRoom from "./lobby-room.component";
+import LobbyScreen from "./lobby-screen.component";
 import type { LobbyTransport } from "./lobby-transport.types";
 
 afterEach(cleanup);
@@ -29,7 +29,7 @@ function lobbyWithAnn() {
  * @param viewer - Who is looking.
  */
 function show(hub: ReturnType<typeof hubWithCodes>, viewer: string) {
-  render(<LobbyRoom code="ABC234" transport={hubTransport(hub, viewer)} pollMs={FAST_POLL_MS} />);
+  render(<LobbyScreen code="ABC234" transport={hubTransport(hub, viewer)} pollMs={FAST_POLL_MS} />);
 }
 
 describe("the Lobby list", () => {
@@ -150,7 +150,7 @@ describe("opening a Lobby link", () => {
 
   it("says when no Lobby has the code", async () => {
     render(
-      <LobbyRoom
+      <LobbyScreen
         code="NOPE22"
         transport={hubTransport(hubWithCodes(), "viewer")}
         pollMs={FAST_POLL_MS}
@@ -172,7 +172,7 @@ describe("a flaky connection", () => {
       connect: (code, lastSeq) =>
         down ? Promise.reject(new Error("offline")) : real.connect(code, lastSeq),
     };
-    render(<LobbyRoom code="ABC234" transport={flaky} pollMs={FAST_POLL_MS} />);
+    render(<LobbyScreen code="ABC234" transport={flaky} pollMs={FAST_POLL_MS} />);
     await screen.findByText("Ann");
     down = true;
     expect(await screen.findByText(/Reconnecting/)).toBeTruthy();
@@ -194,7 +194,7 @@ describe("a flaky connection", () => {
           : reply;
       },
     };
-    render(<LobbyRoom code="ABC234" transport={lossy} pollMs={FAST_POLL_MS} />);
+    render(<LobbyScreen code="ABC234" transport={lossy} pollMs={FAST_POLL_MS} />);
     await screen.findByText("Ann");
     dropEvents = true;
     hub.send("ABC234", "bo", { type: "join", name: "Bo" });

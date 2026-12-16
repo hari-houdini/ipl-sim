@@ -1,3 +1,4 @@
+import { MAX_PARTICIPANTS, NAME_MAX } from "../server/protocol/lobby-limits.const";
 import type { ErrorCode } from "../server/protocol/protocol.schema";
 
 /** What a refusal says (the problem) and what the person can do about it (the action). */
@@ -12,15 +13,15 @@ export interface FriendlyMessage {
 const MESSAGES: Record<ErrorCode, FriendlyMessage> = {
   lobby_not_found: {
     problem: "No Lobby has that code.",
-    action: "Check the code with your host, or create a Lobby of your own.",
+    action: "Check the code with the Admin, or create a Lobby of your own.",
   },
   lobby_full: {
     problem: "That Lobby is full.",
-    action: "A Lobby holds ten people. Ask the host to free a place, or create your own Lobby.",
+    action: `A Lobby holds ${MAX_PARTICIPANTS} people. Ask the Admin to free a place, or create your own Lobby.`,
   },
   lobby_started: {
     problem: "That game has already started.",
-    action: "You cannot join once the game is under way. Ask the host to start a new Lobby.",
+    action: "You cannot join once the game is under way. Ask the Admin to start a new Lobby.",
   },
   name_taken: {
     problem: "Someone in this Lobby already has that name.",
@@ -32,7 +33,7 @@ const MESSAGES: Record<ErrorCode, FriendlyMessage> = {
   },
   invalid_command: {
     problem: "That did not look right.",
-    action: "Use a display name of 1 to 24 characters and try again.",
+    action: `Use a display name of 1 to ${NAME_MAX} characters and try again.`,
   },
   already_joined: {
     problem: "You are already in this Lobby.",

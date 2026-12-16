@@ -1,13 +1,13 @@
 import { type FormEvent, useId, useState } from "react";
-import type { Timing } from "../server/protocol/protocol.schema";
+import { CODE_ALPHABET, CODE_LENGTH, NAME_MAX } from "../server/protocol/lobby-limits.const";
+import type { ErrorCode, Timing } from "../server/protocol/protocol.schema";
+import Alert from "./alert.component";
 import { useHydrated } from "./hydration.service";
-import { messageFor } from "./lobby-error-message.service";
+import { type FriendlyMessage, messageFor } from "./lobby-error-message.service";
 import type { LobbyTransport } from "./lobby-transport.types";
 
-/** The longest display name the game accepts. */
-const NAME_MAX = 24;
-/** What a Lobby code looks like: six capitals or digits (without the look-alikes). */
-const CODE_PATTERN = /^[A-HJ-NP-Z2-9]{6}$/;
+/** What a Lobby code looks like: the right number of characters, all from the code alphabet. */
+const CODE_PATTERN = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
 /** What the screen says when the server cannot be reached. */
 const OFFLINE = {
   problem: "Could not reach the game.",
@@ -32,14 +32,10 @@ interface HomeProps {
   onEntered: (code: string) => void;
 }
 
-/** A refusal to show: what went wrong and what to do. */
-interface Notice {
+/** A refusal to show, tied to the form it belongs to. */
+interface Notice extends FriendlyMessage {
   /** Which form it belongs to. */
   form: "create" | "join";
-  /** What went wrong. */
-  problem: string;
-  /** What to do next. */
-  action: string;
 }
 
 /**
@@ -65,10 +61,7 @@ export default function Home({ transport, onEntered }: HomeProps) {
    * @param form - Which form the request belongs to.
    * @param run - The request; returns an error code to show, or null on success.
    */
-  async function attempt(
-    form: Notice["form"],
-    run: () => Promise<Parameters<typeof messageFor>[0] | null>,
-  ) {
+  async function attempt(form: Notice["form"], run: () => Promise<ErrorCode | null>) {
     setNotice(null);
     setBusy(true);
     try {
@@ -122,11 +115,7 @@ export default function Home({ transport, onEntered }: HomeProps) {
    * @returns The alert, or nothing.
    */
   const alertFor = (form: Notice["form"]) =>
-    notice?.form === form ? (
-      <p role="alert" className="notice">
-        <strong>{notice.problem}</strong> {notice.action}
-      </p>
-    ) : null;
+    notice?.form === form ? <Alert message={notice} /> : null;
 
   return (
     <div className="home" data-hydrated={hydrated}>
@@ -178,7 +167,7 @@ export default function Home({ transport, onEntered }: HomeProps) {
             <input
               id="join-code"
               value={code}
-              maxLength={6}
+              maxLength={CODE_LENGTH}
               autoCapitalize="characters"
               autoComplete="off"
               spellCheck={false}

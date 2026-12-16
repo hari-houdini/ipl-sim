@@ -35,6 +35,17 @@ interface CookieJar {
 }
 
 /**
+ * Reads the visitor's session ID from their cookies and checks it has the right shape.
+ *
+ * @param cookies - The visitor's cookie jar for this request.
+ * @returns The session ID, or null when there is none or it looks tampered with.
+ */
+export function sessionOf(cookies: Pick<CookieJar, "get">): string | null {
+  const parsed = SessionId.safeParse(cookies.get(SESSION_COOKIE)?.value);
+  return parsed.success ? parsed.data : null;
+}
+
+/**
  * Gives a visitor a session cookie if they have none, and replaces one that looks tampered with.
  *
  * @param cookies - The visitor's cookie jar for this request.

@@ -106,6 +106,16 @@ describe("mock Lobby routes", () => {
     expect(res.status).toBe(403);
   });
 
+  it("refuses a post with no Origin header at all", async () => {
+    const host = await visitor();
+    const res = await fetch(`${BASE}/mock/create`, {
+      method: "POST",
+      headers: { cookie: host, "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hari", timing: "standard" }),
+    });
+    expect(res.status).toBe(403);
+  });
+
   it("rejects a body that is not JSON", async () => {
     const host = await visitor();
     const res = await fetch(`${BASE}/mock/create`, {

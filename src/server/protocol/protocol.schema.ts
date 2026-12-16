@@ -1,17 +1,21 @@
 // Server-only. The browser imports the inferred TYPES with `import type`, never this runtime.
 import { z } from "zod";
+import { LobbyCode } from "../game/room-command.schema";
+import { MAX_PARTICIPANTS, NAME_MAX } from "./lobby-limits.const";
 
 /** The protocol's version number. Bump it when the message shapes change in a way old clients cannot read. */
 export const PROTOCOL_VERSION = 1;
 
 /** The stages of a Lobby, in order. Only the Admin can move to the next one. */
 export const Phase = z.enum(["lobby", "franchise-selection", "auction"]);
+/** How long Deadlines last: Standard, or Relaxed (every Deadline doubled). Chosen by the Admin when the Lobby is created. */
+export const Timing = z.enum(["standard", "relaxed"]);
 /** A Franchise's short code, 2 to 4 capital letters such as MI. */
 export const FranchiseCode = z.string().regex(/^[A-Z]{2,4}$/);
 /** A Participant's identifier: a short non-empty string. */
 export const ParticipantId = z.string().min(1).max(32);
 /** A display name: 1 to 24 characters after trimming spaces. */
-const Name = z.string().trim().min(1).max(24);
+const Name = z.string().trim().min(1).max(NAME_MAX);
 
 /** Everything a person can ask the game to do. Each message has a `type` field that says which kind it is (a discriminated union), and the server checks the shape before acting. */
 export const Command = z.discriminatedUnion("type", [
@@ -31,6 +35,7 @@ export const Command = z.discriminatedUnion("type", [
   z.object({ type: z.literal("voteSkip") }),
   z.object({ type: z.literal("advance") }),
   z.object({ type: z.literal("leave") }),
+  z.object({ type: z.literal("remove"), id: ParticipantId }),
 ]);
 
 /** What everyone may see about one Participant: name, Franchise, whether they have Locked, and whether they are the Admin. */
@@ -46,7 +51,11 @@ export const ParticipantView = z.object({
 export const Snapshot = z.object({
   v: z.literal(PROTOCOL_VERSION),
   seq: z.number().int().nonnegative(),
-  you: ParticipantId,
+  code: LobbyCode,
+  timing: Timing,
+  capacity: z.literal(MAX_PARTICIPANTS),
+  /** Your own public id, or null when you are not in the Lobby (for example before you join). */
+  you: ParticipantId.nullable(),
   phase: Phase,
   participants: z.array(ParticipantView),
 });
@@ -74,6 +83,10 @@ export const Delta = z.discriminatedUnion("type", [
     id: ParticipantId,
   }),
   DeltaBase.extend({
+    type: z.literal("removed"),
+    id: ParticipantId,
+  }),
+  DeltaBase.extend({
     type: z.literal("adminChanged"),
     id: ParticipantId,
   }),
@@ -94,6 +107,12 @@ export const ErrorCode = z.enum([
   "name_taken",
   "invalid_command",
   "already_locked",
+  "lobby_full",
+  "lobby_started",
+  "lobby_not_found",
+  "name_not_allowed",
+  "no_such_participant",
+  "removed",
 ]);
 
 /** The reply to a command: `ok` with the new sequence number, or a named error. */
@@ -118,5 +137,9 @@ export type Delta = z.infer<typeof Delta>;
 export type CommandResult = z.infer<typeof CommandResult>;
 /** A connect reply, as a TypeScript type. */
 export type Resume = z.infer<typeof Resume>;
+/** A refusal reason, as a TypeScript type. */
+export type ErrorCode = z.infer<typeof ErrorCode>;
+/** A timing setting, as a TypeScript type. */
+export type Timing = z.infer<typeof Timing>;
 /** A Lobby stage, as a TypeScript type. */
 export type Phase = z.infer<typeof Phase>;

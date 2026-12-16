@@ -1,8 +1,8 @@
 ---
-import LobbyIsland from "../components/lobby.component";
+import HomePage from "../components/home-page.component";
 import Shell from "../layouts/shell.layout.astro";
 export const prerender = false;
 ---
-<Shell title="Lobby">
-  <LobbyIsland client:load />
+<Shell title="Create or join a Lobby">
+  <HomePage client:load />
 </Shell>

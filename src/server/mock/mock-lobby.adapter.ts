@@ -1,5 +1,7 @@
 import type { z } from "zod";
+import { isNameAllowed } from "../protocol/display-name.service";
 import type { LobbyAdapter } from "../protocol/lobby.adapter";
+import { MAX_PARTICIPANTS } from "../protocol/lobby-limits.const";
 import {
   Command,
   type CommandResult,
@@ -8,20 +10,21 @@ import {
   type Phase,
   type Resume,
   type Snapshot,
+  type Timing,
 } from "../protocol/protocol.schema";
 
 /**
  * A clock we control by hand, so tests replay the same story with the same times every run.
  */
 export class FakeClock {
-  private t = 0;
+  private elapsedMs = 0;
   /**
    * Reads the current fake time.
    *
    * @returns Milliseconds since the clock started.
    */
   now() {
-    return this.t;
+    return this.elapsedMs;
   }
   /**
    * Moves the fake time forward.
@@ -29,14 +32,16 @@ export class FakeClock {
    * @param ms - How many milliseconds to add.
    */
   advance(ms: number) {
-    this.t += ms;
+    this.elapsedMs += ms;
   }
 }
 
 /** One Participant as the mock stores them: the same fields everyone may see. */
-type P = z.infer<typeof ParticipantView>;
+type Person = z.infer<typeof ParticipantView>;
 /** Like `Omit`, but applied to each member of a union separately, so every event keeps its own fields. */
-type DistributiveOmit<T, K extends keyof T> = T extends unknown ? Omit<T, K> : never;
+type DistributiveOmit<Union, Key extends keyof Union> = Union extends unknown
+  ? Omit<Union, Key>
+  : never;
 
 /**
  * A pretend Lobby that follows the same protocol as the real game, so screens can be built and
@@ -50,15 +55,40 @@ export class MockLobby implements LobbyAdapter {
   private readonly ratings: Record<string, number> = { "mock-cricketer": 97 };
 
   private phase: Phase = "lobby";
-  private people: P[] = [];
+  private people: Person[] = [];
   private log: Delta[] = [];
+  /** Which public id each session ID maps to. A session ID is a secret (the visitor's cookie), so everyone else sees only the public id, such as "p2". */
+  private readonly publicIds = new Map<string, string>();
+  /** Sessions the Admin removed; they may not join again. */
+  private readonly removedViewers = new Set<string>();
+  /** How many people have ever joined, so public ids are never reused. */
+  private joinedCount = 0;
 
   /**
    * @param clock - The clock used to time-stamp events. Defaults to a new {@link FakeClock}.
+   * @param code - The six-character Lobby code shown to everyone.
+   * @param timing - Standard or Relaxed Deadlines, chosen when the Lobby was created.
    */
-  constructor(private readonly clock = new FakeClock()) {
+  constructor(
+    private readonly clock = new FakeClock(),
+    private readonly code = "MOCK22",
+    private readonly timing: Timing = "standard",
+  ) {
     void this.seed;
     void this.ratings;
+  }
+
+  /**
+   * Gives a new Participant their public id and remembers which session it belongs to.
+   *
+   * @param viewer - The session ID that joined.
+   * @returns The public id, such as "p3" (never reused).
+   */
+  private newPublicId(viewer: string): string {
+    this.joinedCount += 1;
+    const id = `p${this.joinedCount}`;
+    this.publicIds.set(viewer, id);
+    return id;
   }
 
   /** The number of the latest event (0 when nothing has happened yet). */
@@ -69,10 +99,10 @@ export class MockLobby implements LobbyAdapter {
   /**
    * Adds one event to the numbered log, stamped with the current time.
    *
-   * @param d - The event, without its number and time.
+   * @param change - The event, without its number and time.
    */
-  private emit(d: DistributiveOmit<Delta, "seq" | "at">) {
-    this.log.push({ ...d, seq: this.seq + 1, at: this.clock.now() } as Delta);
+  private emit(change: DistributiveOmit<Delta, "seq" | "at">) {
+    this.log.push({ ...change, seq: this.seq + 1, at: this.clock.now() } as Delta);
   }
 
   /**
@@ -86,22 +116,26 @@ export class MockLobby implements LobbyAdapter {
     const parsed = Command.safeParse(raw);
     if (!parsed.success) return { ok: false, error: "invalid_command" };
     const cmd = parsed.data;
-    const me = this.people.find((p) => p.id === viewer);
+    const myId = this.publicIds.get(viewer);
+    const me = this.people.find((person) => person.id === myId);
 
     if (cmd.type === "join") {
       if (me) return { ok: false, error: "already_joined" };
-      if (this.phase !== "lobby") return { ok: false, error: "wrong_phase" };
-      if (this.people.some((p) => p.name.toLowerCase() === cmd.name.toLowerCase()))
+      if (this.removedViewers.has(viewer)) return { ok: false, error: "removed" };
+      if (this.phase !== "lobby") return { ok: false, error: "lobby_started" };
+      if (this.people.length >= MAX_PARTICIPANTS) return { ok: false, error: "lobby_full" };
+      if (!isNameAllowed(cmd.name)) return { ok: false, error: "name_not_allowed" };
+      if (this.people.some((person) => person.name.toLowerCase() === cmd.name.toLowerCase()))
         return { ok: false, error: "name_taken" };
-      const p: P = {
-        id: viewer,
+      const person: Person = {
+        id: this.newPublicId(viewer),
         name: cmd.name,
         franchise: null,
         locked: false,
         isAdmin: this.people.length === 0,
       };
-      this.people.push(p);
-      this.emit({ type: "joined", participant: { ...p } });
+      this.people.push(person);
+      this.emit({ type: "joined", participant: { ...person } });
       return { ok: true, seq: this.seq };
     }
     if (!me) return { ok: false, error: "not_joined" };
@@ -110,11 +144,15 @@ export class MockLobby implements LobbyAdapter {
       case "lock": {
         if (this.phase !== "franchise-selection") return { ok: false, error: "wrong_phase" };
         if (me.locked) return { ok: false, error: "already_locked" };
-        if (this.people.some((p) => p.id !== viewer && p.locked && p.franchise === cmd.franchise))
+        if (
+          this.people.some(
+            (person) => person.id !== me.id && person.locked && person.franchise === cmd.franchise,
+          )
+        )
           return { ok: false, error: "franchise_taken" };
         me.franchise = cmd.franchise;
         me.locked = true;
-        this.emit({ type: "locked", id: viewer, franchise: cmd.franchise });
+        this.emit({ type: "locked", id: me.id, franchise: cmd.franchise });
         return { ok: true, seq: this.seq };
       }
       case "unlock": {
@@ -122,7 +160,7 @@ export class MockLobby implements LobbyAdapter {
         if (!me.locked) return { ok: false, error: "not_locked" };
         me.locked = false;
         me.franchise = null;
-        this.emit({ type: "unlocked", id: viewer });
+        this.emit({ type: "unlocked", id: me.id });
         return { ok: true, seq: this.seq };
       }
       case "advance": {
@@ -138,9 +176,24 @@ export class MockLobby implements LobbyAdapter {
         this.emit({ type: "phase", phase: next });
         return { ok: true, seq: this.seq };
       }
+      case "remove": {
+        if (!me.isAdmin) return { ok: false, error: "not_admin" };
+        if (this.phase !== "lobby") return { ok: false, error: "wrong_phase" };
+        if (cmd.id === me.id || !this.people.some((person) => person.id === cmd.id))
+          return { ok: false, error: "no_such_participant" };
+        this.people = this.people.filter((person) => person.id !== cmd.id);
+        for (const [session, publicId] of this.publicIds) {
+          if (publicId !== cmd.id) continue;
+          this.publicIds.delete(session);
+          this.removedViewers.add(session);
+        }
+        this.emit({ type: "removed", id: cmd.id });
+        return { ok: true, seq: this.seq };
+      }
       case "leave": {
-        this.people = this.people.filter((p) => p.id !== viewer);
-        this.emit({ type: "left", id: viewer });
+        this.people = this.people.filter((person) => person.id !== me.id);
+        this.publicIds.delete(viewer);
+        this.emit({ type: "left", id: me.id });
         const heir = this.people[0];
         if (me.isAdmin && heir) {
           heir.isAdmin = true;
@@ -163,14 +216,17 @@ export class MockLobby implements LobbyAdapter {
    */
   connect(viewer: string, lastSeq?: number): Resume {
     if (lastSeq !== undefined && lastSeq >= 0 && lastSeq <= this.seq) {
-      return { kind: "deltas", deltas: this.log.filter((d) => d.seq > lastSeq) };
+      return { kind: "deltas", deltas: this.log.filter((delta) => delta.seq > lastSeq) };
     }
     const snapshot: Snapshot = {
       v: 1,
       seq: this.seq,
-      you: viewer,
+      code: this.code,
+      timing: this.timing,
+      capacity: MAX_PARTICIPANTS,
+      you: this.publicIds.get(viewer) ?? null,
       phase: this.phase,
-      participants: this.people.map((p) => ({ ...p })),
+      participants: this.people.map((person) => ({ ...person })),
     };
     return { kind: "snapshot", snapshot };
   }

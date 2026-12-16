@@ -16,7 +16,7 @@ for (const size of SIZES) {
         await page.emulateMedia({ reducedMotion: motion });
         await page.setViewportSize(size);
         await page.goto(path);
-        if (path === "/") await expect(page.getByText("Lobby is live")).toBeVisible();
+        if (path === "/") await expect(page.locator("[data-hydrated=true]")).toBeVisible();
         const results = await new AxeBuilder({ page })
           .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
           .analyze();

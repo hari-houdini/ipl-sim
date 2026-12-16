@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { ensureSession, newSessionId, SESSION_COOKIE, SessionId } from "./session.service";
+import {
+  ensureSession,
+  newSessionId,
+  SESSION_COOKIE,
+  SessionId,
+  sessionOf,
+} from "./session.service";
 
 /**
  * A tiny stand-in for the cookie jar that records every cookie the server sets.
@@ -52,5 +58,18 @@ describe("ensureSession", () => {
     const { cookies, set } = jar("tampered");
     ensureSession(cookies);
     expect(set).toHaveLength(1);
+  });
+});
+
+describe("sessionOf", () => {
+  const valid = newSessionId();
+
+  it("returns a well-formed session ID", () => {
+    expect(sessionOf({ get: () => ({ value: valid }) })).toBe(valid);
+  });
+
+  it("returns null for a missing or tampered cookie", () => {
+    expect(sessionOf({ get: () => undefined })).toBeNull();
+    expect(sessionOf({ get: () => ({ value: "short" }) })).toBeNull();
   });
 });

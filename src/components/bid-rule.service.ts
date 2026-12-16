@@ -44,6 +44,10 @@ export function explainRefusal(refusal: BidRefusal, situation: BidSituation): st
       return `You already have ${OVERSEAS_MAXIMUM} Overseas Cricketers, the most a Squad may hold.`;
     case "not_enough_purse":
       return "You do not have enough Purse for that bid.";
+    case "squad_minimums": {
+      const needed = stillNeeded(tallySquad([...squad, cricketer]));
+      return `Buying ${cricketer.name} would leave only ${SQUAD_SIZE - squad.length - 1} places for the ${needed} Cricketers you still need to reach the Squad minimums.`;
+    }
     case "purse_reserve": {
       const needed = stillNeeded(tallySquad([...squad, cricketer]));
       return `That bid would leave ${formatLakh(purseLakh - nextBidLakh)}, too little to still reach the Squad minimums (${needed} more ${needed === 1 ? "Cricketer" : "Cricketers"} at ${formatLakh(LOWEST_BASE_PRICE_LAKH)} or more each).`;

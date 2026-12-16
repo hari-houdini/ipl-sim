@@ -57,6 +57,17 @@ describe("why the Bid button says wait", () => {
     );
   });
 
+  it("explains when too few places are left for the minimums", () => {
+    const squad = [
+      ...Array.from({ length: 2 }, () => cricketer("Batter", "England")),
+      ...Array.from({ length: 4 }, () => cricketer("Batter")),
+      ...Array.from({ length: 5 }, () => cricketer("Bowler")),
+    ];
+    expect(bidBlockReason({ ...OPEN, squad })).toMatch(
+      /places for the \d+ Cricketers you still need/,
+    );
+  });
+
   it("puts the Squad rules before the state of the Lot, as the server does", () => {
     expect(
       bidBlockReason({

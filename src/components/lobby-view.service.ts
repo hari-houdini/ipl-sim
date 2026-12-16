@@ -1,3 +1,4 @@
+import { ACCELERATED_ROUND } from "../server/protocol/auction-rules.const";
 import type { AuctionView, Delta, Snapshot, SquadEntry } from "../server/protocol/protocol.schema";
 import { ALL_LOTS_DONE_TEXT } from "./auction-text.const";
 import { formatLakh } from "./money.service";
@@ -23,7 +24,6 @@ function withCricketer(person: Snapshot["participants"][number], entry: SquadEnt
   return {
     ...person,
     purseLakh: person.purseLakh - entry.priceLakh,
-    squadSize: person.squadSize + 1,
     squad: [...person.squad, entry],
   };
 }
@@ -186,7 +186,7 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
       else sentences.push(`${delta.participant.name} joined.`);
     } else if (delta.type === "lotOpened") {
       sentences.push(
-        `Now on the block${delta.lot.set === "Accelerated round" ? " (Accelerated round)" : ""}: ${delta.lot.cricketer.name}, ${delta.lot.cricketer.role}, base price ${formatLakh(delta.lot.cricketer.basePriceLakh)}.`,
+        `Now on the block${delta.lot.set === ACCELERATED_ROUND ? ` (${ACCELERATED_ROUND})` : ""}: ${delta.lot.cricketer.name}, ${delta.lot.cricketer.role}, base price ${formatLakh(delta.lot.cricketer.basePriceLakh)}.`,
       );
     } else if (delta.type === "bid") {
       sentences.push(

@@ -69,7 +69,6 @@ describe("golden scenario", () => {
         isAdmin: true,
         isBot: false,
         purseLakh: 10_000,
-        squadSize: 0,
         squad: [],
       },
     });

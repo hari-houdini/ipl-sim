@@ -36,7 +36,6 @@ const PEOPLE = [
     isAdmin: true,
     isBot: false,
     purseLakh: 10_000,
-    squadSize: 0,
     squad: [],
   },
   {
@@ -47,7 +46,6 @@ const PEOPLE = [
     isAdmin: false,
     isBot: false,
     purseLakh: 9000,
-    squadSize: 3,
     squad: [],
   },
 ];

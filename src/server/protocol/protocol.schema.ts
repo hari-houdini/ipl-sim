@@ -76,6 +76,7 @@ export const BidRefusal = z.enum([
   "overseas_full",
   "not_enough_purse",
   "purse_reserve",
+  "squad_minimums",
 ]);
 
 /** How a Squad stands against the rules: how many of each Role, how many Overseas and Uncapped Indian Cricketers, and the total. */
@@ -130,8 +131,6 @@ export const ParticipantView = z.object({
   isAdmin: z.boolean(),
   /** What is left of their Purse, in lakh. */
   purseLakh: z.number().int().nonnegative(),
-  /** How many Cricketers are in their Squad. */
-  squadSize: z.number().int().nonnegative(),
   /** The Cricketers in their Squad, with what each cost. */
   squad: z.array(SquadEntry),
   /** True once a Bot has taken over this Participant's place (they left, or were away longer than the grace period). */

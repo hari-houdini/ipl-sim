@@ -39,8 +39,9 @@ export function tallySquad(squad: readonly CricketerView[]): SquadTally {
 }
 
 /**
- * Works out how many more Cricketers a Squad needs to meet every minimum. One Cricketer can count towards a Role, the
- * Overseas minimum and the Uncapped Indian minimum at once, so the answer is the biggest of the three shortfalls.
+ * Works out how many more Cricketers a Squad needs to meet every minimum. One Cricketer can count towards a Role and
+ * towards Overseas or Uncapped Indian (never both of those), so the answer is the bigger of the Role shortfall and the
+ * Overseas plus Uncapped Indian shortfall.
  *
  * @param tally - What the Squad holds.
  * @returns How many more Cricketers are needed.
@@ -50,17 +51,18 @@ export function stillNeeded(tally: SquadTally): number {
     (total, role) => total + Math.max(0, ROLE_MINIMUMS[role] - tally.roles[role]),
     0,
   );
-  return Math.max(
-    roleShortfall,
-    Math.max(0, OVERSEAS_MINIMUM - tally.overseas),
-    Math.max(0, UNCAPPED_INDIAN_MINIMUM - tally.uncappedIndian),
-  );
+  // Nobody is both Overseas and an Uncapped Indian, so those two shortfalls add up.
+  const originShortfall =
+    Math.max(0, OVERSEAS_MINIMUM - tally.overseas) +
+    Math.max(0, UNCAPPED_INDIAN_MINIMUM - tally.uncappedIndian);
+  return Math.max(roleShortfall, originShortfall);
 }
 
 /**
  * Decides whether the Squad rules refuse a bid. The checks run in a fixed order so screen and server agree: Squad full,
- * Role at its maximum, Overseas at its maximum, bid above the Purse, then the reserve rule (what is left after the bid
- * must still pay for the Cricketers needed to reach the minimums).
+ * Role at its maximum, Overseas at its maximum, bid above the Purse, then the two rules about the minimums: the Squad
+ * must still have enough places left (`squad_minimums`) and what is left of the Purse must still pay for the Cricketers
+ * needed (`purse_reserve`).
  *
  * shortcut: the reserve counts each missing Cricketer at the lowest Base Price in the pool, which is the cheapest the
  * Squad could possibly be completed; upgrade to the real cheapest unsold Cricketers if the rule proves too loose.
@@ -83,6 +85,8 @@ export function bidRefusal(
   if (isOverseas(cricketer) && tally.overseas >= OVERSEAS_MAXIMUM) return "overseas_full";
   if (bidLakh > purseLakh) return "not_enough_purse";
   const after = tallySquad([...squad, cricketer]);
-  if (purseLakh - bidLakh < stillNeeded(after) * LOWEST_BASE_PRICE_LAKH) return "purse_reserve";
+  const needed = stillNeeded(after);
+  if (SQUAD_SIZE - after.size < needed) return "squad_minimums";
+  if (purseLakh - bidLakh < needed * LOWEST_BASE_PRICE_LAKH) return "purse_reserve";
   return null;
 }

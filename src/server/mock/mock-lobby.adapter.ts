@@ -174,7 +174,6 @@ export class MockLobby implements LobbyAdapter {
         isAdmin: false,
         isBot: true,
         purseLakh: PURSE_LAKH,
-        squadSize: 0,
         squad: [],
       };
       this.people.push(bot);
@@ -343,7 +342,6 @@ export class MockLobby implements LobbyAdapter {
       if (!this.auction) break;
       person.purseLakh = this.auction.purseOf(person.id);
       person.squad = this.auction.squadOf(person.id);
-      person.squadSize = person.squad.length;
     }
   }
 
@@ -380,7 +378,6 @@ export class MockLobby implements LobbyAdapter {
         isAdmin: this.people.length === 0,
         isBot: false,
         purseLakh: PURSE_LAKH,
-        squadSize: 0,
         squad: [],
       };
       this.people.push(person);

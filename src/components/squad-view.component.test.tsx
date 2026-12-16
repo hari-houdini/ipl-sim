@@ -51,6 +51,13 @@ describe("the Squad view", () => {
     expect(screen.getByText("Bought One").closest("li")?.textContent).not.toMatch(/auto-filled/);
   });
 
+  it("explains a short Squad once the Auction is over, but not before", () => {
+    const { rerender } = render(<SquadView squad={[entry("A")]} />);
+    expect(screen.queryByText(/places short of 15/)).toBeNull();
+    rerender(<SquadView squad={[entry("A")]} auctionOver />);
+    expect(screen.getByText(/14 places short of 15/)).toBeTruthy();
+  });
+
   it("says so when the Squad is empty", () => {
     render(<SquadView squad={[]} />);
     expect(screen.getByText(/No Cricketers yet/)).toBeTruthy();

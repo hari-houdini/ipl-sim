@@ -202,7 +202,7 @@ export default function LobbyScreen({
               {snapshot.phase === "auction" ? (
                 <span className="muted">
                   {" "}
-                  {formatLakh(person.purseLakh)}, {person.squadSize} of {SQUAD_SIZE}
+                  {formatLakh(person.purseLakh)}, {person.squad.length} of {SQUAD_SIZE}
                 </span>
               ) : null}
               {me?.isAdmin && !started && person.id !== snapshot.you ? (
@@ -372,7 +372,9 @@ function StageSection({
           tickMs={tickMs}
         />
       ) : null}
-      {snapshot.phase === "auction" && me ? <SquadView squad={me.squad} /> : null}
+      {snapshot.phase === "auction" && me ? (
+        <SquadView squad={me.squad} auctionOver={snapshot.auction?.finished === true} />
+      ) : null}
       {snapshot.phase === "auction" && snapshot.auction?.finished && !isAdmin ? (
         <WaitingForAdmin nextLabel={AFTER_AUCTION.label} blurb={AFTER_AUCTION.blurb} />
       ) : upcoming === null ? (

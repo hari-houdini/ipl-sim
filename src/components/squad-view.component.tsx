@@ -7,16 +7,18 @@ import { squadRequirements } from "./squad-requirements.service";
 interface SquadViewProps {
   /** The Cricketers in the Squad, with what each cost. */
   squad: readonly SquadEntry[];
+  /** True once the Auction is over, so a short Squad can be explained. */
+  auctionOver?: boolean;
 }
 
 /**
  * Shows a Squad: how far it is towards each requirement (Roles, Uncapped Indians, Overseas) in words, and the
  * Cricketers in it with their price, marking the ones the server auto-filled.
  *
- * @param props - The Squad.
+ * @param props - The Squad, and whether the Auction is over.
  * @returns The Squad view.
  */
-export default function SquadView({ squad }: SquadViewProps) {
+export default function SquadView({ squad, auctionOver = false }: SquadViewProps) {
   const rows = squadRequirements(squad.map((entry) => entry.cricketer));
   return (
     <div className="squad">
@@ -34,6 +36,13 @@ export default function SquadView({ squad }: SquadViewProps) {
           </li>
         ))}
       </ul>
+      {auctionOver && squad.length < SQUAD_SIZE ? (
+        <p>
+          Not enough Cricketers were left that the rules allowed, so this Squad has{" "}
+          {SQUAD_SIZE - squad.length} {SQUAD_SIZE - squad.length === 1 ? "place" : "places"} short
+          of {SQUAD_SIZE}.
+        </p>
+      ) : null}
       {squad.length === 0 ? (
         <p className="muted">No Cricketers yet.</p>
       ) : (

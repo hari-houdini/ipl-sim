@@ -8,12 +8,13 @@ import {
 } from "../game/lot-timer.engine";
 import { nextBidLakh } from "../game/price-ladder.engine";
 import { nextRandom, seedFromText } from "../game/seeded-random.engine";
-import { PURSE_LAKH, SQUAD_SIZE } from "../protocol/auction-rules.const";
+import { ACCELERATED_ROUND, PURSE_LAKH, SQUAD_SIZE } from "../protocol/auction-rules.const";
 import type {
   AuctionEvent,
   AuctionLotView,
   AuctionSet,
   AuctionView,
+  BidRefusal,
   CricketerView,
   ErrorCode,
   LotResult,
@@ -24,6 +25,8 @@ import { bidRefusal, stillNeeded, tallySquad } from "../protocol/squad-rules.ser
 
 /** How many upcoming Lots everyone can see. */
 const UPCOMING_COUNT = 5;
+/** The refusals about reaching the Squad minimums, which auto-fill ignores because it fills whatever it can. */
+const MINIMUMS_REFUSALS: readonly BidRefusal[] = ["purse_reserve", "squad_minimums"];
 
 /**
  * A scripted Auction for the mock: it lines up the Cricketers (Marquee, then Capped, then Uncapped, shuffled by the Lobby
@@ -132,7 +135,7 @@ export class MockAuction {
       this.acceleratedQueued = true;
       const unsold = this.queue.filter((lot) => !this.sold.has(lot.cricketer.id));
       this.queue.push(
-        ...unsold.map((lot) => ({ cricketer: lot.cricketer, set: "Accelerated round" as const })),
+        ...unsold.map((lot): UpcomingLot => ({ cricketer: lot.cricketer, set: ACCELERATED_ROUND })),
       );
     }
     if (this.index >= this.queue.length) {
@@ -142,7 +145,7 @@ export class MockAuction {
     }
     const { set } = this.queue[this.index];
     this.lot =
-      set === "Accelerated round"
+      set === ACCELERATED_ROUND
         ? openAcceleratedLot(this.index + 1, at)
         : openLot(this.index + 1, at);
     return [
@@ -158,37 +161,65 @@ export class MockAuction {
   }
 
   /**
-   * Gives every short Squad Cricketers nobody bought, one at a time in turn so it is fair. Each pick prefers someone who
-   * helps reach the Squad minimums, then the cheapest, and must follow the Squad rules and fit the Purse. A pick costs the
-   * Cricketer's Base Price.
+   * Picks the best unsold Cricketer for one Squad: the Squad rules and the Purse must allow it (the rules about reaching the
+   * minimums are ignored, because by now nothing else is left to do), and it prefers someone who gets the Squad closer
+   * to its minimums, then the cheapest.
+   *
+   * @param squad - The Cricketers the Squad already has.
+   * @param purseLakh - What is left of the Purse, in lakh.
+   * @param pool - The Cricketers nobody bought.
+   * @returns The pick, or undefined when nobody in the pool is allowed.
+   */
+  private bestPick(
+    squad: readonly CricketerView[],
+    purseLakh: number,
+    pool: readonly CricketerView[],
+  ): CricketerView | undefined {
+    const eligible = pool.filter((cricketer) => {
+      const refusal = bidRefusal(squad, cricketer, purseLakh, cricketer.basePriceLakh);
+      return refusal === null || MINIMUMS_REFUSALS.includes(refusal);
+    });
+    const stillShort = stillNeeded(tallySquad(squad));
+    /**
+     * Ranks a Cricketer: 0 when they bring the Squad closer to its minimums, 1 when they do not.
+     *
+     * @param cricketer - The Cricketer.
+     * @returns The rank.
+     */
+    const helps = (cricketer: CricketerView) =>
+      stillNeeded(tallySquad([...squad, cricketer])) < stillShort ? 0 : 1;
+    return eligible.sort(
+      (first, second) => helps(first) - helps(second) || first.basePriceLakh - second.basePriceLakh,
+    )[0];
+  }
+
+  /**
+   * Gives every short Squad Cricketers nobody bought, one at a time so it is fair: each round starts with the Squad that
+   * has the fewest. A pick costs the Cricketer's Base Price. A Squad stays short when nobody left is allowed.
    *
    * @param at - When the Auction ended.
    * @returns One event per Cricketer handed out.
    */
   private autoFill(at: number): AuctionEvent[] {
     const events: AuctionEvent[] = [];
+    const firstAccelerated = this.acceleratedStart();
     const pool = this.queue
-      .filter(
-        (lot, position) => position < this.firstQueuedAgain() && !this.sold.has(lot.cricketer.id),
-      )
+      .filter((lot, position) => position < firstAccelerated && !this.sold.has(lot.cricketer.id))
       .map((lot) => lot.cricketer);
-    let handed = true;
-    while (handed) {
-      handed = false;
-      for (const [id, entries] of this.squads) {
+    let anyoneGotOne = true;
+    while (anyoneGotOne) {
+      anyoneGotOne = false;
+      const shortest = [...this.squads].sort(
+        ([, first], [, second]) => first.length - second.length,
+      );
+      for (const [id, entries] of shortest) {
         if (entries.length >= SQUAD_SIZE) continue;
-        const squad = entries.map((entry) => entry.cricketer);
         const purse = this.purses.get(id) ?? 0;
-        const fits = pool.filter(
-          (cricketer) => bidRefusal(squad, cricketer, purse, cricketer.basePriceLakh) === null,
+        const pick = this.bestPick(
+          entries.map((entry) => entry.cricketer),
+          purse,
+          pool,
         );
-        const helps = (cricketer: CricketerView) =>
-          stillNeeded(tallySquad([...squad, cricketer])) < stillNeeded(tallySquad(squad)) ? 0 : 1;
-        fits.sort(
-          (first, second) =>
-            helps(first) - helps(second) || first.basePriceLakh - second.basePriceLakh,
-        );
-        const pick = fits[0];
         if (!pick) continue;
         pool.splice(pool.indexOf(pick), 1);
         this.sold.add(pick.id);
@@ -203,7 +234,7 @@ export class MockAuction {
             priceLakh: pick.basePriceLakh,
           },
         });
-        handed = true;
+        anyoneGotOne = true;
       }
     }
     return events;
@@ -212,10 +243,10 @@ export class MockAuction {
   /**
    * Where the accelerated round starts in the queue (everything before it is the first pass).
    *
-   * @returns The position of the first accelerated Lot.
+   * @returns The position of the first accelerated Lot, or the queue's length when there is none.
    */
-  private firstQueuedAgain(): number {
-    const first = this.queue.findIndex((lot) => lot.set === "Accelerated round");
+  private acceleratedStart(): number {
+    const first = this.queue.findIndex((lot) => lot.set === ACCELERATED_ROUND);
     return first === -1 ? this.queue.length : first;
   }
 

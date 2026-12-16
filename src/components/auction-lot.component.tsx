@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { SQUAD_SIZE } from "../server/protocol/auction-rules.const";
+import { ACCELERATED_ROUND, SQUAD_SIZE } from "../server/protocol/auction-rules.const";
 import { MS_PER_SECOND } from "../server/protocol/phase-flow.const";
 import type { AuctionView, Snapshot } from "../server/protocol/protocol.schema";
 import { ALL_LOTS_DONE_TEXT, LOT_MILESTONES } from "./auction-text.const";
@@ -54,7 +54,7 @@ export default function AuctionLot({
       <span className="muted">Your Purse</span> <strong>{formatLakh(me.purseLakh)}</strong>{" "}
       <span className="muted">Squad</span>{" "}
       <strong>
-        {me.squadSize} of {SQUAD_SIZE}
+        {me.squad.length} of {SQUAD_SIZE}
       </strong>
     </p>
   ) : null;
@@ -91,7 +91,7 @@ export default function AuctionLot({
   return (
     <div className="lot">
       <p className="muted">
-        {lot.set === "Accelerated round" ? "Accelerated round" : `${lot.set} Set`}
+        {lot.set === ACCELERATED_ROUND ? ACCELERATED_ROUND : `${lot.set} Set`}
       </p>
       <h3>{cricketer.name}</h3>
       <dl className="facts">

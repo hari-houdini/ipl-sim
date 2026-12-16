@@ -96,6 +96,10 @@ const MESSAGES: Record<ErrorCode, FriendlyMessage> = {
     problem: "That bid would leave too little Purse to reach the Squad minimums.",
     action: "Save your Purse for the Roles you still need.",
   },
+  squad_minimums: {
+    problem: "That bid would leave too few Squad places to reach the minimums.",
+    action: "Bid on a Role or origin you still need.",
+  },
   too_late: {
     problem: "The Deadline has passed, so Franchises are final.",
     action: "Wait for the Admin to move the Lobby on.",

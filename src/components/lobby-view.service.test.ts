@@ -23,7 +23,6 @@ const base: Snapshot = {
       isAdmin: true,
       isBot: false,
       purseLakh: 10_000,
-      squadSize: 0,
       squad: [],
     },
     {
@@ -34,7 +33,6 @@ const base: Snapshot = {
       isAdmin: false,
       isBot: false,
       purseLakh: 10_000,
-      squadSize: 0,
       squad: [],
     },
   ],
@@ -71,7 +69,6 @@ describe("Franchise announcements", () => {
           isAdmin: false,
           isBot: true,
           purseLakh: 10_000,
-          squadSize: 0,
           squad: [],
         },
       });
@@ -111,7 +108,6 @@ describe("applying deltas to a snapshot", () => {
           isAdmin: false,
           isBot: false,
           purseLakh: 10_000,
-          squadSize: 0,
           squad: [],
         },
       }),
@@ -172,7 +168,6 @@ describe("describing changes for a screen reader", () => {
           isAdmin: false,
           isBot: false,
           purseLakh: 10_000,
-          squadSize: 0,
           squad: [],
         },
       }),
@@ -249,7 +244,8 @@ describe("the Auction as it unfolds", () => {
       }),
     ]);
     const ann = next?.participants.find((person) => person.id === "ann");
-    expect(ann).toMatchObject({ purseLakh: 9750, squadSize: 1 });
+    expect(ann).toMatchObject({ purseLakh: 9750 });
+    expect(ann?.squad).toHaveLength(1);
     expect(ann?.squad).toEqual([{ cricketer: batter, priceLakh: 250, autoFilled: false }]);
     expect(next?.auction?.lastResult).toMatchObject({ winnerId: "ann", amountLakh: 250 });
   });
@@ -259,7 +255,7 @@ describe("the Auction as it unfolds", () => {
       delta(3, { type: "autoFilled", participantId: "host", cricketer: batter, priceLakh: 200 }),
     ]);
     const host = next?.participants.find((person) => person.id === "host");
-    expect(host).toMatchObject({ purseLakh: 9800, squadSize: 1 });
+    expect(host).toMatchObject({ purseLakh: 9800 });
     expect(host?.squad[0].autoFilled).toBe(true);
   });
 

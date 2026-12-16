@@ -15,7 +15,6 @@ const PARTICIPANTS = [
     isAdmin: true,
     isBot: false,
     purseLakh: 10_000,
-    squadSize: 0,
     squad: [],
   },
   {
@@ -26,7 +25,6 @@ const PARTICIPANTS = [
     isAdmin: false,
     isBot: false,
     purseLakh: 10_000,
-    squadSize: 0,
     squad: [],
   },
   {
@@ -37,7 +35,6 @@ const PARTICIPANTS = [
     isAdmin: false,
     isBot: false,
     purseLakh: 10_000,
-    squadSize: 0,
     squad: [],
   },
 ];
@@ -113,7 +110,6 @@ describe("Franchise picker", () => {
         isAdmin: false,
         isBot: false,
         purseLakh: 10_000,
-        squadSize: 0,
         squad: [],
       },
     ];
@@ -191,7 +187,6 @@ describe("Franchise picker", () => {
         isAdmin: false,
         isBot: true,
         purseLakh: 10_000,
-        squadSize: 0,
         squad: [],
       },
     ];

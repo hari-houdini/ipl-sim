@@ -80,7 +80,7 @@ describe("the Auction opens", () => {
     expect(lot.currentBidLakh).toBeNull();
     expect(lot.leaderId).toBeNull();
     expect(lot.nextBidLakh).toBe(lot.cricketer.basePriceLakh);
-    expect(view.participants.map((person) => [person.purseLakh, person.squadSize])).toEqual(
+    expect(view.participants.map((person) => [person.purseLakh, person.squad.length])).toEqual(
       view.participants.map(() => [PURSE_LAKH, 0]),
     );
     expect(view.auction).toMatchObject({ lotsDone: 0, finished: false });
@@ -187,8 +187,9 @@ describe("bidding", () => {
     const view = seen(lobby);
     const ann = view.participants.find((person) => person.name === "Ann");
     const hari = view.participants.find((person) => person.name === "Hari");
-    expect(ann).toMatchObject({ purseLakh: PURSE_LAKH - price, squadSize: 1 });
-    expect(hari).toMatchObject({ purseLakh: PURSE_LAKH, squadSize: 0 });
+    expect(ann).toMatchObject({ purseLakh: PURSE_LAKH - price });
+    expect(ann?.squad).toHaveLength(1);
+    expect(hari).toMatchObject({ purseLakh: PURSE_LAKH, squad: [] });
     expect(view.auction?.lot?.lot).toBe(2);
     expect(view.auction?.lotsDone).toBe(1);
     const resume = lobby.connect("a", 0);
@@ -208,7 +209,7 @@ describe("bidding", () => {
     clock.advance(PREVIEW_MS + OPEN_MS);
     const view = seen(lobby);
     expect(view.auction?.lot?.lot).toBe(2);
-    expect(view.participants.every((person) => person.squadSize === 0)).toBe(true);
+    expect(view.participants.every((person) => person.squad.length === 0)).toBe(true);
     const resume = lobby.connect("a", 0);
     const closed =
       resume.kind === "deltas" ? resume.deltas.find((delta) => delta.type === "lotClosed") : null;
@@ -231,7 +232,7 @@ describe("bidding", () => {
   it("refuses a bid once the Squad is full", () => {
     const { clock, lobby } = inAuction();
     const squadOf = () =>
-      seen(lobby).participants.find((person) => person.name === "Hari")?.squadSize;
+      seen(lobby).participants.find((person) => person.name === "Hari")?.squad.length;
     // Bid on every Lot the Squad rules allow (the fixture has more Overseas Cricketers than one Squad may hold).
     while (squadOf() !== SQUAD_SIZE) {
       clock.advance(PREVIEW_MS);
@@ -249,7 +250,7 @@ describe("bidding", () => {
     });
   });
 
-  it("explains a Role that is full or too many Overseas Cricketers", () => {
+  it("names the Squad rule that refuses a bid, once the Squad starts to fill", () => {
     const { clock, lobby } = inAuction();
     const refusals = new Set<string>();
     for (let lots = 0; lots < 20; lots += 1) {
@@ -261,7 +262,10 @@ describe("bidding", () => {
       lobby.connect("a");
       lobby.connect("b");
     }
-    expect(refusals.has("overseas_full")).toBe(true);
+    expect(refusals.size).toBeGreaterThan(0);
+    for (const refusal of refusals) {
+      expect(["role_full", "overseas_full", "squad_minimums", "purse_reserve"]).toContain(refusal);
+    }
   });
 });
 
@@ -356,11 +360,17 @@ describe("the accelerated round and the end", () => {
       ),
     ).toBe(true);
     for (const person of view.participants) {
-      expect(person.squadSize).toBe(person.squad.length);
       expect(person.purseLakh).toBe(
         PURSE_LAKH - person.squad.reduce((sum, entry) => sum + entry.priceLakh, 0),
       );
     }
+  });
+
+  it("shares the leftovers fairly, so no Squad gets more than one more than another", () => {
+    const { clock, lobby } = inAuction();
+    runOut(clock, lobby, (view) => view.auction?.finished === true);
+    const sizes = seen(lobby).participants.map((person) => person.squad.length);
+    expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
   });
 
   it("tells a returning viewer about the auto-fill before the Auction finishes", () => {

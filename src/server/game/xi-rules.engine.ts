@@ -121,6 +121,7 @@ export function autoPickXi(
   for (const cricketer of [...squad].sort((first, second) => value(second) - value(first))) {
     tryAdd(cricketer);
   }
+  if (chosen.length < XI_SIZE) return null;
   chosen.sort((first, second) => ratingsOf(second.id).batting - ratingsOf(first.id).batting);
   const xi = chosen.map((cricketer) => cricketer.id);
   const bench = squad

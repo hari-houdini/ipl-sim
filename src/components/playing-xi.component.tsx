@@ -3,7 +3,7 @@ import { MAX_OVERSEAS } from "../server/match/match.const";
 import type { SquadEntry, YourXi } from "../server/protocol/protocol.schema";
 import { XI_SIZE } from "../server/protocol/squad-rules.const";
 import { isOverseas } from "../server/protocol/squad-rules.service";
-import { bowlingHint, moveItem, toggleMember, xiProblem } from "./xi-selection.service";
+import { bowlingHint, moveItem, toggleCricketer, xiProblem } from "./xi-selection.service";
 
 /** The inputs the Playing XI screen accepts. */
 interface PlayingXiProps {
@@ -38,44 +38,43 @@ export default function PlayingXi({
   const [xi, setXi] = useState<string[]>(yourXi?.xi ?? []);
   const [impact, setImpact] = useState<string | null>(yourXi?.impactPlayer ?? null);
   const reasonId = useId();
-  const members = squad.map((entry) => entry.cricketer);
-  const byId = new Map(members.map((member) => [member.id, member]));
+  const cricketers = squad.map((entry) => entry.cricketer);
+  const byId = new Map(cricketers.map((cricketer) => [cricketer.id, cricketer]));
   const locked = yourXi?.locked === true;
   const frozen = locked || deadlinePassed;
-  const overseas = xi.filter((id) => {
-    const member = byId.get(id);
-    return member ? isOverseas(member) : false;
-  }).length;
-  const problem = xiProblem(members, xi, impact);
+  const overseas = cricketers.filter(
+    (cricketer) => xi.includes(cricketer.id) && isOverseas(cricketer),
+  ).length;
+  const problem = xiProblem(cricketers, xi, impact);
   const lockReason = deadlinePassed ? "The Deadline has passed." : problem;
-  const bench = members.filter((member) => !xi.includes(member.id));
+  const bench = cricketers.filter((cricketer) => !xi.includes(cricketer.id));
   return (
     <div className="playing-xi">
       <p>
         {xi.length} of {XI_SIZE} chosen, {overseas} Overseas (at most {MAX_OVERSEAS}).
       </p>
-      <p className="muted">{bowlingHint(members, xi)}</p>
+      <p className="muted">{bowlingHint(cricketers, xi)}</p>
       <fieldset disabled={frozen}>
         <legend>Your XI (tick eleven; the order you tick is the batting order)</legend>
         <ul className="squad-picks">
-          {members.map((member) => (
-            <li key={member.id}>
+          {cricketers.map((cricketer) => (
+            <li key={cricketer.id}>
               <label>
                 <input
                   type="checkbox"
-                  checked={xi.includes(member.id)}
-                  disabled={frozen || (!xi.includes(member.id) && xi.length >= XI_SIZE)}
+                  checked={xi.includes(cricketer.id)}
+                  disabled={frozen || (!xi.includes(cricketer.id) && xi.length >= XI_SIZE)}
                   onChange={() => {
-                    const next = toggleMember(xi, member.id);
+                    const next = toggleCricketer(xi, cricketer.id);
                     setXi(next);
                     if (impact && next.includes(impact)) setImpact(null);
                   }}
                 />{" "}
-                {member.name}{" "}
+                {cricketer.name}{" "}
                 <span className="muted">
-                  {member.role}, {member.country}
-                  {isOverseas(member) ? ", Overseas" : ""}
-                  {member.capped ? "" : ", Uncapped"}
+                  {cricketer.role}, {cricketer.country}
+                  {isOverseas(cricketer) ? ", Overseas" : ""}
+                  {cricketer.capped ? "" : ", Uncapped"}
                 </span>
               </label>
             </li>
@@ -86,18 +85,18 @@ export default function PlayingXi({
         <legend>Impact Player (from your bench)</legend>
         {bench.length === 0 ? <p className="muted">Choose your XI first.</p> : null}
         {xi.length === XI_SIZE
-          ? bench.map((member) => (
-              <label key={member.id}>
+          ? bench.map((cricketer) => (
+              <label key={cricketer.id}>
                 <input
                   type="radio"
                   name="impact-player"
-                  checked={impact === member.id}
+                  checked={impact === cricketer.id}
                   disabled={frozen}
-                  onChange={() => setImpact(member.id)}
+                  onChange={() => setImpact(cricketer.id)}
                 />{" "}
-                {member.name}{" "}
+                {cricketer.name}{" "}
                 <span className="muted">
-                  {member.role}, {member.country}
+                  {cricketer.role}, {cricketer.country}
                 </span>
               </label>
             ))
@@ -106,8 +105,8 @@ export default function PlayingXi({
       <h3>Batting order</h3>
       <ol aria-label="Batting order" className="batting-order">
         {xi.map((id, index) => {
-          const member = byId.get(id);
-          const name = member?.name ?? id;
+          const cricketer = byId.get(id);
+          const name = cricketer?.name ?? id;
           return (
             <li key={id}>
               <span>{name}</span>{" "}

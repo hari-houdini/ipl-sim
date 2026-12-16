@@ -11,7 +11,7 @@ import { isOverseas } from "../server/protocol/squad-rules.service";
  * @param id - The Cricketer clicked.
  * @returns The new list.
  */
-export function toggleMember(xi: readonly string[], id: string): string[] {
+export function toggleCricketer(xi: readonly string[], id: string): string[] {
   if (xi.includes(id)) return xi.filter((other) => other !== id);
   return xi.length >= XI_SIZE ? [...xi] : [...xi, id];
 }
@@ -51,7 +51,9 @@ export function xiProblem(
     const missing = XI_SIZE - xi.length;
     return `Choose ${missing} more ${missing === 1 ? "Cricketer" : "Cricketers"} for the XI (${xi.length} of ${XI_SIZE}).`;
   }
-  const overseas = squad.filter((member) => xi.includes(member.id) && isOverseas(member)).length;
+  const overseas = squad.filter(
+    (cricketer) => xi.includes(cricketer.id) && isOverseas(cricketer),
+  ).length;
   if (overseas > MAX_OVERSEAS) {
     return `Your XI has ${overseas} Overseas Cricketers, but at most ${MAX_OVERSEAS} may play.`;
   }
@@ -71,8 +73,9 @@ export function xiProblem(
  */
 export function bowlingHint(squad: readonly CricketerView[], xi: readonly string[]): string {
   const usual = squad.filter(
-    (member) =>
-      xi.includes(member.id) && (member.role === "Bowler" || member.role === "All-rounder"),
+    (cricketer) =>
+      xi.includes(cricketer.id) &&
+      (cricketer.role === "Bowler" || cricketer.role === "All-rounder"),
   ).length;
   return `${usual} of your XI ${usual === 1 ? "is a Bowler or All-rounder" : "are Bowlers or All-rounders"}. You need at least ${MIN_BOWLING_OPTIONS} bowling options; the game checks this when you Lock.`;
 }

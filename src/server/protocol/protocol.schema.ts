@@ -3,6 +3,7 @@ import { z } from "zod";
 import { LobbyCode } from "../game/room-command.schema";
 import { MAX_PARTICIPANTS, NAME_MAX } from "./lobby-limits.const";
 import { PHASES, TIMINGS } from "./phase-flow.const";
+import { XI_SIZE } from "./squad-rules.const";
 
 /** The protocol's version number. Bump it when the message shapes change in a way old clients cannot read. */
 export const PROTOCOL_VERSION = 1;
@@ -30,7 +31,7 @@ export const Command = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("setXI"),
-    xi: z.array(z.string().min(1)).length(11),
+    xi: z.array(z.string().min(1)).length(XI_SIZE),
     impactPlayer: z.string().min(1),
   }),
   z.object({ type: z.literal("voteSkip") }),

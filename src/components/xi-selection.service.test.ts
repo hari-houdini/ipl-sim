@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CricketerView } from "../server/protocol/protocol.schema";
-import { bowlingHint, moveItem, toggleMember, xiProblem } from "./xi-selection.service";
+import { bowlingHint, moveItem, toggleCricketer, xiProblem } from "./xi-selection.service";
 
 /**
  * Builds a Cricketer.
@@ -22,13 +22,20 @@ function cricketer(
 const SQUAD = Array.from({ length: 15 }, (_, index) =>
   cricketer(`c${index + 1}`, index < 11 ? "India" : "England"),
 );
-const ids = (from: number, to: number) => SQUAD.slice(from, to).map((member) => member.id);
+/**
+ * Picks the ids of a slice of the test Squad.
+ *
+ * @param from - First position.
+ * @param to - Position to stop before.
+ * @returns The ids.
+ */
+const ids = (from: number, to: number) => SQUAD.slice(from, to).map((cricketer) => cricketer.id);
 
 describe("choosing a Playing XI on screen", () => {
   it("adds and removes a Cricketer, keeping the order they were chosen in, and stops at eleven", () => {
-    expect(toggleMember(["c1", "c2"], "c3")).toEqual(["c1", "c2", "c3"]);
-    expect(toggleMember(["c1", "c2", "c3"], "c2")).toEqual(["c1", "c3"]);
-    expect(toggleMember(ids(0, 11), "c12")).toEqual(ids(0, 11));
+    expect(toggleCricketer(["c1", "c2"], "c3")).toEqual(["c1", "c2", "c3"]);
+    expect(toggleCricketer(["c1", "c2", "c3"], "c2")).toEqual(["c1", "c3"]);
+    expect(toggleCricketer(ids(0, 11), "c12")).toEqual(ids(0, 11));
   });
 
   it("moves a Cricketer up or down the batting order, and not past either end", () => {

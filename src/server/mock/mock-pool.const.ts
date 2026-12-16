@@ -1,6 +1,8 @@
 import type { CricketerRecord } from "../data-pack/data-pack.schema";
 import { devPack } from "../data-pack/dev-pack.const";
+import type { HiddenRatings } from "../game/xi-rules.schema";
 import type { CricketerView } from "../protocol/protocol.schema";
+import { HOME_COUNTRY } from "../protocol/squad-rules.const";
 
 /** How many extra invented Cricketers the mock keeps in reserve, so every Squad can reach fifteen. */
 const FILLER_COUNT = 200;
@@ -57,7 +59,7 @@ function buildFiller(): CricketerRecord[] {
         role,
         country: overseas
           ? OVERSEAS_COUNTRIES[(index / OVERSEAS_EVERY) % OVERSEAS_COUNTRIES.length]
-          : "India",
+          : HOME_COUNTRY,
         capped: overseas || index % UNCAPPED_EVERY !== 0,
         basePriceLakh: FILLER_BASE_PRICE_LAKH,
         overall: FILLER_OVERALL.lowest + (index % FILLER_OVERALL.spread),
@@ -87,7 +89,7 @@ export const FILLER_VIEWS: readonly CricketerView[] = EVERYONE.slice(devPack.cri
  * @param id - The Cricketer's id.
  * @returns Their hidden batting and bowling ratings (zero when unknown).
  */
-export function hiddenRatingsOf(id: string): { batting: number; bowling: number } {
+export function hiddenRatingsOf(id: string): HiddenRatings {
   const record = EVERYONE.find((candidate) => candidate.id === id);
   return { batting: record?.hidden.batting ?? 0, bowling: record?.hidden.bowling ?? 0 };
 }

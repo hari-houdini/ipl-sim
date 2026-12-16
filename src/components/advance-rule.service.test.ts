@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Snapshot } from "../server/protocol/protocol.schema";
-import { advanceBlockReason } from "./advance-rule.service";
+import { advanceBlockReason, stageIsOver } from "./advance-rule.service";
 
 /**
  * Builds a Lobby snapshot for tests.
@@ -92,5 +92,26 @@ describe("when the Admin must wait", () => {
     expect(
       advanceBlockReason({ ...running, auction: { ...running.auction, finished: true } }, false),
     ).toBeNull();
+  });
+});
+
+describe("when a stage is over for someone", () => {
+  it("is over for the Playing XI once you have Locked or time is up, not before", () => {
+    const open = lobby("playing-xi", []);
+    expect(stageIsOver(open, false)).toBe(false);
+    expect(stageIsOver(open, true)).toBe(true);
+    const mine = {
+      ...open,
+      participants: open.participants.map((person) => ({
+        ...person,
+        xiLocked: person.id === "p1",
+      })),
+    };
+    expect(stageIsOver(mine, false)).toBe(true);
+  });
+
+  it("follows the last Lot in the Auction and is always over elsewhere", () => {
+    expect(stageIsOver(lobby("auction", []), false)).toBe(false);
+    expect(stageIsOver(lobby("franchise-selection", []), false)).toBe(true);
   });
 });

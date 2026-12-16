@@ -108,6 +108,10 @@ describe("the automatic Playing XI", () => {
   });
 
   it("gives nothing for a Squad too small to field eleven", () => {
+    const mostlyOverseas = Array.from({ length: 12 }, (_, index) =>
+      cricketer(`x${index}`, "Batter", index < 4 ? "India" : "England"),
+    );
+    expect(autoPickXi(mostlyOverseas, () => ({ batting: 1, bowling: GOOD_BOWLING }))).toBeNull();
     expect(autoPickXi(SQUAD.slice(0, 10), () => ({ batting: 1, bowling: 1 }))).toBeNull();
   });
 });

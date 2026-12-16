@@ -5,7 +5,7 @@ import { PHASE_BLURBS, PHASE_LABELS } from "../server/protocol/phase-flow.const"
 import { nextPhase } from "../server/protocol/phase-flow.service";
 import type { Command, Snapshot } from "../server/protocol/protocol.schema";
 import AdvanceControl from "./advance-control.component";
-import { advanceBlockReason } from "./advance-rule.service";
+import { advanceBlockReason, stageIsOver } from "./advance-rule.service";
 import Alert from "./alert.component";
 import AuctionLot from "./auction-lot.component";
 import { AFTER_PLAYING_XI } from "./auction-text.const";
@@ -347,14 +347,7 @@ function StageSection({
 }: StageSectionProps) {
   const upcoming = nextPhase(snapshot.phase);
   const { yourXi } = snapshot;
-  // The Auction is over when its last Lot is done; the Playing XI is over when everyone is Locked or time is up.
-  const stageOver =
-    snapshot.phase === "auction"
-      ? snapshot.auction?.finished === true
-      : snapshot.phase === "playing-xi"
-        ? remainingMs === 0 ||
-          snapshot.participants.every((person) => person.isBot || person.xiLocked)
-        : true;
+  const stageOver = stageIsOver(snapshot, remainingMs === 0);
   const me = snapshot.participants.find((person) => person.id === snapshot.you);
   const inLobby = snapshot.phase === "lobby";
   return (

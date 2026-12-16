@@ -165,6 +165,17 @@ export class MockLobby implements LobbyAdapter {
       for (const session of sessions) this.replacedViewers.add(session);
       this.emit({ type: "botTookOver", id: person.id });
     }
+    this.passAdminOn(person);
+  }
+
+  /**
+   * If the person going was the Admin, hands the role to the first human left (never a Bot) and says so. If no human is
+   * left at all, the Lobby ends. The Lobby ends as soon as the last human is replaced, as `docs/game-flow.md` draws
+   * it; the spec's five minutes with nobody connected is covered by the 60 second grace period coming first.
+   *
+   * @param person - Who has just gone.
+   */
+  private passAdminOn(person: Person) {
     const heir = this.people.find((other) => !other.isBot);
     if (person.isAdmin && heir) {
       person.isAdmin = false;
@@ -172,6 +183,21 @@ export class MockLobby implements LobbyAdapter {
       this.emit({ type: "adminChanged", id: heir.id });
     }
     if (!heir && this.people.length > 0) this.ended = true;
+  }
+
+  /**
+   * The one gate every ask passes through: replaces anyone who has been away too long, then says whether this viewer is
+   * barred. Someone a Bot replaced is told that, even if the Lobby has since ended; anyone else learns the Lobby has ended. A viewer who gets through is marked as heard from.
+   *
+   * @param viewer - The viewer's session ID.
+   * @returns Why they are barred, or null when they may carry on.
+   */
+  private admit(viewer: string): "replaced" | "ended" | null {
+    this.sweep();
+    if (this.replacedViewers.has(viewer)) return "replaced";
+    if (this.ended) return "ended";
+    this.touch(viewer);
+    return null;
   }
 
   /**
@@ -221,10 +247,9 @@ export class MockLobby implements LobbyAdapter {
     const parsed = Command.safeParse(raw);
     if (!parsed.success) return { ok: false, error: "invalid_command" };
     const cmd = parsed.data;
-    this.sweep();
-    if (this.replacedViewers.has(viewer)) return { ok: false, error: "replaced" };
-    if (this.ended) return { ok: false, error: "lobby_ended" };
-    this.touch(viewer);
+    const barred = this.admit(viewer);
+    if (barred === "ended") return { ok: false, error: "lobby_ended" };
+    if (barred) return { ok: false, error: barred };
     const myId = this.publicIds.get(viewer);
     const me = this.people.find((person) => person.id === myId);
 
@@ -322,10 +347,8 @@ export class MockLobby implements LobbyAdapter {
    * @returns The events they missed (in order), or a full snapshot if they have no valid number.
    */
   connect(viewer: string, lastSeq?: number): Resume {
-    this.sweep();
-    if (this.replacedViewers.has(viewer)) return { kind: "replaced" };
-    if (this.ended) return { kind: "ended" };
-    this.touch(viewer);
+    const barred = this.admit(viewer);
+    if (barred) return { kind: barred };
     if (lastSeq !== undefined && lastSeq >= 0 && lastSeq <= this.seq) {
       return { kind: "deltas", deltas: this.log.filter((delta) => delta.seq > lastSeq) };
     }

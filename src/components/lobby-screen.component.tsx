@@ -9,7 +9,7 @@ import Alert from "./alert.component";
 import { useCountdown } from "./countdown.service";
 import DeadlineCountdown from "./deadline-countdown.component";
 import { useHydrated } from "./hydration.service";
-import { type FriendlyMessage, messageFor } from "./lobby-error-message.service";
+import { type FriendlyMessage, LEFT_MESSAGE, messageFor } from "./lobby-error-message.service";
 import type { LobbyTransport } from "./lobby-transport.types";
 import { applyDeltas, describeChanges } from "./lobby-view.service";
 import WaitingForAdmin from "./waiting-for-admin.component";
@@ -26,10 +26,7 @@ const GONE_MESSAGES: Record<GoneReason, FriendlyMessage> = {
   ended: messageFor("lobby_ended"),
   replaced: messageFor("replaced"),
   removed: messageFor("removed"),
-  left: {
-    problem: "You left the Lobby.",
-    action: "You can join again with the code while the game has not started, or go back to Home.",
-  },
+  left: LEFT_MESSAGE,
 };
 
 /** The inputs the Lobby screen accepts. */
@@ -69,7 +66,6 @@ export default function LobbyScreen({
   const [joinName, setJoinName] = useState("");
   const latest = useRef<Snapshot | null>(null);
   const wasParticipant = useRef(false);
-  const leaving = useRef(false);
   const remaining = useCountdown(snapshot?.deadlineAt ?? null, snapshot?.serverNow ?? 0, {
     now,
     tickMs: clockTickMs,
@@ -81,8 +77,15 @@ export default function LobbyScreen({
       const current = latest.current;
       // Someone not in the Lobby yet has no id to keep up to date, so they always get a fresh snapshot.
       let reply = await transport.connect(code, current?.you ? current.seq : undefined);
-      if (reply.kind === "missing" || reply.kind === "ended" || reply.kind === "replaced")
-        return setGone(reply.kind);
+      // A Lobby that was showing and is now unknown has been taken down, which is the same to the viewer as ending.
+      if (reply.kind === "missing") return setGone(current ? "ended" : "missing");
+      if (reply.kind === "ended" || reply.kind === "replaced") return setGone(reply.kind);
+      // The Admin's removal arrives as an event naming this viewer; anything else that takes them out is leaving.
+      if (
+        reply.kind === "deltas" &&
+        reply.deltas.some((delta) => delta.type === "removed" && delta.id === current?.you)
+      )
+        return setGone("removed");
       let next: Snapshot | null = null;
       if (reply.kind === "snapshot") next = reply.snapshot;
       else if (current) {
@@ -98,7 +101,7 @@ export default function LobbyScreen({
       setOffline(false);
       if (!next) return;
       const isParticipant = next.participants.some((person) => person.id === next.you);
-      if (wasParticipant.current && !isParticipant) setGone(leaving.current ? "left" : "removed");
+      if (wasParticipant.current && !isParticipant) setGone("left");
       wasParticipant.current = isParticipant;
       latest.current = next;
       setSnapshot(next);
@@ -121,7 +124,6 @@ export default function LobbyScreen({
    */
   async function act(command: Command) {
     setProblem(null);
-    if (command.type === "leave") leaving.current = true;
     try {
       const result = await transport.send(code, command);
       if (!result.ok) setProblem(messageFor(result.error));

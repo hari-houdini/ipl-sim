@@ -95,3 +95,9 @@ const MESSAGES: Record<ErrorCode, FriendlyMessage> = {
 export function messageFor(code: ErrorCode): FriendlyMessage {
   return MESSAGES[code];
 }
+
+/** What someone is told after they leave, or drop out of, a Lobby that has not started: they may join again. */
+export const LEFT_MESSAGE: FriendlyMessage = {
+  problem: "You left the Lobby.",
+  action: "You can join again with the code while the game has not started, or go back to Home.",
+};

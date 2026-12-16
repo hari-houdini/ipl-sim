@@ -264,6 +264,38 @@ describe("when people drop out", () => {
     expect(announced()).toMatch(/Ann is now the Admin/);
   });
 
+  it("tells someone who dropped out before the game started that they left, not that they were removed", async () => {
+    const hub = lobbyWithAnn();
+    show(hub, "ann");
+    await screen.findByRole("button", { name: "Leave Lobby" });
+    hub.send("ABC234", "ann", { type: "leave" });
+    expect(await screen.findByText(/You left the Lobby/)).toBeTruthy();
+    expect(screen.queryByText(/removed/i)).toBeNull();
+  });
+
+  it("still tells someone the Admin removed that they were removed", async () => {
+    const hub = lobbyWithAnn();
+    show(hub, "ann");
+    await screen.findByRole("button", { name: "Leave Lobby" });
+    hub.send("ABC234", "host", { type: "remove", id: publicId(hub, "ABC234", "ann") });
+    expect(await screen.findByText(/The Admin removed you/)).toBeTruthy();
+  });
+
+  it("says the Lobby has ended when a Lobby that was showing is removed", async () => {
+    const hub = lobbyWithAnn();
+    const inner = hubTransport(hub, "ann");
+    let removedNow = false;
+    const transport: LobbyTransport = {
+      ...inner,
+      connect: async (code, lastSeq) =>
+        removedNow ? { kind: "missing" } : inner.connect(code, lastSeq),
+    };
+    render(<LobbyScreen code="ABC234" transport={transport} pollMs={FAST_POLL_MS} />);
+    await screen.findByText("Hari");
+    removedNow = true;
+    expect(await screen.findByText(/This Lobby has ended/)).toBeTruthy();
+  });
+
   it("shows a clear 'this Lobby has ended' screen once no humans remain", async () => {
     const hub = lobbyWithAnn();
     hub.send("ABC234", "host", { type: "advance" });

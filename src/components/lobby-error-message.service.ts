@@ -100,6 +100,31 @@ const MESSAGES: Record<ErrorCode, FriendlyMessage> = {
     problem: "That bid would leave too few Squad places to reach the minimums.",
     action: "Bid on a Role or origin you still need.",
   },
+  xi_not_in_squad: {
+    problem: "Someone in that XI is not in your Squad.",
+    action: "Choose eleven Cricketers from your own Squad.",
+  },
+  xi_duplicate: {
+    problem: "The same Cricketer is in your XI twice.",
+    action: "Choose eleven different Cricketers.",
+  },
+  xi_overseas: {
+    problem: "Your XI has more than four Overseas Cricketers.",
+    action: "Swap an Overseas Cricketer for an Indian one.",
+  },
+  xi_bowling_options: {
+    problem: "Your XI needs at least five bowling options.",
+    action: "Swap a batter for a Bowler or an All-rounder who can bowl.",
+  },
+  impact_invalid: {
+    problem: "The Impact Player must be one of the four on your bench.",
+    action: "Choose someone who is not in your XI.",
+  },
+  impact_swap: {
+    problem:
+      "That Impact Player could not replace anyone without breaking the Overseas or bowling limits.",
+    action: "Choose a different Impact Player, such as an Indian Cricketer.",
+  },
   too_late: {
     problem: "The Deadline has passed, so Franchises are final.",
     action: "Wait for the Admin to move the Lobby on.",

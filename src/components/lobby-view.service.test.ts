@@ -12,6 +12,7 @@ const base: Snapshot = {
   deadlineAt: null,
   serverNow: 0,
   auction: null,
+  yourXi: null,
   you: "ann",
   phase: "lobby",
   participants: [
@@ -24,6 +25,7 @@ const base: Snapshot = {
       isBot: false,
       purseLakh: 10_000,
       squad: [],
+      xiLocked: false,
     },
     {
       id: "ann",
@@ -34,6 +36,7 @@ const base: Snapshot = {
       isBot: false,
       purseLakh: 10_000,
       squad: [],
+      xiLocked: false,
     },
   ],
 };
@@ -70,6 +73,7 @@ describe("Franchise announcements", () => {
           isBot: true,
           purseLakh: 10_000,
           squad: [],
+          xiLocked: false,
         },
       });
     expect(describeChanges(base, [bot("p3", "DC"), bot("p4", "GT"), bot("p5", "RR")])).toBe(
@@ -109,6 +113,7 @@ describe("applying deltas to a snapshot", () => {
           isBot: false,
           purseLakh: 10_000,
           squad: [],
+          xiLocked: false,
         },
       }),
     ]);
@@ -169,6 +174,7 @@ describe("describing changes for a screen reader", () => {
           isBot: false,
           purseLakh: 10_000,
           squad: [],
+          xiLocked: false,
         },
       }),
       delta(4, { type: "removed", id: "ann" }),
@@ -281,5 +287,43 @@ describe("the Auction as it unfolds", () => {
     expect(describeChanges(inAuction, [delta(3, { type: "lotOpened", lot, upcoming: [] })])).toBe(
       "Now on the block (Accelerated round): Fixture Cricketer 1, Batter, base price ₹2 crore.",
     );
+  });
+});
+
+describe("the Playing XI as it is Locked", () => {
+  const inXi: Snapshot = { ...base, phase: "playing-xi" };
+
+  it("marks a Participant as Locked or Unlocked", () => {
+    const locked = applyDeltas(inXi, [delta(3, { type: "xiLocked", id: "host", auto: false })]);
+    expect(locked?.participants.find((person) => person.id === "host")?.xiLocked).toBe(true);
+    const unlocked = applyDeltas(locked ?? inXi, [delta(4, { type: "xiUnlocked", id: "host" })]);
+    expect(unlocked?.participants.find((person) => person.id === "host")?.xiLocked).toBe(false);
+  });
+
+  it("asks for a fresh snapshot when your own XI is Locked, because the contents are private", () => {
+    expect(applyDeltas(inXi, [delta(3, { type: "xiLocked", id: "ann", auto: true })])).toBeNull();
+  });
+
+  it("marks your own XI as Unlocked but keeps what you had chosen", () => {
+    const mine = { xi: ["c1"], impactPlayer: "c2", locked: true };
+    const next = applyDeltas({ ...inXi, yourXi: mine }, [
+      delta(3, { type: "xiUnlocked", id: "ann" }),
+    ]);
+    expect(next?.yourXi).toEqual({ ...mine, locked: false });
+  });
+
+  it("announces other people's Locks and Unlocks, and sums up the automatic picks", () => {
+    expect(describeChanges(inXi, [delta(3, { type: "xiLocked", id: "host", auto: false })])).toBe(
+      "Hari locked their Playing XI.",
+    );
+    expect(describeChanges(inXi, [delta(3, { type: "xiUnlocked", id: "host" })])).toBe(
+      "Hari unlocked their Playing XI.",
+    );
+    expect(
+      describeChanges(inXi, [
+        delta(3, { type: "xiLocked", id: "host", auto: true }),
+        delta(4, { type: "xiLocked", id: "ann", auto: true }),
+      ]),
+    ).toBe("2 Playing XIs were picked automatically at the Deadline.");
   });
 });

@@ -10,6 +10,9 @@ import type { Snapshot } from "../server/protocol/protocol.schema";
  * @returns A sentence naming who is holding things up, or null.
  */
 export function advanceBlockReason(snapshot: Snapshot, deadlinePassed: boolean): string | null {
+  if (snapshot.phase === "auction" && snapshot.auction?.finished === false) {
+    return "The Auction is still under way.";
+  }
   if (snapshot.phase !== "franchise-selection" || deadlinePassed) return null;
   const waiting = snapshot.participants
     .filter((person) => !person.isBot && !person.locked)

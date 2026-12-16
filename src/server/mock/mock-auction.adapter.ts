@@ -22,6 +22,7 @@ import type {
   UpcomingLot,
 } from "../protocol/protocol.schema";
 import { bidRefusal, stillNeeded, tallySquad } from "../protocol/squad-rules.service";
+import { FILLER_VIEWS } from "./mock-pool.const";
 
 /** How many upcoming Lots everyone can see. */
 const UPCOMING_COUNT = 5;
@@ -206,6 +207,8 @@ export class MockAuction {
     const pool = this.queue
       .filter((lot, position) => position < firstAccelerated && !this.sold.has(lot.cricketer.id))
       .map((lot) => lot.cricketer);
+    // The reserve Cricketers stand in for the rest of a real pack, so every Squad can reach fifteen.
+    pool.push(...FILLER_VIEWS);
     let anyoneGotOne = true;
     while (anyoneGotOne) {
       anyoneGotOne = false;

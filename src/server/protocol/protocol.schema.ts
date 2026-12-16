@@ -79,6 +79,23 @@ export const BidRefusal = z.enum([
   "squad_minimums",
 ]);
 
+/** The rules that can refuse a Playing XI: someone not in the Squad, the same Cricketer twice, too many Overseas, too few bowling options, an Impact Player who is not on the bench, or one who could never swap in without breaking a rule. */
+export const XiRefusal = z.enum([
+  "xi_not_in_squad",
+  "xi_duplicate",
+  "xi_overseas",
+  "xi_bowling_options",
+  "impact_invalid",
+  "impact_swap",
+]);
+
+/** Your own Playing XI: the eleven Cricketer ids in batting order, the Impact Player, and whether it is Locked. Others only see that you have Locked. */
+export const YourXi = z.object({
+  xi: z.array(z.string().min(1)).length(11),
+  impactPlayer: z.string().min(1).nullable(),
+  locked: z.boolean(),
+});
+
 /** How a Squad stands against the rules: how many of each Role, how many Overseas and Uncapped Indian Cricketers, and the total. */
 export const SquadTally = z.object({
   roles: z.record(CricketerRole, z.number().int().nonnegative()),
@@ -133,6 +150,8 @@ export const ParticipantView = z.object({
   purseLakh: z.number().int().nonnegative(),
   /** The Cricketers in their Squad, with what each cost. */
   squad: z.array(SquadEntry),
+  /** True once they have Locked their Playing XI (the XI itself stays private). */
+  xiLocked: z.boolean(),
   /** True once a Bot has taken over this Participant's place (they left, or were away longer than the grace period). */
   isBot: z.boolean(),
 });
@@ -154,6 +173,8 @@ export const Snapshot = z.object({
   /** The Auction, or null before it starts. */
   auction: AuctionView.nullable(),
   participants: z.array(ParticipantView),
+  /** Your own Playing XI, or null before you have chosen one. */
+  yourXi: YourXi.nullable(),
 });
 
 /** Fields every Delta carries: its sequence number and the time it happened. */
@@ -183,6 +204,14 @@ const AutoFilledDelta = DeltaBase.extend({
   cricketer: CricketerView,
   priceLakh: z.number().int().positive(),
 });
+/** Someone Locked their Playing XI; `auto` is true when the server picked it because the Deadline passed (the XI itself stays private). */
+const XiLockedDelta = DeltaBase.extend({
+  type: z.literal("xiLocked"),
+  id: ParticipantId,
+  auto: z.boolean(),
+});
+/** Someone Unlocked their Playing XI. */
+const XiUnlockedDelta = DeltaBase.extend({ type: z.literal("xiUnlocked"), id: ParticipantId });
 /** The last Lot is done. */
 const AuctionFinishedDelta = DeltaBase.extend({ type: z.literal("auctionFinished") });
 
@@ -226,6 +255,8 @@ export const Delta = z.discriminatedUnion("type", [
   LotClosedDelta,
   AutoFilledDelta,
   AuctionFinishedDelta,
+  XiLockedDelta,
+  XiUnlockedDelta,
   DeltaBase.extend({
     type: z.literal("botTookOver"),
     id: ParticipantId,
@@ -266,6 +297,7 @@ export const ErrorCode = z.enum([
   "bid_outdated",
   "already_leading",
   ...BidRefusal.options,
+  ...XiRefusal.options,
 ]);
 
 /** The reply to a command: `ok` with the new sequence number, or a named error. */
@@ -295,6 +327,10 @@ export type AuctionSet = z.infer<typeof AuctionSet>;
 export type UpcomingLot = z.infer<typeof UpcomingLot>;
 /** A Squad member, as a TypeScript type. */
 export type SquadEntry = z.infer<typeof SquadEntry>;
+/** A rule that can refuse a Playing XI, as a TypeScript type. */
+export type XiRefusal = z.infer<typeof XiRefusal>;
+/** Your own Playing XI, as a TypeScript type. */
+export type YourXi = z.infer<typeof YourXi>;
 /** A rule that can refuse a bid, as a TypeScript type. */
 export type BidRefusal = z.infer<typeof BidRefusal>;
 /** How a Squad stands against the rules, as a TypeScript type. */

@@ -40,6 +40,8 @@ export function applyDeltas(snapshot: Snapshot, deltas: Delta[]): Snapshot | nul
   for (const delta of deltas) {
     if (delta.seq <= current.seq) continue;
     if (delta.seq !== current.seq + 1) return null;
+    // Your own XI is private, so its Lock comes with a fresh snapshot instead of an event.
+    if (delta.type === "xiLocked" && delta.id === current.you) return null;
     current = { ...applyOne(current, delta), seq: delta.seq };
   }
   return current;
@@ -133,6 +135,24 @@ function applyOne(snapshot: Snapshot, delta: Delta): Snapshot {
             : person,
         ),
       };
+    case "xiLocked":
+      return {
+        ...snapshot,
+        participants: participants.map((person) =>
+          person.id === delta.id ? { ...person, xiLocked: true } : person,
+        ),
+      };
+    case "xiUnlocked":
+      return {
+        ...snapshot,
+        participants: participants.map((person) =>
+          person.id === delta.id ? { ...person, xiLocked: false } : person,
+        ),
+        yourXi:
+          delta.id === snapshot.you && snapshot.yourXi
+            ? { ...snapshot.yourXi, locked: false }
+            : snapshot.yourXi,
+      };
     case "auctionFinished":
       return {
         ...snapshot,
@@ -179,6 +199,7 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
   const sentences: string[] = [];
   let botsJoined = 0;
   let autoFilled = 0;
+  let autoPicked = 0;
   for (const delta of deltas) {
     if (delta.type === "joined") {
       names.set(delta.participant.id, delta.participant.name);
@@ -198,6 +219,11 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
           ? `${names.get(delta.winnerId) ?? "Someone"} bought ${delta.cricketerName} for ${formatLakh(delta.amountLakh)}.`
           : `${delta.cricketerName} went unsold.`,
       );
+    } else if (delta.type === "xiLocked") {
+      if (delta.auto) autoPicked += 1;
+      else sentences.push(`${names.get(delta.id) ?? "Someone"} locked their Playing XI.`);
+    } else if (delta.type === "xiUnlocked") {
+      sentences.push(`${names.get(delta.id) ?? "Someone"} unlocked their Playing XI.`);
     } else if (delta.type === "autoFilled") {
       autoFilled += 1;
     } else if (delta.type === "auctionFinished") {
@@ -216,6 +242,11 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
     } else if (delta.type === "adminChanged") {
       sentences.push(`${names.get(delta.id) ?? "Someone"} is now the Admin.`);
     }
+  }
+  if (autoPicked > 0) {
+    sentences.push(
+      `${autoPicked} Playing ${autoPicked === 1 ? "XI was" : "XIs were"} picked automatically at the Deadline.`,
+    );
   }
   if (autoFilled > 0) {
     sentences.push(

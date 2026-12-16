@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { autoPickXi } from "../server/game/xi-rules.engine";
+import { hiddenRatingsOf } from "../server/mock/mock-pool.const";
 import { hubTransport, hubWithClock, hubWithCodes, publicId } from "./hub-transport.harness";
 import LobbyScreen from "./lobby-screen.component";
 import type { LobbyTransport } from "./lobby-transport.types";
@@ -503,6 +505,103 @@ describe("the Auction", () => {
     hub.send("ABC234", "host", { type: "bid", lot: 1, amountLakh: nextPrice(hub) });
     await screen.findByText(/Led by Hari/);
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Bid/ }));
+  });
+});
+
+describe("the Playing XI", () => {
+  /**
+   * Plays an Auction with nobody bidding to its end, moves to the Playing XI and shows the screen to one person.
+   *
+   * @param viewer - Who is looking.
+   * @returns The hub and its clock.
+   */
+  function inPlayingXi(viewer: string) {
+    const { hub, clock } = hubWithClock("ABC234");
+    hub.create("host", { name: "Hari", timing: "standard" });
+    hub.send("ABC234", "ann", { type: "join", name: "Ann" });
+    hub.send("ABC234", "host", { type: "advance" });
+    hub.send("ABC234", "host", { type: "lock", franchise: "CSK" });
+    hub.send("ABC234", "ann", { type: "lock", franchise: "MI" });
+    hub.send("ABC234", "host", { type: "advance" });
+    for (let step = 0; step < 300; step += 1) {
+      clock.advance(5000);
+      hub.connect("ABC234", "host");
+      hub.connect("ABC234", "ann");
+    }
+    hub.send("ABC234", "host", { type: "advance" });
+    show(hub, viewer);
+    return { hub, clock };
+  }
+
+  /**
+   * Reads a Participant's Squad as the hub shows it.
+   *
+   * @param hub - The hub.
+   * @param name - Their display name.
+   * @returns Their Cricketers.
+   */
+  function squadOf(hub: ReturnType<typeof hubWithCodes>, name: string) {
+    const view = hub.connect("ABC234", "host");
+    if (view.kind !== "snapshot") throw new Error("no snapshot");
+    const person = view.snapshot.participants.find((other) => other.name === name);
+    return (person?.squad ?? []).map((entry) => entry.cricketer);
+  }
+
+  it("shows the picker with a Deadline countdown and Squad of fifteen", async () => {
+    inPlayingXi("ann");
+    expect(await screen.findByRole("heading", { name: "Playing XI" })).toBeTruthy();
+    expect(screen.getByText(/Time left in Playing XI/)).toBeTruthy();
+    expect(screen.getByText(/0 of 11 chosen/)).toBeTruthy();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(15);
+  });
+
+  it("Locks a legal XI from the screen, and everyone else sees only that it is Locked", async () => {
+    const { hub } = inPlayingXi("ann");
+    await screen.findByText(/0 of 11 chosen/);
+    const squad = squadOf(hub, "Ann");
+    const pick = autoPickXi(squad, hiddenRatingsOf);
+    if (!pick?.impactPlayer) throw new Error("no legal XI");
+    const nameOf = (id: string) => squad.find((member) => member.id === id)?.name ?? id;
+    for (const id of pick.xi) {
+      fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(`^${nameOf(id)}\\b`) }));
+    }
+    fireEvent.click(
+      screen.getByRole("radio", { name: new RegExp(`^${nameOf(pick.impactPlayer)}\\b`) }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Lock Playing XI" }));
+    expect(await screen.findByRole("button", { name: "Unlock Playing XI" })).toBeTruthy();
+    const host = hub.connect("ABC234", "host");
+    expect(
+      host.kind === "snapshot" &&
+        host.snapshot.participants.find((person) => person.name === "Ann")?.xiLocked,
+    ).toBe(true);
+    expect(host.kind === "snapshot" && host.snapshot.yourXi).toBeNull();
+  });
+
+  it("can be Unlocked and Locked again", async () => {
+    const { hub } = inPlayingXi("ann");
+    await screen.findByText(/0 of 11 chosen/);
+    const pick = autoPickXi(squadOf(hub, "Ann"), hiddenRatingsOf);
+    if (!pick?.impactPlayer) throw new Error("no legal XI");
+    hub.send("ABC234", "ann", { type: "setXI", xi: pick.xi, impactPlayer: pick.impactPlayer });
+    fireEvent.click(await screen.findByRole("button", { name: "Unlock Playing XI" }));
+    expect(await screen.findByRole("button", { name: "Lock Playing XI" })).toBeTruthy();
+  });
+
+  it("picks an XI for anyone who misses the Deadline, tells them, and waits for the Admin", async () => {
+    const { hub, clock } = inPlayingXi("ann");
+    await screen.findByText(/0 of 11 chosen/);
+    for (let step = 0; step < 40; step += 1) {
+      clock.advance(5000);
+      hub.connect("ABC234", "host");
+      hub.connect("ABC234", "ann");
+    }
+    expect(await screen.findByRole("button", { name: "Unlock Playing XI" })).toBeTruthy();
+    expect(screen.getByText(/Waiting for the Admin to move on to the League Phase/)).toBeTruthy();
+    await waitFor(() =>
+      expect(document.body.textContent).toMatch(/Playing XIs? (was|were) picked automatically/),
+    );
+    expect(screen.getByRole("list", { name: "Batting order" }).children).toHaveLength(11);
   });
 });
 

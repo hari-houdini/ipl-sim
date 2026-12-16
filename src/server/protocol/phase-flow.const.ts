@@ -7,7 +7,7 @@ export const TIMINGS = ["standard", "relaxed"] as const;
 export type TimingName = (typeof TIMINGS)[number];
 
 /** The stages of a Lobby, in the order the Admin moves through them. */
-export const PHASES = ["lobby", "franchise-selection", "auction"] as const;
+export const PHASES = ["lobby", "franchise-selection", "auction", "playing-xi"] as const;
 
 /** One stage of a Lobby, such as "auction". */
 export type PhaseName = (typeof PHASES)[number];
@@ -17,6 +17,7 @@ export const PHASE_LABELS: Record<PhaseName, string> = {
   lobby: "Lobby",
   "franchise-selection": "Franchise selection",
   auction: "Auction",
+  "playing-xi": "Playing XI",
 };
 
 /** A short line saying what happens in each stage, shown to people waiting for the Admin to move on. */
@@ -25,11 +26,13 @@ export const PHASE_BLURBS: Record<PhaseName, string> = {
   "franchise-selection":
     "Everyone picks and Locks a Franchise. The first to Lock a Franchise gets it.",
   auction: "Everyone bids against each other for Cricketers to build a Squad.",
+  "playing-xi": "Everyone picks eleven Cricketers, an Impact Player and the order they bat in.",
 };
 
 /** How many seconds a stage's Deadline lasts on Standard timing; stages without a Deadline are left out. */
 export const DEADLINE_SECONDS: Partial<Record<PhaseName, number>> = {
   "franchise-selection": 90,
+  "playing-xi": 180,
 };
 
 /** Relaxed timing doubles every Deadline. */

@@ -8,7 +8,7 @@ import AdvanceControl from "./advance-control.component";
 import { advanceBlockReason } from "./advance-rule.service";
 import Alert from "./alert.component";
 import AuctionLot from "./auction-lot.component";
-import { AFTER_AUCTION } from "./auction-text.const";
+import { AFTER_PLAYING_XI } from "./auction-text.const";
 import { useCountdown } from "./countdown.service";
 import DeadlineCountdown from "./deadline-countdown.component";
 import FranchisePicker from "./franchise-picker.component";
@@ -17,6 +17,7 @@ import { type FriendlyMessage, LEFT_MESSAGE, messageFor } from "./lobby-error-me
 import type { LobbyTransport } from "./lobby-transport.types";
 import { applyDeltas, describeChanges } from "./lobby-view.service";
 import { formatLakh } from "./money.service";
+import PlayingXi from "./playing-xi.component";
 import SquadView from "./squad-view.component";
 import WaitingForAdmin from "./waiting-for-admin.component";
 
@@ -100,8 +101,8 @@ export default function LobbyScreen({
         next = applyDeltas(current, deltas);
         // Count down from what the server's clock says now, not from the older snapshot.
         if (next) next = { ...next, serverNow: reply.serverNow };
-        if (next) setAnnouncement((before) => describeChanges(current, deltas) || before);
-        else {
+        setAnnouncement((before) => describeChanges(current, deltas) || before);
+        if (!next) {
           // An event went missing: start again from a full snapshot.
           reply = await transport.connect(code);
           if (reply.kind === "snapshot") next = reply.snapshot;
@@ -239,6 +240,7 @@ export default function LobbyScreen({
             onLock={(franchise) => act({ type: "lock", franchise })}
             onUnlock={() => act({ type: "unlock" })}
             onBid={(lot, amountLakh) => act({ type: "bid", lot, amountLakh })}
+            onLockXi={(xi, impactPlayer) => act({ type: "setXI", xi, impactPlayer })}
             now={now}
             tickMs={clockTickMs}
           />
@@ -314,6 +316,8 @@ interface StageSectionProps {
   onUnlock: () => void;
   /** Called with the Lot number and price when this person bids. */
   onBid: (lot: number, amountLakh: number) => void;
+  /** Called with the eleven ids in batting order and the Impact Player when this person Locks their Playing XI. */
+  onLockXi: (xi: string[], impactPlayer: string) => void;
   /** Reads this device's clock in milliseconds (tests pass a controllable one). */
   now?: () => number;
   /** How often countdowns refresh, in milliseconds. */
@@ -337,10 +341,20 @@ function StageSection({
   onLock,
   onUnlock,
   onBid,
+  onLockXi,
   now,
   tickMs,
 }: StageSectionProps) {
   const upcoming = nextPhase(snapshot.phase);
+  const { yourXi } = snapshot;
+  // The Auction is over when its last Lot is done; the Playing XI is over when everyone is Locked or time is up.
+  const stageOver =
+    snapshot.phase === "auction"
+      ? snapshot.auction?.finished === true
+      : snapshot.phase === "playing-xi"
+        ? remainingMs === 0 ||
+          snapshot.participants.every((person) => person.isBot || person.xiLocked)
+        : true;
   const me = snapshot.participants.find((person) => person.id === snapshot.you);
   const inLobby = snapshot.phase === "lobby";
   return (
@@ -375,13 +389,25 @@ function StageSection({
       {snapshot.phase === "auction" && me ? (
         <SquadView squad={me.squad} auctionOver={snapshot.auction?.finished === true} />
       ) : null}
-      {snapshot.phase === "auction" && snapshot.auction?.finished && !isAdmin ? (
-        <WaitingForAdmin nextLabel={AFTER_AUCTION.label} blurb={AFTER_AUCTION.blurb} />
-      ) : upcoming === null ? (
-        <p>
-          The {PHASE_LABELS[snapshot.phase]} is under way. The stages after it arrive in later
-          releases.
-        </p>
+      {snapshot.phase === "playing-xi" && me ? (
+        <PlayingXi
+          key={`${yourXi?.locked}-${yourXi?.xi.join(",")}-${yourXi?.impactPlayer}`}
+          squad={me.squad}
+          yourXi={yourXi}
+          deadlinePassed={remainingMs === 0}
+          onLock={onLockXi}
+          onUnlock={onUnlock}
+        />
+      ) : null}
+      {upcoming === null ? (
+        stageOver && !isAdmin ? (
+          <WaitingForAdmin nextLabel={AFTER_PLAYING_XI.label} blurb={AFTER_PLAYING_XI.blurb} />
+        ) : (
+          <p>
+            The {PHASE_LABELS[snapshot.phase]} is under way. The stages after it arrive in later
+            releases.
+          </p>
+        )
       ) : isAdmin ? (
         <AdvanceControl
           label={inLobby ? "Start game" : undefined}
@@ -389,9 +415,9 @@ function StageSection({
           blockedReason={advanceBlockReason(snapshot, remainingMs === 0)}
           onAdvance={onAdvance}
         />
-      ) : (
+      ) : stageOver ? (
         <WaitingForAdmin nextLabel={PHASE_LABELS[upcoming]} blurb={PHASE_BLURBS[upcoming]} />
-      )}
+      ) : null}
     </section>
   );
 }

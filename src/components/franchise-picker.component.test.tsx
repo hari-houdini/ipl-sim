@@ -16,6 +16,7 @@ const PARTICIPANTS = [
     isBot: false,
     purseLakh: 10_000,
     squad: [],
+    xiLocked: false,
   },
   {
     id: "p2",
@@ -26,6 +27,7 @@ const PARTICIPANTS = [
     isBot: false,
     purseLakh: 10_000,
     squad: [],
+    xiLocked: false,
   },
   {
     id: "p3",
@@ -36,6 +38,7 @@ const PARTICIPANTS = [
     isBot: false,
     purseLakh: 10_000,
     squad: [],
+    xiLocked: false,
   },
 ];
 
@@ -111,6 +114,7 @@ describe("Franchise picker", () => {
         isBot: false,
         purseLakh: 10_000,
         squad: [],
+        xiLocked: false,
       },
     ];
     view.rerender(
@@ -188,6 +192,7 @@ describe("Franchise picker", () => {
         isBot: true,
         purseLakh: 10_000,
         squad: [],
+        xiLocked: false,
       },
     ];
     render(

@@ -8,6 +8,7 @@ import AdvanceControl from "./advance-control.component";
 import { advanceBlockReason } from "./advance-rule.service";
 import Alert from "./alert.component";
 import AuctionLot from "./auction-lot.component";
+import { AFTER_AUCTION } from "./auction-text.const";
 import { useCountdown } from "./countdown.service";
 import DeadlineCountdown from "./deadline-countdown.component";
 import FranchisePicker from "./franchise-picker.component";
@@ -16,6 +17,7 @@ import { type FriendlyMessage, LEFT_MESSAGE, messageFor } from "./lobby-error-me
 import type { LobbyTransport } from "./lobby-transport.types";
 import { applyDeltas, describeChanges } from "./lobby-view.service";
 import { formatLakh } from "./money.service";
+import SquadView from "./squad-view.component";
 import WaitingForAdmin from "./waiting-for-admin.component";
 
 /** How often the screen asks the game for news, in milliseconds. The real game core will stream instead. */
@@ -339,6 +341,7 @@ function StageSection({
   tickMs,
 }: StageSectionProps) {
   const upcoming = nextPhase(snapshot.phase);
+  const me = snapshot.participants.find((person) => person.id === snapshot.you);
   const inLobby = snapshot.phase === "lobby";
   return (
     <section aria-labelledby="stage-heading">
@@ -369,7 +372,10 @@ function StageSection({
           tickMs={tickMs}
         />
       ) : null}
-      {upcoming === null ? (
+      {snapshot.phase === "auction" && me ? <SquadView squad={me.squad} /> : null}
+      {snapshot.phase === "auction" && snapshot.auction?.finished && !isAdmin ? (
+        <WaitingForAdmin nextLabel={AFTER_AUCTION.label} blurb={AFTER_AUCTION.blurb} />
+      ) : upcoming === null ? (
         <p>
           The {PHASE_LABELS[snapshot.phase]} is under way. The stages after it arrive in later
           releases.

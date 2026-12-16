@@ -202,6 +202,8 @@ test.describe("the Auction", () => {
 
     await expect(host.getByText(/Bidding opens in/)).toBeVisible();
     await expect(host.getByText("Overall rating")).toBeVisible();
+    await expect(host.getByRole("list", { name: "Upcoming Lots" })).toBeVisible();
+    await expect(host.getByRole("list", { name: "Squad requirements" })).toBeVisible();
     await expect(friend.getByText(/Bidding is open/)).toBeVisible({ timeout: 10_000 });
     await friend.getByRole("button", { name: /^Bid/ }).click();
     await expect(friend.getByText(/You lead/)).toBeVisible();

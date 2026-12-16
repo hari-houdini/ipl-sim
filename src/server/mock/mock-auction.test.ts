@@ -215,7 +215,7 @@ describe("bidding", () => {
     expect(closed).toMatchObject({ winnerId: null, amountLakh: null });
   });
 
-  it("refuses a bid that is more than the Purse", () => {
+  it("refuses a bid that would leave too little Purse to reach the Squad minimums", () => {
     const { clock, lobby } = inAuction();
     clock.advance(PREVIEW_MS);
     let result = lobby.send("a", { type: "bid", lot: 1, amountLakh: lotOf(lobby).nextBidLakh });
@@ -224,30 +224,44 @@ describe("bidding", () => {
       result = lobby.send(bidder, { type: "bid", lot: 1, amountLakh: lotOf(lobby).nextBidLakh });
       bidder = bidder === "a" ? "b" : "a";
     }
-    expect(result).toEqual({ ok: false, error: "not_enough_purse" });
+    expect(result).toEqual({ ok: false, error: "purse_reserve" });
     expect(lotOf(lobby).currentBidLakh).toBeLessThanOrEqual(PURSE_LAKH);
   });
 
   it("refuses a bid once the Squad is full", () => {
     const { clock, lobby } = inAuction();
-    for (let won = 0; won < SQUAD_SIZE; won += 1) {
+    const squadOf = () =>
+      seen(lobby).participants.find((person) => person.name === "Hari")?.squadSize;
+    // Bid on every Lot the Squad rules allow (the fixture has more Overseas Cricketers than one Squad may hold).
+    while (squadOf() !== SQUAD_SIZE) {
       clock.advance(PREVIEW_MS);
       const lot = lotOf(lobby);
-      expect(lobby.send("a", { type: "bid", lot: lot.lot, amountLakh: lot.nextBidLakh }).ok).toBe(
-        true,
-      );
-      clock.advance(RESET_MS);
+      const placed = lobby.send("a", { type: "bid", lot: lot.lot, amountLakh: lot.nextBidLakh });
+      clock.advance(placed.ok ? RESET_MS : OPEN_MS);
       lobby.connect("a");
+      lobby.connect("b");
     }
-    expect(seen(lobby).participants.find((person) => person.name === "Hari")?.squadSize).toBe(
-      SQUAD_SIZE,
-    );
     clock.advance(PREVIEW_MS);
     const lot = lotOf(lobby);
     expect(lobby.send("a", { type: "bid", lot: lot.lot, amountLakh: lot.nextBidLakh })).toEqual({
       ok: false,
       error: "squad_full",
     });
+  });
+
+  it("explains a Role that is full or too many Overseas Cricketers", () => {
+    const { clock, lobby } = inAuction();
+    const refusals = new Set<string>();
+    for (let lots = 0; lots < 20; lots += 1) {
+      clock.advance(PREVIEW_MS);
+      const lot = lotOf(lobby);
+      const placed = lobby.send("a", { type: "bid", lot: lot.lot, amountLakh: lot.nextBidLakh });
+      if (!placed.ok) refusals.add(placed.error);
+      clock.advance(placed.ok ? RESET_MS : OPEN_MS);
+      lobby.connect("a");
+      lobby.connect("b");
+    }
+    expect(refusals.has("overseas_full")).toBe(true);
   });
 });
 
@@ -275,5 +289,99 @@ describe("the end of the Lots", () => {
     if (resume.kind !== "deltas") throw new Error("expected deltas");
     expect(resume.deltas.map((delta) => delta.type)).toEqual(["bid", "lotClosed", "lotOpened"]);
     expect(resume.serverNow).toBe(clock.now());
+  });
+});
+
+describe("the queue", () => {
+  it("shows the next few Lots in Set order, with only the permitted facts, and the Set of the Lot on the block", () => {
+    const { lobby } = inAuction();
+    const auction = seen(lobby).auction;
+    expect(auction?.lot?.set).toBe("Marquee");
+    expect(auction?.upcoming).toHaveLength(5);
+    expect(auction?.upcoming.every((lot) => lot.set === "Marquee")).toBe(true);
+    expect(JSON.stringify(auction?.upcoming)).not.toMatch(
+      /batting|bowling|fielding|clutch|consistency/,
+    );
+  });
+
+  it("moves on as Lots close, and tells a returning viewer through the lotOpened event", () => {
+    const { clock, lobby } = inAuction();
+    const first = seen(lobby).auction?.upcoming[0];
+    clock.advance(PREVIEW_MS + OPEN_MS);
+    const auction = seen(lobby).auction;
+    expect(auction?.lot?.cricketer.id).toBe(first?.cricketer.id);
+    expect(auction?.upcoming).toHaveLength(5);
+  });
+});
+
+describe("the accelerated round and the end", () => {
+  /**
+   * Lets the whole Auction run with nobody bidding, keeping everyone connected.
+   *
+   * @param clock - The clock.
+   * @param lobby - The Lobby.
+   * @param stopWhen - Stops early when this says so.
+   */
+  function runOut(
+    clock: FakeClock,
+    lobby: MockLobby,
+    stopWhen: (view: Snapshot) => boolean = () => false,
+  ) {
+    for (let step = 0; step < 300 && !stopWhen(seen(lobby)); step += 1) {
+      clock.advance(5000);
+      for (const session of ["a", "b"]) lobby.connect(session);
+    }
+  }
+
+  it("offers unsold Cricketers again in a quicker round", () => {
+    const { clock, lobby } = inAuction();
+    runOut(clock, lobby, (view) => view.auction?.lot?.set === "Accelerated round");
+    const lot = lotOf(lobby);
+    expect(lot.set).toBe("Accelerated round");
+    expect(lot.endsAt - lot.opensAt).toBeLessThan(OPEN_MS);
+    expect(seen(lobby).auction?.lotsTotal).toBeGreaterThan(24);
+  });
+
+  it("auto-fills short Squads from what is left, at Base Price, and shows them as auto-filled", () => {
+    const { clock, lobby } = inAuction();
+    runOut(clock, lobby, (view) => view.auction?.finished === true);
+    const view = seen(lobby);
+    expect(view.auction?.finished).toBe(true);
+    const entries = view.participants.flatMap((person) => person.squad);
+    expect(entries.length).toBe(24);
+    expect(new Set(entries.map((entry) => entry.cricketer.id)).size).toBe(24);
+    expect(
+      entries.every(
+        (entry) => entry.autoFilled && entry.priceLakh === entry.cricketer.basePriceLakh,
+      ),
+    ).toBe(true);
+    for (const person of view.participants) {
+      expect(person.squadSize).toBe(person.squad.length);
+      expect(person.purseLakh).toBe(
+        PURSE_LAKH - person.squad.reduce((sum, entry) => sum + entry.priceLakh, 0),
+      );
+    }
+  });
+
+  it("tells a returning viewer about the auto-fill before the Auction finishes", () => {
+    const { clock, lobby } = inAuction();
+    const before = seen(lobby, "b").seq;
+    runOut(clock, lobby, (view) => view.auction?.finished === true);
+    const resume = lobby.connect("b", before);
+    if (resume.kind !== "deltas") throw new Error("expected deltas");
+    const types = resume.deltas.map((delta) => delta.type);
+    expect(types.filter((type) => type === "autoFilled")).toHaveLength(24);
+    expect(types.at(-1)).toBe("auctionFinished");
+  });
+
+  it("keeps a Squad's bought Cricketers and only fills the shortfall", () => {
+    const { clock, lobby } = inAuction();
+    clock.advance(PREVIEW_MS);
+    const lot = lotOf(lobby);
+    lobby.send("a", { type: "bid", lot: lot.lot, amountLakh: lot.nextBidLakh });
+    runOut(clock, lobby, (view) => view.auction?.finished === true);
+    const hari = seen(lobby).participants.find((person) => person.name === "Hari");
+    expect(hari?.squad.filter((entry) => !entry.autoFilled)).toHaveLength(1);
+    expect(hari?.squad[0].cricketer.id).toBe(lot.cricketer.id);
   });
 });

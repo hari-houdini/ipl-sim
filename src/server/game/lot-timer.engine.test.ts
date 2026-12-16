@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  ACCELERATED_COUNTDOWN_MS,
+  ACCELERATED_PREVIEW_MS,
+  ACCELERATED_RESET_MS,
   BID_RESET_MS,
   bidDelta,
   COUNTDOWN_MS,
@@ -8,6 +11,7 @@ import {
   lotDeadline,
   lotEndedDelta,
   lotOpenedDelta,
+  openAcceleratedLot,
   openLot,
   PREVIEW_MS,
   placeBid,
@@ -94,5 +98,19 @@ describe("Auction Lot timer", () => {
       roll: 0.25,
     });
     expect(lotEndedDelta(lot, 0.5)).toMatchObject({ winner: null, amount: 0 });
+  });
+});
+
+describe("the accelerated round", () => {
+  it("has a short preview and a short countdown", () => {
+    const lot = openAcceleratedLot(1, 0);
+    expect(lot.deadline).toBe(ACCELERATED_PREVIEW_MS + ACCELERATED_COUNTDOWN_MS);
+    expect(canBid(lot, ACCELERATED_PREVIEW_MS - 1)).toBe(false);
+    expect(canBid(lot, ACCELERATED_PREVIEW_MS)).toBe(true);
+  });
+
+  it("resets to its own short time on every bid", () => {
+    const placed = placeBid(openAcceleratedLot(1, 0), "a", 100, ACCELERATED_PREVIEW_MS);
+    expect(placed.ok && placed.lot.deadline).toBe(ACCELERATED_PREVIEW_MS + ACCELERATED_RESET_MS);
   });
 });

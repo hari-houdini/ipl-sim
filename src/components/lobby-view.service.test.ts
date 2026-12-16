@@ -24,6 +24,7 @@ const base: Snapshot = {
       isBot: false,
       purseLakh: 10_000,
       squadSize: 0,
+      squad: [],
     },
     {
       id: "ann",
@@ -34,6 +35,7 @@ const base: Snapshot = {
       isBot: false,
       purseLakh: 10_000,
       squadSize: 0,
+      squad: [],
     },
   ],
 };
@@ -70,6 +72,7 @@ describe("Franchise announcements", () => {
           isBot: true,
           purseLakh: 10_000,
           squadSize: 0,
+          squad: [],
         },
       });
     expect(describeChanges(base, [bot("p3", "DC"), bot("p4", "GT"), bot("p5", "RR")])).toBe(
@@ -109,6 +112,7 @@ describe("applying deltas to a snapshot", () => {
           isBot: false,
           purseLakh: 10_000,
           squadSize: 0,
+          squad: [],
         },
       }),
     ]);
@@ -169,6 +173,7 @@ describe("describing changes for a screen reader", () => {
           isBot: false,
           purseLakh: 10_000,
           squadSize: 0,
+          squad: [],
         },
       }),
       delta(4, { type: "removed", id: "ann" }),
@@ -186,5 +191,99 @@ describe("describing changes for a screen reader", () => {
         delta(3, { type: "phase", phase: "franchise-selection", deadlineAt: 90_000 }),
       ]),
     ).toBe("");
+  });
+});
+
+/** A Cricketer for the Auction tests. */
+const batter = {
+  id: "c-1",
+  name: "Fixture Cricketer 1",
+  role: "Batter" as const,
+  country: "India",
+  capped: true,
+  basePriceLakh: 200,
+  overall: 95,
+};
+
+/** A Lobby in the Auction, with the Lot on the block. */
+const inAuction: Snapshot = {
+  ...base,
+  phase: "auction",
+  auction: {
+    lot: null,
+    lotsDone: 0,
+    lotsTotal: 24,
+    finished: false,
+    lastResult: null,
+    upcoming: [],
+  },
+};
+
+describe("the Auction as it unfolds", () => {
+  it("shows the next Lots in the queue when a Lot opens", () => {
+    const upcoming = [{ cricketer: { ...batter, id: "c-2" }, set: "Capped" as const }];
+    const lot = {
+      lot: 1,
+      cricketer: batter,
+      set: "Marquee" as const,
+      opensAt: 3000,
+      endsAt: 18_000,
+      currentBidLakh: null,
+      leaderId: null,
+      nextBidLakh: 200,
+    };
+    const next = applyDeltas(inAuction, [delta(3, { type: "lotOpened", lot, upcoming })]);
+    expect(next?.auction?.lot?.set).toBe("Marquee");
+    expect(next?.auction?.upcoming).toEqual(upcoming);
+  });
+
+  it("puts a sold Cricketer in the winner's Squad and takes the price from their Purse", () => {
+    const next = applyDeltas(inAuction, [
+      delta(3, {
+        type: "lotClosed",
+        lot: 1,
+        cricketerName: batter.name,
+        cricketer: batter,
+        winnerId: "ann",
+        amountLakh: 250,
+      }),
+    ]);
+    const ann = next?.participants.find((person) => person.id === "ann");
+    expect(ann).toMatchObject({ purseLakh: 9750, squadSize: 1 });
+    expect(ann?.squad).toEqual([{ cricketer: batter, priceLakh: 250, autoFilled: false }]);
+    expect(next?.auction?.lastResult).toMatchObject({ winnerId: "ann", amountLakh: 250 });
+  });
+
+  it("marks Cricketers the server handed out at the end as auto-filled", () => {
+    const next = applyDeltas(inAuction, [
+      delta(3, { type: "autoFilled", participantId: "host", cricketer: batter, priceLakh: 200 }),
+    ]);
+    const host = next?.participants.find((person) => person.id === "host");
+    expect(host).toMatchObject({ purseLakh: 9800, squadSize: 1 });
+    expect(host?.squad[0].autoFilled).toBe(true);
+  });
+
+  it("sums up an auto-fill in one sentence", () => {
+    const fill = (seq: number, id: string) =>
+      delta(seq, { type: "autoFilled", participantId: id, cricketer: batter, priceLakh: 200 });
+    expect(describeChanges(inAuction, [fill(3, "host"), fill(4, "ann"), fill(5, "ann")])).toBe(
+      "3 Squad places were filled from unsold Cricketers.",
+    );
+  });
+
+  it("names the Set when a Lot opens", () => {
+    const lot = {
+      lot: 25,
+      cricketer: batter,
+      set: "Accelerated round" as const,
+      opensAt: 0,
+      endsAt: 0,
+      currentBidLakh: null,
+      leaderId: null,
+      nextBidLakh: 200,
+    };
+    expect(describeChanges(inAuction, [delta(3, { type: "lotOpened", lot, upcoming: [] })])).toBe(
+      "Now on the block (Accelerated round): Fixture Cricketer 1, Batter, base price ₹2 crore.",
+    );
   });
 });

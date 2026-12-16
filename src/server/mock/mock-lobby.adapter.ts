@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { PURSE_LAKH, SQUAD_SIZE } from "../protocol/auction-rules.const";
+import { PURSE_LAKH } from "../protocol/auction-rules.const";
 import { isNameAllowed } from "../protocol/display-name.service";
 import { FRANCHISE_CODES } from "../protocol/franchise.const";
 import type { LobbyAdapter } from "../protocol/lobby.adapter";
@@ -175,6 +175,7 @@ export class MockLobby implements LobbyAdapter {
         isBot: true,
         purseLakh: PURSE_LAKH,
         squadSize: 0,
+        squad: [],
       };
       this.people.push(bot);
       this.emit({ type: "joined", participant: { ...bot } });
@@ -335,14 +336,14 @@ export class MockLobby implements LobbyAdapter {
    */
   private record(events: AuctionEvent[]) {
     for (const { at, change } of events) {
-      if (change.type === "lotClosed" && change.winnerId && change.amountLakh) {
-        const winner = this.people.find((person) => person.id === change.winnerId);
-        if (winner) {
-          winner.purseLakh -= change.amountLakh;
-          winner.squadSize += 1;
-        }
-      }
       this.emit(change, at);
+    }
+    // The Auction keeps the books; the Participants' public Purse and Squad follow it.
+    for (const person of this.people) {
+      if (!this.auction) break;
+      person.purseLakh = this.auction.purseOf(person.id);
+      person.squad = this.auction.squadOf(person.id);
+      person.squadSize = person.squad.length;
     }
   }
 
@@ -380,6 +381,7 @@ export class MockLobby implements LobbyAdapter {
         isBot: false,
         purseLakh: PURSE_LAKH,
         squadSize: 0,
+        squad: [],
       };
       this.people.push(person);
       this.touch(viewer);
@@ -429,7 +431,10 @@ export class MockLobby implements LobbyAdapter {
         this.deadlineAt = seconds === null ? null : this.clock.now() + seconds * MS_PER_SECOND;
         this.emit({ type: "phase", phase: next, deadlineAt: this.deadlineAt });
         if (next === "auction") {
-          this.auction = new MockAuction(this.code);
+          this.auction = new MockAuction(
+            this.code,
+            this.people.map((person) => person.id),
+          );
           this.record(this.auction.start(this.clock.now()));
         }
         return { ok: true, seq: this.seq };
@@ -454,8 +459,6 @@ export class MockLobby implements LobbyAdapter {
       }
       case "bid": {
         if (this.phase !== "auction" || !this.auction) return { ok: false, error: "wrong_phase" };
-        if (me.squadSize >= SQUAD_SIZE) return { ok: false, error: "squad_full" };
-        if (cmd.amountLakh > me.purseLakh) return { ok: false, error: "not_enough_purse" };
         const placed = this.auction.bid(me.id, cmd.lot, cmd.amountLakh, this.clock.now());
         if (!placed.ok) return placed;
         this.record([placed.event]);

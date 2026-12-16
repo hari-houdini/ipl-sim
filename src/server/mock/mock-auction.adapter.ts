@@ -1,15 +1,29 @@
 import { devPack, FIXTURE_RULES } from "../data-pack/dev-pack.const";
-import { type Lot, openLot, PREVIEW_MS, placeBid } from "../game/lot-timer.engine";
+import {
+  type Lot,
+  openAcceleratedLot,
+  openLot,
+  PREVIEW_MS,
+  placeBid,
+} from "../game/lot-timer.engine";
 import { nextBidLakh } from "../game/price-ladder.engine";
 import { nextRandom, seedFromText } from "../game/seeded-random.engine";
+import { PURSE_LAKH, SQUAD_SIZE } from "../protocol/auction-rules.const";
 import type {
   AuctionEvent,
   AuctionLotView,
+  AuctionSet,
   AuctionView,
   CricketerView,
   ErrorCode,
   LotResult,
+  SquadEntry,
+  UpcomingLot,
 } from "../protocol/protocol.schema";
+import { bidRefusal, stillNeeded, tallySquad } from "../protocol/squad-rules.service";
+
+/** How many upcoming Lots everyone can see. */
+const UPCOMING_COUNT = 5;
 
 /**
  * A scripted Auction for the mock: it lines up the Cricketers (Marquee, then Capped, then Uncapped, shuffled by the Lobby
@@ -17,8 +31,16 @@ import type {
  * so it catches up whenever it is asked. It shows only the permitted facts about a Cricketer.
  */
 export class MockAuction {
-  /** The Cricketers in the order they come up. */
-  private readonly queue: CricketerView[];
+  /** The Cricketers in the order they come up, each with the Set they belong to. */
+  private readonly queue: UpcomingLot[];
+  /** What is left of each Participant's Purse, in lakh. */
+  private readonly purses = new Map<string, number>();
+  /** What each Participant has bought or been given. */
+  private readonly squads = new Map<string, SquadEntry[]>();
+  /** Which Cricketers have been sold. */
+  private readonly sold = new Set<string>();
+  /** True once unsold Cricketers have been queued again. */
+  private acceleratedQueued = false;
   /** Which Cricketer is on the block (-1 before the first Lot opens). */
   private index = -1;
   /** The Lot on the block, or null between Lots and once the Auction is over. */
@@ -35,8 +57,13 @@ export class MockAuction {
    * by the Lobby code so every Lobby gets its own order.
    *
    * @param code - The Lobby code, which seeds the order of the Lots.
+   * @param participantIds - Everyone taking part (Bots included), each starting with a full Purse and an empty Squad.
    */
-  constructor(code: string) {
+  constructor(code: string, participantIds: readonly string[]) {
+    for (const id of participantIds) {
+      this.purses.set(id, PURSE_LAKH);
+      this.squads.set(id, []);
+    }
     const all: CricketerView[] = devPack.cricketers.map((cricketer) => ({
       id: cricketer.id,
       name: cricketer.name,
@@ -62,10 +89,25 @@ export class MockAuction {
       }
       return copy;
     };
+    /**
+     * Tags a group of Cricketers with the Set they are auctioned in.
+     *
+     * @param group - The Cricketers.
+     * @param set - Their Set.
+     * @returns The Lots to come.
+     */
+    const inSet = (group: CricketerView[], set: AuctionSet): UpcomingLot[] =>
+      shuffle(group).map((cricketer) => ({ cricketer, set }));
     this.queue = [
-      ...shuffle(marquee),
-      ...shuffle(rest.filter((cricketer) => cricketer.capped)),
-      ...shuffle(rest.filter((cricketer) => !cricketer.capped)),
+      ...inSet(marquee, "Marquee"),
+      ...inSet(
+        rest.filter((cricketer) => cricketer.capped),
+        "Capped",
+      ),
+      ...inSet(
+        rest.filter((cricketer) => !cricketer.capped),
+        "Uncapped",
+      ),
     ];
   }
 
@@ -75,7 +117,7 @@ export class MockAuction {
    * @returns Their permitted facts, or null when no Lot is open.
    */
   private current(): CricketerView | null {
-    return this.lot ? this.queue[this.index] : null;
+    return this.lot ? this.queue[this.index].cricketer : null;
   }
 
   /**
@@ -86,15 +128,104 @@ export class MockAuction {
    */
   private openNext(at: number): AuctionEvent[] {
     this.index += 1;
+    if (this.index >= this.queue.length && !this.acceleratedQueued) {
+      this.acceleratedQueued = true;
+      const unsold = this.queue.filter((lot) => !this.sold.has(lot.cricketer.id));
+      this.queue.push(
+        ...unsold.map((lot) => ({ cricketer: lot.cricketer, set: "Accelerated round" as const })),
+      );
+    }
     if (this.index >= this.queue.length) {
       this.lot = null;
       this.finished = true;
-      return [{ at, change: { type: "auctionFinished" } }];
+      return [...this.autoFill(at), { at, change: { type: "auctionFinished" } }];
     }
-    this.lot = openLot(this.index + 1, at);
+    const { set } = this.queue[this.index];
+    this.lot =
+      set === "Accelerated round"
+        ? openAcceleratedLot(this.index + 1, at)
+        : openLot(this.index + 1, at);
     return [
-      { at, change: { type: "lotOpened", lot: this.viewOf(this.lot, this.queue[this.index]) } },
+      {
+        at,
+        change: {
+          type: "lotOpened",
+          lot: this.viewOf(this.lot, this.queue[this.index]),
+          upcoming: this.upcoming(),
+        },
+      },
     ];
+  }
+
+  /**
+   * Gives every short Squad Cricketers nobody bought, one at a time in turn so it is fair. Each pick prefers someone who
+   * helps reach the Squad minimums, then the cheapest, and must follow the Squad rules and fit the Purse. A pick costs the
+   * Cricketer's Base Price.
+   *
+   * @param at - When the Auction ended.
+   * @returns One event per Cricketer handed out.
+   */
+  private autoFill(at: number): AuctionEvent[] {
+    const events: AuctionEvent[] = [];
+    const pool = this.queue
+      .filter(
+        (lot, position) => position < this.firstQueuedAgain() && !this.sold.has(lot.cricketer.id),
+      )
+      .map((lot) => lot.cricketer);
+    let handed = true;
+    while (handed) {
+      handed = false;
+      for (const [id, entries] of this.squads) {
+        if (entries.length >= SQUAD_SIZE) continue;
+        const squad = entries.map((entry) => entry.cricketer);
+        const purse = this.purses.get(id) ?? 0;
+        const fits = pool.filter(
+          (cricketer) => bidRefusal(squad, cricketer, purse, cricketer.basePriceLakh) === null,
+        );
+        const helps = (cricketer: CricketerView) =>
+          stillNeeded(tallySquad([...squad, cricketer])) < stillNeeded(tallySquad(squad)) ? 0 : 1;
+        fits.sort(
+          (first, second) =>
+            helps(first) - helps(second) || first.basePriceLakh - second.basePriceLakh,
+        );
+        const pick = fits[0];
+        if (!pick) continue;
+        pool.splice(pool.indexOf(pick), 1);
+        this.sold.add(pick.id);
+        this.purses.set(id, purse - pick.basePriceLakh);
+        entries.push({ cricketer: pick, priceLakh: pick.basePriceLakh, autoFilled: true });
+        events.push({
+          at,
+          change: {
+            type: "autoFilled",
+            participantId: id,
+            cricketer: pick,
+            priceLakh: pick.basePriceLakh,
+          },
+        });
+        handed = true;
+      }
+    }
+    return events;
+  }
+
+  /**
+   * Where the accelerated round starts in the queue (everything before it is the first pass).
+   *
+   * @returns The position of the first accelerated Lot.
+   */
+  private firstQueuedAgain(): number {
+    const first = this.queue.findIndex((lot) => lot.set === "Accelerated round");
+    return first === -1 ? this.queue.length : first;
+  }
+
+  /**
+   * The next few Lots, for the read-only queue.
+   *
+   * @returns Up to five Lots still to come.
+   */
+  private upcoming(): UpcomingLot[] {
+    return this.queue.slice(this.index + 1, this.index + 1 + UPCOMING_COUNT);
   }
 
   /**
@@ -118,14 +249,22 @@ export class MockAuction {
     const events: AuctionEvent[] = [];
     while (this.lot && now >= this.lot.deadline) {
       const closed = this.lot;
-      const cricketer = this.queue[this.index];
+      const { cricketer } = this.queue[this.index];
       this.lotsDone += 1;
       this.lastResult = {
         lot: closed.lot,
         cricketerName: cricketer.name,
+        cricketer,
         winnerId: closed.leader,
         amountLakh: closed.leader ? closed.amount : null,
       };
+      if (closed.leader) {
+        this.sold.add(cricketer.id);
+        this.purses.set(closed.leader, (this.purses.get(closed.leader) ?? 0) - closed.amount);
+        this.squads
+          .get(closed.leader)
+          ?.push({ cricketer, priceLakh: closed.amount, autoFilled: false });
+      }
       events.push({ at: closed.deadline, change: { type: "lotClosed", ...this.lastResult } });
       events.push(...this.openNext(closed.deadline));
     }
@@ -145,7 +284,7 @@ export class MockAuction {
 
   /**
    * Decides a bid: bidding must be open, the Lot and the price must be the current ones, and the leader may not outbid
-   * themselves. The caller checks the bidder's Purse and Squad first.
+   * themselves. The Squad rules (Squad full, Role maximum, Overseas maximum, Purse and the reserve for the minimums) come last.
    *
    * @param bidderId - Who is bidding.
    * @param lotNumber - Which Lot they think they are bidding on.
@@ -160,11 +299,20 @@ export class MockAuction {
     now: number,
   ): { ok: true; event: AuctionEvent } | { ok: false; error: ErrorCode } {
     const lot = this.lot;
-    if (!lot || now < lot.openedAt + PREVIEW_MS) return { ok: false, error: "bid_closed" };
+    if (!lot || now < lot.openedAt + (lot.previewMs ?? PREVIEW_MS)) {
+      return { ok: false, error: "bid_closed" };
+    }
     if (lotNumber !== lot.lot || amountLakh !== this.nextBid()) {
       return { ok: false, error: "bid_outdated" };
     }
     if (lot.leader === bidderId) return { ok: false, error: "already_leading" };
+    const refusal = bidRefusal(
+      (this.squads.get(bidderId) ?? []).map((entry) => entry.cricketer),
+      this.queue[this.index].cricketer,
+      this.purses.get(bidderId) ?? 0,
+      amountLakh,
+    );
+    if (refusal) return { ok: false, error: refusal };
     const placed = placeBid(lot, bidderId, amountLakh, now);
     if (!placed.ok) return { ok: false, error: "bid_closed" };
     this.lot = placed.lot;
@@ -191,16 +339,37 @@ export class MockAuction {
    * @param cricketer - The Cricketer on the block.
    * @returns The Lot view.
    */
-  private viewOf(lot: Lot, cricketer: CricketerView): AuctionLotView {
+  private viewOf(lot: Lot, { cricketer, set }: UpcomingLot): AuctionLotView {
     return {
       lot: lot.lot,
       cricketer,
-      opensAt: lot.openedAt + PREVIEW_MS,
+      set,
+      opensAt: lot.openedAt + (lot.previewMs ?? PREVIEW_MS),
       endsAt: lot.deadline,
       currentBidLakh: lot.leader ? lot.amount : null,
       leaderId: lot.leader,
       nextBidLakh: nextBidLakh(lot.leader ? lot.amount : null, cricketer.basePriceLakh),
     };
+  }
+
+  /**
+   * What is left of someone's Purse.
+   *
+   * @param id - The Participant.
+   * @returns Their Purse in lakh.
+   */
+  purseOf(id: string): number {
+    return this.purses.get(id) ?? 0;
+  }
+
+  /**
+   * What someone has bought or been given.
+   *
+   * @param id - The Participant.
+   * @returns Their Squad, in the order they got them.
+   */
+  squadOf(id: string): SquadEntry[] {
+    return [...(this.squads.get(id) ?? [])];
   }
 
   /**
@@ -215,6 +384,7 @@ export class MockAuction {
       lotsTotal: this.queue.length,
       finished: this.finished,
       lastResult: this.lastResult,
+      upcoming: this.upcoming(),
     };
   }
 }

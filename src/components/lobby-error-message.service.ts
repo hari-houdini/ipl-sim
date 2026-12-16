@@ -84,6 +84,18 @@ const MESSAGES: Record<ErrorCode, FriendlyMessage> = {
     problem: "Your Squad is full.",
     action: "You cannot bid on more Cricketers.",
   },
+  role_full: {
+    problem: "You already have the most Cricketers allowed in this Role.",
+    action: "Wait for a Lot in a different Role.",
+  },
+  overseas_full: {
+    problem: "You already have the most Overseas Cricketers a Squad may hold.",
+    action: "Bid on an Indian Cricketer instead.",
+  },
+  purse_reserve: {
+    problem: "That bid would leave too little Purse to reach the Squad minimums.",
+    action: "Save your Purse for the Roles you still need.",
+  },
   too_late: {
     problem: "The Deadline has passed, so Franchises are final.",
     action: "Wait for the Admin to move the Lobby on.",

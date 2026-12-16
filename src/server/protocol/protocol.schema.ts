@@ -56,6 +56,36 @@ export const CricketerView = z.object({
   overall: z.number().int().min(1).max(100),
 });
 
+/** Which group of the Auction a Lot belongs to: the Marquee, Capped and Uncapped Sets in order, then the accelerated round for Cricketers nobody bought. */
+export const AuctionSet = z.enum(["Marquee", "Capped", "Uncapped", "Accelerated round"]);
+
+/** A Lot still to come: only the permitted facts about the Cricketer, and which Set they are in. */
+export const UpcomingLot = z.object({ cricketer: CricketerView, set: AuctionSet });
+
+/** One Cricketer in a Squad: who, the price paid in lakh, and whether the server auto-filled them at the end of the Auction. */
+export const SquadEntry = z.object({
+  cricketer: CricketerView,
+  priceLakh: z.number().int().positive(),
+  autoFilled: z.boolean(),
+});
+
+/** The rules that can refuse a bid because of the bidder's own Squad or Purse. */
+export const BidRefusal = z.enum([
+  "squad_full",
+  "role_full",
+  "overseas_full",
+  "not_enough_purse",
+  "purse_reserve",
+]);
+
+/** How a Squad stands against the rules: how many of each Role, how many Overseas and Uncapped Indian Cricketers, and the total. */
+export const SquadTally = z.object({
+  roles: z.record(CricketerRole, z.number().int().nonnegative()),
+  overseas: z.number().int().nonnegative(),
+  uncappedIndian: z.number().int().nonnegative(),
+  size: z.number().int().nonnegative(),
+});
+
 /** The Lot on the block: who it is, when bidding opens and closes (on the server's clock), the top bid and who leads, and the price the next bid must be. */
 export const AuctionLotView = z.object({
   lot: z.number().int().positive(),
@@ -65,12 +95,16 @@ export const AuctionLotView = z.object({
   currentBidLakh: z.number().int().positive().nullable(),
   leaderId: ParticipantId.nullable(),
   nextBidLakh: z.number().int().positive(),
+  /** Which Set the Lot belongs to. */
+  set: AuctionSet,
 });
 
 /** How the last Lot ended: which Cricketer, who bought them and for how much (both null when it went unsold). */
 export const LotResult = z.object({
   lot: z.number().int().positive(),
   cricketerName: z.string().min(1),
+  /** Their permitted facts, so everyone can add them to the winner's Squad. */
+  cricketer: CricketerView,
   winnerId: ParticipantId.nullable(),
   amountLakh: z.number().int().positive().nullable(),
 });
@@ -83,6 +117,8 @@ export const AuctionView = z.object({
   finished: z.boolean(),
   /** How the last Lot ended, or null before any has. */
   lastResult: LotResult.nullable(),
+  /** The next few Lots in order (read only). */
+  upcoming: z.array(UpcomingLot),
 });
 
 /** What everyone may see about one Participant: name, Franchise, whether they have Locked, and whether they are the Admin. */
@@ -96,6 +132,8 @@ export const ParticipantView = z.object({
   purseLakh: z.number().int().nonnegative(),
   /** How many Cricketers are in their Squad. */
   squadSize: z.number().int().nonnegative(),
+  /** The Cricketers in their Squad, with what each cost. */
+  squad: z.array(SquadEntry),
   /** True once a Bot has taken over this Participant's place (they left, or were away longer than the grace period). */
   isBot: z.boolean(),
 });
@@ -123,7 +161,11 @@ export const Snapshot = z.object({
 const DeltaBase = z.object({ seq: z.number().int().positive(), at: z.number() });
 
 /** A Lot opened: the Cricketer on the block and when bidding opens and closes. */
-const LotOpenedDelta = DeltaBase.extend({ type: z.literal("lotOpened"), lot: AuctionLotView });
+const LotOpenedDelta = DeltaBase.extend({
+  type: z.literal("lotOpened"),
+  lot: AuctionLotView,
+  upcoming: z.array(UpcomingLot),
+});
 /** A bid landed: who, how much, the price the next bid must be, and the new closing time. */
 const BidDelta = DeltaBase.extend({
   type: z.literal("bid"),
@@ -135,6 +177,13 @@ const BidDelta = DeltaBase.extend({
 });
 /** A Lot closed: sold to the last bidder, or unsold. */
 const LotClosedDelta = DeltaBase.extend({ type: z.literal("lotClosed"), ...LotResult.shape });
+/** The server added a Cricketer to a short Squad at the end of the Auction, at their Base Price (or what was left of the Purse). */
+const AutoFilledDelta = DeltaBase.extend({
+  type: z.literal("autoFilled"),
+  participantId: ParticipantId,
+  cricketer: CricketerView,
+  priceLakh: z.number().int().positive(),
+});
 /** The last Lot is done. */
 const AuctionFinishedDelta = DeltaBase.extend({ type: z.literal("auctionFinished") });
 
@@ -143,6 +192,7 @@ export const AuctionChange = z.discriminatedUnion("type", [
   LotOpenedDelta.omit({ seq: true, at: true }),
   BidDelta.omit({ seq: true, at: true }),
   LotClosedDelta.omit({ seq: true, at: true }),
+  AutoFilledDelta.omit({ seq: true, at: true }),
   AuctionFinishedDelta.omit({ seq: true, at: true }),
 ]);
 
@@ -175,6 +225,7 @@ export const Delta = z.discriminatedUnion("type", [
   LotOpenedDelta,
   BidDelta,
   LotClosedDelta,
+  AutoFilledDelta,
   AuctionFinishedDelta,
   DeltaBase.extend({
     type: z.literal("botTookOver"),
@@ -215,8 +266,7 @@ export const ErrorCode = z.enum([
   "bid_closed",
   "bid_outdated",
   "already_leading",
-  "not_enough_purse",
-  "squad_full",
+  ...BidRefusal.options,
 ]);
 
 /** The reply to a command: `ok` with the new sequence number, or a named error. */
@@ -240,6 +290,16 @@ export const Resume = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("ended") }),
 ]);
 
+/** Which Set a Lot belongs to, as a TypeScript type. */
+export type AuctionSet = z.infer<typeof AuctionSet>;
+/** A Lot still to come, as a TypeScript type. */
+export type UpcomingLot = z.infer<typeof UpcomingLot>;
+/** A Squad member, as a TypeScript type. */
+export type SquadEntry = z.infer<typeof SquadEntry>;
+/** A rule that can refuse a bid, as a TypeScript type. */
+export type BidRefusal = z.infer<typeof BidRefusal>;
+/** How a Squad stands against the rules, as a TypeScript type. */
+export type SquadTally = z.infer<typeof SquadTally>;
 /** A Cricketer's permitted facts, as a TypeScript type. */
 export type CricketerView = z.infer<typeof CricketerView>;
 /** The Lot on the block, as a TypeScript type. */

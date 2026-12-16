@@ -473,6 +473,26 @@ describe("the Auction", () => {
     );
   });
 
+  it("shows your Squad requirements and the queue while bidding", async () => {
+    inAuction("ann");
+    expect(await screen.findByRole("list", { name: "Squad requirements" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Upcoming Lots" })).toBeTruthy();
+  });
+
+  it("after the last Lot, shows the auto-filled Squad and waits for the Admin", async () => {
+    const { hub, clock } = inAuction("ann");
+    await screen.findByText(/Bidding opens in/);
+    for (let step = 0; step < 300; step += 1) {
+      clock.advance(5000);
+      hub.connect("ABC234", "host");
+      hub.connect("ABC234", "ann");
+    }
+    expect((await screen.findAllByText(/All Lots are done/)).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Waiting for the Admin to move on to the Playing XI/)).toBeTruthy();
+    expect(document.body.textContent).toMatch(/auto-filled/);
+    expect(screen.getByRole("list", { name: "Squad members" })).toBeTruthy();
+  });
+
   it("keeps the Bid button in place so keyboard focus is not lost when a bid lands", async () => {
     const { hub, clock } = inAuction("ann");
     await screen.findByText(/Bidding opens in/);

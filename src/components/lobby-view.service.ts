@@ -1,4 +1,4 @@
-import type { AuctionView, Delta, Snapshot } from "../server/protocol/protocol.schema";
+import type { AuctionView, Delta, Snapshot, SquadEntry } from "../server/protocol/protocol.schema";
 import { ALL_LOTS_DONE_TEXT } from "./auction-text.const";
 import { formatLakh } from "./money.service";
 
@@ -9,7 +9,24 @@ const EMPTY_AUCTION: AuctionView = {
   lotsTotal: 0,
   finished: false,
   lastResult: null,
+  upcoming: [],
 };
+
+/**
+ * Adds a Cricketer to someone's Squad and takes what it cost out of their Purse.
+ *
+ * @param person - The Participant.
+ * @param entry - The Cricketer, the price and whether the server auto-filled them.
+ * @returns The Participant with their new Squad and Purse.
+ */
+function withCricketer(person: Snapshot["participants"][number], entry: SquadEntry) {
+  return {
+    ...person,
+    purseLakh: person.purseLakh - entry.priceLakh,
+    squadSize: person.squadSize + 1,
+    squad: [...person.squad, entry],
+  };
+}
 
 /**
  * Brings a snapshot up to date by applying the events that came after it, in order.
@@ -53,7 +70,13 @@ function applyOne(snapshot: Snapshot, delta: Delta): Snapshot {
     case "lotOpened":
       return {
         ...snapshot,
-        auction: { ...(snapshot.auction ?? EMPTY_AUCTION), lot: delta.lot },
+        auction: {
+          ...(snapshot.auction ?? EMPTY_AUCTION),
+          lot: delta.lot,
+          upcoming: delta.upcoming,
+          // The accelerated round adds Lots, and a client that missed the start does not know the total yet.
+          lotsTotal: Math.max(snapshot.auction?.lotsTotal ?? 0, delta.lot.lot),
+        },
       };
     case "bid":
       return {
@@ -75,15 +98,38 @@ function applyOne(snapshot: Snapshot, delta: Delta): Snapshot {
       return {
         ...snapshot,
         auction: snapshot.auction
-          ? { ...snapshot.auction, lotsDone: snapshot.auction.lotsDone + 1 }
+          ? {
+              ...snapshot.auction,
+              lotsDone: snapshot.auction.lotsDone + 1,
+              lastResult: {
+                lot: delta.lot,
+                cricketerName: delta.cricketerName,
+                cricketer: delta.cricketer,
+                winnerId: delta.winnerId,
+                amountLakh: delta.amountLakh,
+              },
+            }
           : snapshot.auction,
         participants: participants.map((person) =>
           person.id === delta.winnerId && delta.amountLakh
-            ? {
-                ...person,
-                purseLakh: person.purseLakh - delta.amountLakh,
-                squadSize: person.squadSize + 1,
-              }
+            ? withCricketer(person, {
+                cricketer: delta.cricketer,
+                priceLakh: delta.amountLakh,
+                autoFilled: false,
+              })
+            : person,
+        ),
+      };
+    case "autoFilled":
+      return {
+        ...snapshot,
+        participants: participants.map((person) =>
+          person.id === delta.participantId
+            ? withCricketer(person, {
+                cricketer: delta.cricketer,
+                priceLakh: delta.priceLakh,
+                autoFilled: true,
+              })
             : person,
         ),
       };
@@ -132,6 +178,7 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
   const names = new Map(before.participants.map((person) => [person.id, person.name]));
   const sentences: string[] = [];
   let botsJoined = 0;
+  let autoFilled = 0;
   for (const delta of deltas) {
     if (delta.type === "joined") {
       names.set(delta.participant.id, delta.participant.name);
@@ -139,7 +186,7 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
       else sentences.push(`${delta.participant.name} joined.`);
     } else if (delta.type === "lotOpened") {
       sentences.push(
-        `Now on the block: ${delta.lot.cricketer.name}, ${delta.lot.cricketer.role}, base price ${formatLakh(delta.lot.cricketer.basePriceLakh)}.`,
+        `Now on the block${delta.lot.set === "Accelerated round" ? " (Accelerated round)" : ""}: ${delta.lot.cricketer.name}, ${delta.lot.cricketer.role}, base price ${formatLakh(delta.lot.cricketer.basePriceLakh)}.`,
       );
     } else if (delta.type === "bid") {
       sentences.push(
@@ -151,6 +198,8 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
           ? `${names.get(delta.winnerId) ?? "Someone"} bought ${delta.cricketerName} for ${formatLakh(delta.amountLakh)}.`
           : `${delta.cricketerName} went unsold.`,
       );
+    } else if (delta.type === "autoFilled") {
+      autoFilled += 1;
     } else if (delta.type === "auctionFinished") {
       sentences.push(ALL_LOTS_DONE_TEXT);
     } else if (delta.type === "locked") {
@@ -167,6 +216,11 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
     } else if (delta.type === "adminChanged") {
       sentences.push(`${names.get(delta.id) ?? "Someone"} is now the Admin.`);
     }
+  }
+  if (autoFilled > 0) {
+    sentences.push(
+      `${autoFilled} Squad ${autoFilled === 1 ? "place was" : "places were"} filled from unsold Cricketers.`,
+    );
   }
   if (botsJoined > 0) {
     sentences.push(

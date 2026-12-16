@@ -55,6 +55,10 @@ const MESSAGES: Record<ErrorCode, FriendlyMessage> = {
     problem: "That person is no longer in the Lobby.",
     action: "The list has been refreshed; try again if needed.",
   },
+  not_ready: {
+    problem: "Not everyone is ready.",
+    action: "Wait until every Participant has Locked a Franchise, or until the Deadline passes.",
+  },
   removed: {
     problem: "The Admin removed you from this Lobby.",
     action: "You cannot rejoin it. Create a Lobby of your own or join another.",

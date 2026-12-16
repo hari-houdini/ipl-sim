@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { hubTransport, hubWithCodes, publicId } from "./hub-transport.harness";
 import LobbyScreen from "./lobby-screen.component";
 import type { LobbyTransport } from "./lobby-transport.types";
@@ -112,9 +112,93 @@ describe("who sees which controls", () => {
     const hub = lobbyWithAnn();
     show(hub, "host");
     fireEvent.click(await screen.findByRole("button", { name: "Start game" }));
-    expect(await screen.findByText(/game has started/i)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Franchise selection" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Start game" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
+  });
+});
+
+describe("moving between stages", () => {
+  /** The pretend device clock the screen reads, so tests can run out the Deadline. */
+  let deviceNow = 0;
+
+  /**
+   * Shows the Lobby screen in Franchise selection for one person, with Hari as Admin and Ann and Bo in the Lobby.
+   *
+   * @param viewer - Who is looking.
+   * @param lockedBy - Who has Locked a Franchise already.
+   * @param timing - Standard or Relaxed.
+   * @returns The hub and the spy on `send`.
+   */
+  function inSelection(
+    viewer: string,
+    lockedBy: string[] = [],
+    timing: "standard" | "relaxed" = "standard",
+  ) {
+    deviceNow = 0;
+    const hub = hubWithCodes("ABC234");
+    hub.create("host", { name: "Hari", timing });
+    hub.send("ABC234", "ann", { type: "join", name: "Ann" });
+    hub.send("ABC234", "bo", { type: "join", name: "Bo" });
+    hub.send("ABC234", "host", { type: "advance" });
+    for (const who of lockedBy) {
+      hub.send("ABC234", who, {
+        type: "lock",
+        franchise: who === "host" ? "MI" : who === "ann" ? "CSK" : "RCB",
+      });
+    }
+    const transport = hubTransport(hub, viewer);
+    const send = vi.spyOn(transport, "send");
+    render(
+      <LobbyScreen
+        code="ABC234"
+        transport={transport}
+        pollMs={FAST_POLL_MS}
+        now={() => deviceNow}
+        clockTickMs={FAST_POLL_MS}
+      />,
+    );
+    return { hub, send };
+  }
+
+  it("shows the Admin an advance control that names the next stage and says who they are waiting for", async () => {
+    inSelection("host", ["host", "bo"]);
+    const button = await screen.findByRole("button", { name: "Advance to Auction" });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByText(/Waiting for Ann to Lock a Franchise/)).toBeTruthy();
+    expect(screen.getByText(/Next: Auction/)).toBeTruthy();
+  });
+
+  it("enables it once everyone has Locked, and moves everyone on when pressed", async () => {
+    const { hub } = inSelection("host", ["host", "ann", "bo"]);
+    fireEvent.click(await screen.findByRole("button", { name: "Advance to Auction" }));
+    await screen.findByRole("heading", { name: "Auction" });
+    expect(hub.connect("ABC234", "ann")).toMatchObject({ snapshot: { phase: "auction" } });
+  });
+
+  it("shows everyone else a waiting message that says what comes next", async () => {
+    inSelection("ann", ["host"]);
+    expect(await screen.findByText(/Waiting for the Admin to move on to the Auction/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Advance/ })).toBeNull();
+  });
+
+  it("counts down 1:30 on Standard timing and 3:00 on Relaxed", async () => {
+    inSelection("ann");
+    expect(await screen.findByText("1:30")).toBeTruthy();
+    cleanup();
+    inSelection("ann", [], "relaxed");
+    expect(await screen.findByText("3:00")).toBeTruthy();
+  });
+
+  it("lets the Admin move on after the Deadline, but never moves on by itself", async () => {
+    const { send } = inSelection("host", ["host"]);
+    const button = await screen.findByRole("button", { name: "Advance to Auction" });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    deviceNow += 91_000;
+    await waitFor(() => expect(screen.getByText("0:00")).toBeTruthy());
+    await waitFor(() => expect(button.getAttribute("aria-disabled")).toBeNull());
+    expect(screen.getByRole("heading", { name: "Franchise selection" })).toBeTruthy();
+    expect(send).not.toHaveBeenCalledWith("ABC234", { type: "advance" });
   });
 });
 
@@ -128,6 +212,9 @@ describe("opening a Lobby link", () => {
     fireEvent.click(screen.getByRole("button", { name: "Join Lobby" }));
     expect(await screen.findByRole("list", { name: "Participants" })).toBeTruthy();
     await screen.findByText("Cy");
+    // Having joined, Cy is treated as one of the Participants: no join form, and a waiting message instead.
+    expect(await screen.findByText(/Waiting for the Admin to move on/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Join Lobby" })).toBeNull();
   });
 
   it("shows why a join was refused", async () => {

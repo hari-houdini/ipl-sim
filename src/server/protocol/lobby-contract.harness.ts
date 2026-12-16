@@ -239,6 +239,40 @@ export function runLobbyContract(name: string, make: () => LobbyAdapter) {
       });
     });
 
+    it("keeps the Admin waiting in Franchise selection until every human has Locked", () => {
+      const lobby = make();
+      lobby.send(admin, { type: "join", name: "Hari" });
+      lobby.send(ann, { type: "join", name: "Ann" });
+      lobby.send(admin, { type: "advance" });
+      lobby.send(admin, { type: "lock", franchise: "MI" });
+      expect(lobby.send(admin, { type: "advance" })).toEqual({ ok: false, error: "not_ready" });
+      lobby.send(ann, { type: "lock", franchise: "CSK" });
+      expect(lobby.send(admin, { type: "advance" }).ok).toBe(true);
+      const view = lobby.connect(admin);
+      expect(view.kind === "snapshot" && view.snapshot.phase).toBe("auction");
+    });
+
+    it("lets someone who Unlocks hold the Admin back again", () => {
+      const lobby = make();
+      lobby.send(admin, { type: "join", name: "Hari" });
+      lobby.send(admin, { type: "advance" });
+      lobby.send(admin, { type: "lock", franchise: "MI" });
+      lobby.send(admin, { type: "unlock" });
+      expect(lobby.send(admin, { type: "advance" })).toEqual({ ok: false, error: "not_ready" });
+    });
+
+    it("gives Franchise selection a Deadline and the Lobby stage none", () => {
+      const lobby = make();
+      lobby.send(admin, { type: "join", name: "Hari" });
+      const before = lobby.connect(admin);
+      if (before.kind !== "snapshot") throw new Error("expected snapshot");
+      expect(before.snapshot.deadlineAt).toBeNull();
+      lobby.send(admin, { type: "advance" });
+      const during = lobby.connect(admin);
+      if (during.kind !== "snapshot") throw new Error("expected snapshot");
+      expect(during.snapshot.deadlineAt).toBeGreaterThan(during.snapshot.serverNow);
+    });
+
     it("never exposes hidden ratings or the Lobby seed", () => {
       const lobby = make();
       lobby.send(admin, { type: "join", name: "Hari" });

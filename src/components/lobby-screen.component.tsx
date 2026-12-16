@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NAME_MAX } from "../server/protocol/lobby-limits.const";
+import { PHASE_BLURBS, PHASE_LABELS } from "../server/protocol/phase-flow.const";
+import { nextPhase } from "../server/protocol/phase-flow.service";
 import type { Command, Snapshot } from "../server/protocol/protocol.schema";
+import AdvanceControl from "./advance-control.component";
+import { advanceBlockReason } from "./advance-rule.service";
 import Alert from "./alert.component";
+import { useCountdown } from "./countdown.service";
+import DeadlineCountdown from "./deadline-countdown.component";
 import { useHydrated } from "./hydration.service";
 import { type FriendlyMessage, messageFor } from "./lobby-error-message.service";
 import type { LobbyTransport } from "./lobby-transport.types";
 import { applyDeltas, describeChanges } from "./lobby-view.service";
+import WaitingForAdmin from "./waiting-for-admin.component";
 
 /** How often the screen asks the game for news, in milliseconds. The real game core will stream instead. */
 export const POLL_MS = 1500;
@@ -18,6 +25,10 @@ interface LobbyScreenProps {
   transport: LobbyTransport;
   /** How often to ask for news, in milliseconds (tests make it short). */
   pollMs?: number;
+  /** Reads this device's clock in milliseconds (tests pass a controllable one). */
+  now?: () => number;
+  /** How often the Deadline countdown refreshes, in milliseconds. */
+  clockTickMs?: number;
 }
 
 /**
@@ -27,7 +38,13 @@ interface LobbyScreenProps {
  * @param props - The code, the transport and the polling interval.
  * @returns The Lobby screen.
  */
-export default function LobbyScreen({ code, transport, pollMs = POLL_MS }: LobbyScreenProps) {
+export default function LobbyScreen({
+  code,
+  transport,
+  pollMs = POLL_MS,
+  now,
+  clockTickMs,
+}: LobbyScreenProps) {
   const hydrated = useHydrated();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [missing, setMissing] = useState(false);
@@ -38,12 +55,17 @@ export default function LobbyScreen({ code, transport, pollMs = POLL_MS }: Lobby
   const [joinName, setJoinName] = useState("");
   const latest = useRef<Snapshot | null>(null);
   const wasParticipant = useRef(false);
+  const remaining = useCountdown(snapshot?.deadlineAt ?? null, snapshot?.serverNow ?? 0, {
+    now,
+    tickMs: clockTickMs,
+  });
 
   /** Asks the game for news and folds it into what is shown. */
   const refresh = useCallback(async () => {
     try {
       const current = latest.current;
-      let reply = await transport.connect(code, current?.seq);
+      // Someone not in the Lobby yet has no id to keep up to date, so they always get a fresh snapshot.
+      let reply = await transport.connect(code, current?.you ? current.seq : undefined);
       if (reply.kind === "missing") return setMissing(true);
       let next: Snapshot | null = null;
       if (reply.kind === "snapshot") next = reply.snapshot;
@@ -144,6 +166,7 @@ export default function LobbyScreen({ code, transport, pollMs = POLL_MS }: Lobby
               <span>{person.name}</span>
               {person.id === snapshot.you ? <span className="muted"> (you)</span> : null}
               {person.isAdmin ? <span className="badge">Admin</span> : null}
+              {person.locked ? <span className="muted"> Locked {person.franchise}</span> : null}
               {me?.isAdmin && !started && person.id !== snapshot.you ? (
                 <button
                   type="button"
@@ -158,21 +181,22 @@ export default function LobbyScreen({ code, transport, pollMs = POLL_MS }: Lobby
         </ul>
       </section>
       {problem ? <Alert message={problem} /> : null}
-      {started && !me ? (
-        <Alert message={messageFor("lobby_started")} />
-      ) : started ? (
-        <p>The game has started. Franchise selection comes next.</p>
-      ) : me?.isAdmin ? (
-        <button type="button" className="button" onClick={() => act({ type: "advance" })}>
-          Start game
-        </button>
-      ) : me ? (
-        <p className="muted">Waiting for the Admin to start the game.</p>
+      {!me ? (
+        started ? (
+          <Alert message={messageFor("lobby_started")} />
+        ) : (
+          <JoinForm
+            name={joinName}
+            onName={setJoinName}
+            onJoin={() => act({ type: "join", name: joinName.trim() })}
+          />
+        )
       ) : (
-        <JoinForm
-          name={joinName}
-          onName={setJoinName}
-          onJoin={() => act({ type: "join", name: joinName.trim() })}
+        <StageSection
+          snapshot={snapshot}
+          isAdmin={me.isAdmin}
+          remainingMs={remaining}
+          onAdvance={() => act({ type: "advance" })}
         />
       )}
     </div>
@@ -217,5 +241,56 @@ function JoinForm({ name, onName, onJoin }: JoinFormProps) {
         Join Lobby
       </button>
     </form>
+  );
+}
+
+/** The inputs of the stage section. */
+interface StageSectionProps {
+  /** The Lobby as this person sees it. */
+  snapshot: Snapshot;
+  /** Whether this person is the Admin. */
+  isAdmin: boolean;
+  /** Milliseconds left to the Deadline, or null when the stage has none. */
+  remainingMs: number | null;
+  /** Called when the Admin presses the advance button. */
+  onAdvance: () => void;
+}
+
+/**
+ * What a Participant sees for the current stage: its name, the Deadline countdown if it has one, and then either the
+ * Admin's advance control or a message that the Admin moves things on. The countdown only informs; running out of time
+ * never moves the stage on.
+ *
+ * @param props - The Lobby, whether this person is Admin, the time left and the advance callback.
+ * @returns The stage section.
+ */
+function StageSection({ snapshot, isAdmin, remainingMs, onAdvance }: StageSectionProps) {
+  const upcoming = nextPhase(snapshot.phase);
+  const inLobby = snapshot.phase === "lobby";
+  return (
+    <section aria-labelledby="stage-heading">
+      {inLobby ? null : <h2 id="stage-heading">{PHASE_LABELS[snapshot.phase]}</h2>}
+      {remainingMs === null ? null : (
+        <DeadlineCountdown
+          label={`Time left in ${PHASE_LABELS[snapshot.phase]}`}
+          remainingMs={remainingMs}
+        />
+      )}
+      {upcoming === null ? (
+        <p>
+          The {PHASE_LABELS[snapshot.phase]} is under way. The stages after it arrive in later
+          releases.
+        </p>
+      ) : isAdmin ? (
+        <AdvanceControl
+          label={inLobby ? "Start game" : undefined}
+          nextLabel={PHASE_LABELS[upcoming]}
+          blockedReason={advanceBlockReason(snapshot, remainingMs === 0)}
+          onAdvance={onAdvance}
+        />
+      ) : (
+        <WaitingForAdmin nextLabel={PHASE_LABELS[upcoming]} blurb={PHASE_BLURBS[upcoming]} />
+      )}
+    </section>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { runLobbyContract } from "../protocol/lobby-contract.harness";
-import { FakeClock, MockLobby } from "./mock-lobby.adapter";
+import { FakeClock, MockLobby, RealClock } from "./mock-lobby.adapter";
 
 runLobbyContract("mock adapter", () => new MockLobby(new FakeClock()));
 
@@ -23,6 +23,8 @@ describe("golden scenario", () => {
       lobby.send("b", { type: "lock", franchise: "MI" });
       lobby.send("a", { type: "lock", franchise: "CSK" });
       lobby.send("b", { type: "unlock" });
+      // b has not Locked, so the Admin may only move on once the 90 s Deadline has passed.
+      clock.advance(90_000);
       lobby.send("a", { type: "advance" });
       return lobby.connect("a", 0);
     };
@@ -49,7 +51,7 @@ describe("golden scenario", () => {
       [4, 2500, "locked"],
       [5, 2500, "locked"],
       [6, 2500, "unlocked"],
-      [7, 2500, "phase"],
+      [7, 92_500, "phase"],
     ]);
   });
 });
@@ -101,5 +103,62 @@ describe("rejected commands", () => {
       ok: false,
       error: "invalid_command",
     });
+  });
+});
+
+describe("Deadlines", () => {
+  /**
+   * Starts a Lobby in Franchise selection with two people, one of whom has Locked.
+   *
+   * @param timing - Standard or Relaxed.
+   * @returns The clock and the Lobby.
+   */
+  function inSelection(timing: "standard" | "relaxed") {
+    const clock = new FakeClock();
+    clock.advance(5_000);
+    const lobby = new MockLobby(clock, "ABC234", timing);
+    lobby.send("a", { type: "join", name: "Hari" });
+    lobby.send("b", { type: "join", name: "Ann" });
+    lobby.send("a", { type: "advance" });
+    lobby.send("a", { type: "lock", franchise: "MI" });
+    return { clock, lobby };
+  }
+
+  /**
+   * Reads the snapshot a viewer would get.
+   *
+   * @param lobby - The Lobby.
+   * @returns The snapshot.
+   */
+  function snapshotOf(lobby: MockLobby) {
+    const view = lobby.connect("a");
+    if (view.kind !== "snapshot") throw new Error("expected snapshot");
+    return view.snapshot;
+  }
+
+  it("lasts 90 seconds on Standard and 180 on Relaxed, counted from entering the stage", () => {
+    expect(snapshotOf(inSelection("standard").lobby)).toMatchObject({
+      deadlineAt: 95_000,
+      serverNow: 5_000,
+    });
+    expect(snapshotOf(inSelection("relaxed").lobby).deadlineAt).toBe(185_000);
+  });
+
+  it("never moves the Lobby on by itself, however late it gets", () => {
+    const { clock, lobby } = inSelection("standard");
+    clock.advance(10_000_000);
+    expect(snapshotOf(lobby).phase).toBe("franchise-selection");
+  });
+
+  it("lets the Admin move on after the Deadline even when someone has not Locked", () => {
+    const { clock, lobby } = inSelection("standard");
+    expect(lobby.send("a", { type: "advance" })).toEqual({ ok: false, error: "not_ready" });
+    clock.advance(90_000);
+    expect(lobby.send("a", { type: "advance" }).ok).toBe(true);
+    expect(snapshotOf(lobby)).toMatchObject({ phase: "auction", deadlineAt: null });
+  });
+
+  it("reads the real time when given the real clock", () => {
+    expect(Math.abs(new RealClock().now() - Date.now())).toBeLessThan(1000);
   });
 });

@@ -2,14 +2,15 @@
 import { z } from "zod";
 import { LobbyCode } from "../game/room-command.schema";
 import { MAX_PARTICIPANTS, NAME_MAX } from "./lobby-limits.const";
+import { PHASES, TIMINGS } from "./phase-flow.const";
 
 /** The protocol's version number. Bump it when the message shapes change in a way old clients cannot read. */
 export const PROTOCOL_VERSION = 1;
 
 /** The stages of a Lobby, in order. Only the Admin can move to the next one. */
-export const Phase = z.enum(["lobby", "franchise-selection", "auction"]);
+export const Phase = z.enum(PHASES);
 /** How long Deadlines last: Standard, or Relaxed (every Deadline doubled). Chosen by the Admin when the Lobby is created. */
-export const Timing = z.enum(["standard", "relaxed"]);
+export const Timing = z.enum(TIMINGS);
 /** A Franchise's short code, 2 to 4 capital letters such as MI. */
 export const FranchiseCode = z.string().regex(/^[A-Z]{2,4}$/);
 /** A Participant's identifier: a short non-empty string. */
@@ -54,6 +55,10 @@ export const Snapshot = z.object({
   code: LobbyCode,
   timing: Timing,
   capacity: z.literal(MAX_PARTICIPANTS),
+  /** When this stage's Deadline falls on the server's clock, or null when the stage has none. */
+  deadlineAt: z.number().nullable(),
+  /** What the server's clock said when it made this snapshot, so screens can count down without trusting their own clock. */
+  serverNow: z.number(),
   /** Your own public id, or null when you are not in the Lobby (for example before you join). */
   you: ParticipantId.nullable(),
   phase: Phase,
@@ -93,6 +98,7 @@ export const Delta = z.discriminatedUnion("type", [
   DeltaBase.extend({
     type: z.literal("phase"),
     phase: Phase,
+    deadlineAt: z.number().nullable(),
   }),
 ]);
 
@@ -113,6 +119,7 @@ export const ErrorCode = z.enum([
   "name_not_allowed",
   "no_such_participant",
   "removed",
+  "not_ready",
 ]);
 
 /** The reply to a command: `ok` with the new sequence number, or a named error. */

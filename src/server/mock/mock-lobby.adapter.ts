@@ -2,6 +2,8 @@ import type { z } from "zod";
 import { isNameAllowed } from "../protocol/display-name.service";
 import type { LobbyAdapter } from "../protocol/lobby.adapter";
 import { MAX_PARTICIPANTS } from "../protocol/lobby-limits.const";
+import { MS_PER_SECOND } from "../protocol/phase-flow.const";
+import { deadlineSeconds, nextPhase } from "../protocol/phase-flow.service";
 import {
   Command,
   type CommandResult,
@@ -14,9 +16,34 @@ import {
 } from "../protocol/protocol.schema";
 
 /**
+ * Anything that can tell the time in milliseconds. It is a set of methods (behaviour), so it is an interface rather
+ * than a schema.
+ */
+export interface Clock {
+  /**
+   * Reads the current time.
+   *
+   * @returns Milliseconds on this clock.
+   */
+  now(): number;
+}
+
+/** The real clock: the time on the server, used by the running mock. */
+export class RealClock implements Clock {
+  /**
+   * Reads the real time.
+   *
+   * @returns Milliseconds since 1970.
+   */
+  now() {
+    return Date.now();
+  }
+}
+
+/**
  * A clock we control by hand, so tests replay the same story with the same times every run.
  */
-export class FakeClock {
+export class FakeClock implements Clock {
   private elapsedMs = 0;
   /**
    * Reads the current fake time.
@@ -55,6 +82,8 @@ export class MockLobby implements LobbyAdapter {
   private readonly ratings: Record<string, number> = { "mock-cricketer": 97 };
 
   private phase: Phase = "lobby";
+  /** When the current stage's Deadline falls, or null when it has none. A Deadline never moves the stage on by itself. */
+  private deadlineAt: number | null = null;
   private people: Person[] = [];
   private log: Delta[] = [];
   /** Which public id each session ID maps to. A session ID is a secret (the visitor's cookie), so everyone else sees only the public id, such as "p2". */
@@ -70,7 +99,7 @@ export class MockLobby implements LobbyAdapter {
    * @param timing - Standard or Relaxed Deadlines, chosen when the Lobby was created.
    */
   constructor(
-    private readonly clock = new FakeClock(),
+    private readonly clock: Clock = new FakeClock(),
     private readonly code = "MOCK22",
     private readonly timing: Timing = "standard",
   ) {
@@ -89,6 +118,24 @@ export class MockLobby implements LobbyAdapter {
     const id = `p${this.joinedCount}`;
     this.publicIds.set(viewer, id);
     return id;
+  }
+
+  /**
+   * Checks whether every human has Locked a Franchise.
+   *
+   * @returns True when nobody is still choosing.
+   */
+  private everyoneLocked(): boolean {
+    return this.people.every((person) => person.locked);
+  }
+
+  /**
+   * Checks whether the current stage's Deadline has passed.
+   *
+   * @returns True when there is a Deadline and the clock is past it.
+   */
+  private deadlinePassed(): boolean {
+    return this.deadlineAt !== null && this.clock.now() >= this.deadlineAt;
   }
 
   /** The number of the latest event (0 when nothing has happened yet). */
@@ -165,15 +212,18 @@ export class MockLobby implements LobbyAdapter {
       }
       case "advance": {
         if (!me.isAdmin) return { ok: false, error: "not_admin" };
-        const next: Phase | null =
-          this.phase === "lobby"
-            ? "franchise-selection"
-            : this.phase === "franchise-selection"
-              ? "auction"
-              : null;
+        const next = nextPhase(this.phase);
         if (!next) return { ok: false, error: "wrong_phase" };
+        if (
+          this.phase === "franchise-selection" &&
+          !this.everyoneLocked() &&
+          !this.deadlinePassed()
+        )
+          return { ok: false, error: "not_ready" };
         this.phase = next;
-        this.emit({ type: "phase", phase: next });
+        const seconds = deadlineSeconds(next, this.timing);
+        this.deadlineAt = seconds === null ? null : this.clock.now() + seconds * MS_PER_SECOND;
+        this.emit({ type: "phase", phase: next, deadlineAt: this.deadlineAt });
         return { ok: true, seq: this.seq };
       }
       case "remove": {
@@ -224,6 +274,8 @@ export class MockLobby implements LobbyAdapter {
       code: this.code,
       timing: this.timing,
       capacity: MAX_PARTICIPANTS,
+      deadlineAt: this.deadlineAt,
+      serverNow: this.clock.now(),
       you: this.publicIds.get(viewer) ?? null,
       phase: this.phase,
       participants: this.people.map((person) => ({ ...person })),

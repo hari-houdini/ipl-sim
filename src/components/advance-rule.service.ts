@@ -12,7 +12,7 @@ import type { Snapshot } from "../server/protocol/protocol.schema";
 export function advanceBlockReason(snapshot: Snapshot, deadlinePassed: boolean): string | null {
   if (snapshot.phase !== "franchise-selection" || deadlinePassed) return null;
   const waiting = snapshot.participants
-    .filter((person) => !person.locked)
+    .filter((person) => !person.isBot && !person.locked)
     .map((person) => person.name);
   if (waiting.length === 0) return null;
   const names =

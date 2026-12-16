@@ -202,6 +202,80 @@ describe("moving between stages", () => {
   });
 });
 
+describe("when people drop out", () => {
+  /**
+   * Reads everything the polite announcement areas currently say.
+   *
+   * @returns Their text, joined.
+   */
+  function announced() {
+    return screen
+      .getAllByRole("status", { hidden: true })
+      .map((area) => area.textContent)
+      .join(" ");
+  }
+
+  /**
+   * Shows the Lobby screen for one person in a started game with Hari (Admin), Ann and Bo.
+   *
+   * @param viewer - Who is looking.
+   * @returns The hub.
+   */
+  function startedGame(viewer: string) {
+    const hub = hubWithCodes("ABC234");
+    hub.create("host", { name: "Hari", timing: "standard" });
+    hub.send("ABC234", "ann", { type: "join", name: "Ann" });
+    hub.send("ABC234", "bo", { type: "join", name: "Bo" });
+    hub.send("ABC234", "host", { type: "advance" });
+    show(hub, viewer);
+    return hub;
+  }
+
+  it("tells someone who leaves a started game that a Bot has taken over and they cannot rejoin", async () => {
+    startedGame("ann");
+    fireEvent.click(await screen.findByRole("button", { name: "Leave Lobby" }));
+    expect(await screen.findByText(/A Bot has taken over your Franchise/)).toBeTruthy();
+    expect(screen.getByText(/cannot rejoin/i)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Join Lobby" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Back to Home" })).toBeTruthy();
+  });
+
+  it("tells someone who left before the game started that they left, and lets them go home", async () => {
+    const hub = lobbyWithAnn();
+    show(hub, "ann");
+    fireEvent.click(await screen.findByRole("button", { name: "Leave Lobby" }));
+    expect(await screen.findByText(/You left the Lobby/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to Home" })).toBeTruthy();
+  });
+
+  it("shows everyone else a Bot badge and announces it politely", async () => {
+    const hub = startedGame("host");
+    await screen.findByText("Ann");
+    hub.send("ABC234", "ann", { type: "leave" });
+    expect(await screen.findByText("Bot")).toBeTruthy();
+    await waitFor(() => expect(announced()).toMatch(/Ann left, and a Bot took over/));
+  });
+
+  it("makes another human the Admin when the Admin leaves, tells everyone, and gives them the controls", async () => {
+    const hub = startedGame("ann");
+    expect(await screen.findByText(/Waiting for the Admin to move on/)).toBeTruthy();
+    hub.send("ABC234", "host", { type: "leave" });
+    expect(await screen.findByRole("button", { name: "Advance to Auction" })).toBeTruthy();
+    expect(announced()).toMatch(/Ann is now the Admin/);
+  });
+
+  it("shows a clear 'this Lobby has ended' screen once no humans remain", async () => {
+    const hub = lobbyWithAnn();
+    hub.send("ABC234", "host", { type: "advance" });
+    show(hub, "stranger");
+    await screen.findByText(/started/i);
+    hub.send("ABC234", "ann", { type: "leave" });
+    hub.send("ABC234", "host", { type: "leave" });
+    expect(await screen.findByText(/This Lobby has ended/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to Home" })).toBeTruthy();
+  });
+});
+
 describe("opening a Lobby link", () => {
   it("offers a join form to someone who is not in the Lobby yet", async () => {
     const hub = lobbyWithAnn();

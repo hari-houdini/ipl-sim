@@ -17,6 +17,21 @@ import WaitingForAdmin from "./waiting-for-admin.component";
 /** How often the screen asks the game for news, in milliseconds. The real game core will stream instead. */
 export const POLL_MS = 1500;
 
+/** Why this screen stopped showing the Lobby: it is not there, it ended, a Bot took the viewer's place, the Admin removed them, or they left. */
+type GoneReason = "missing" | "ended" | "replaced" | "removed" | "left";
+
+/** What each way of being gone tells the person, and what to do next. */
+const GONE_MESSAGES: Record<GoneReason, FriendlyMessage> = {
+  missing: messageFor("lobby_not_found"),
+  ended: messageFor("lobby_ended"),
+  replaced: messageFor("replaced"),
+  removed: messageFor("removed"),
+  left: {
+    problem: "You left the Lobby.",
+    action: "You can join again with the code while the game has not started, or go back to Home.",
+  },
+};
+
 /** The inputs the Lobby screen accepts. */
 interface LobbyScreenProps {
   /** The Lobby code from the address. */
@@ -47,14 +62,14 @@ export default function LobbyScreen({
 }: LobbyScreenProps) {
   const hydrated = useHydrated();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
-  const [missing, setMissing] = useState(false);
   const [offline, setOffline] = useState(false);
-  const [removed, setRemoved] = useState(false);
+  const [gone, setGone] = useState<GoneReason | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [problem, setProblem] = useState<FriendlyMessage | null>(null);
   const [joinName, setJoinName] = useState("");
   const latest = useRef<Snapshot | null>(null);
   const wasParticipant = useRef(false);
+  const leaving = useRef(false);
   const remaining = useCountdown(snapshot?.deadlineAt ?? null, snapshot?.serverNow ?? 0, {
     now,
     tickMs: clockTickMs,
@@ -66,7 +81,8 @@ export default function LobbyScreen({
       const current = latest.current;
       // Someone not in the Lobby yet has no id to keep up to date, so they always get a fresh snapshot.
       let reply = await transport.connect(code, current?.you ? current.seq : undefined);
-      if (reply.kind === "missing") return setMissing(true);
+      if (reply.kind === "missing" || reply.kind === "ended" || reply.kind === "replaced")
+        return setGone(reply.kind);
       let next: Snapshot | null = null;
       if (reply.kind === "snapshot") next = reply.snapshot;
       else if (current) {
@@ -82,7 +98,7 @@ export default function LobbyScreen({
       setOffline(false);
       if (!next) return;
       const isParticipant = next.participants.some((person) => person.id === next.you);
-      if (wasParticipant.current && !isParticipant) setRemoved(true);
+      if (wasParticipant.current && !isParticipant) setGone(leaving.current ? "left" : "removed");
       wasParticipant.current = isParticipant;
       latest.current = next;
       setSnapshot(next);
@@ -92,11 +108,11 @@ export default function LobbyScreen({
   }, [code, transport]);
 
   useEffect(() => {
-    if (removed || missing) return;
+    if (gone) return;
     refresh();
     const timer = setInterval(refresh, pollMs);
     return () => clearInterval(timer);
-  }, [refresh, pollMs, removed, missing]);
+  }, [refresh, pollMs, gone]);
 
   /**
    * Sends a command and shows the refusal, if any, then refreshes.
@@ -105,6 +121,7 @@ export default function LobbyScreen({
    */
   async function act(command: Command) {
     setProblem(null);
+    if (command.type === "leave") leaving.current = true;
     try {
       const result = await transport.send(code, command);
       if (!result.ok) setProblem(messageFor(result.error));
@@ -116,19 +133,10 @@ export default function LobbyScreen({
 
   /** The link every dead end offers. */
   const home = <a href="/">Back to Home</a>;
-  if (missing) {
-    const message = messageFor("lobby_not_found");
+  if (gone) {
     return (
       <div data-hydrated={hydrated}>
-        <Alert message={message} />
-        <p>{home}</p>
-      </div>
-    );
-  }
-  if (removed) {
-    return (
-      <div data-hydrated={hydrated}>
-        <Alert message={messageFor("removed")} />
+        <Alert message={GONE_MESSAGES[gone]} />
         <p>{home}</p>
       </div>
     );
@@ -166,6 +174,7 @@ export default function LobbyScreen({
               <span>{person.name}</span>
               {person.id === snapshot.you ? <span className="muted"> (you)</span> : null}
               {person.isAdmin ? <span className="badge">Admin</span> : null}
+              {person.isBot ? <span className="badge">Bot</span> : null}
               {person.locked ? <span className="muted"> Locked {person.franchise}</span> : null}
               {me?.isAdmin && !started && person.id !== snapshot.you ? (
                 <button
@@ -192,12 +201,23 @@ export default function LobbyScreen({
           />
         )
       ) : (
-        <StageSection
-          snapshot={snapshot}
-          isAdmin={me.isAdmin}
-          remainingMs={remaining}
-          onAdvance={() => act({ type: "advance" })}
-        />
+        <>
+          <StageSection
+            snapshot={snapshot}
+            isAdmin={me.isAdmin}
+            remainingMs={remaining}
+            onAdvance={() => act({ type: "advance" })}
+          />
+          <p>
+            <button
+              type="button"
+              className="button button-quiet"
+              onClick={() => act({ type: "leave" })}
+            >
+              Leave Lobby
+            </button>
+          </p>
+        </>
       )}
     </div>
   );

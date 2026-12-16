@@ -88,3 +88,42 @@ test.describe("moving on from the Lobby", () => {
     expect(audit.violations.map((violation) => violation.id)).toEqual([]);
   });
 });
+
+test.describe("dropping out", () => {
+  test("someone who leaves a started game is told a Bot took over, and the Admin sees the Bot", async ({
+    browser,
+  }) => {
+    const host = await (await browser.newContext()).newPage();
+    await host.goto("/");
+    await expect(host.locator("[data-hydrated=true]")).toBeVisible();
+    await host.locator("#create-name").fill("Hari");
+    await host.getByRole("button", { name: "Create Lobby" }).click();
+    const code = (await host.locator(".code").textContent()) ?? "";
+
+    const friend = await (await browser.newContext()).newPage();
+    await friend.goto(`/lobby/${code}`);
+    await expect(friend.locator("[data-hydrated=true]")).toBeVisible();
+    await friend.locator("#lobby-join-name").fill("Ann");
+    await friend.getByRole("button", { name: "Join Lobby" }).click();
+    await expect(friend.getByRole("button", { name: "Leave Lobby" })).toBeVisible();
+
+    await host.getByRole("button", { name: "Start game" }).click();
+    await expect(friend.getByRole("heading", { name: "Franchise selection" })).toBeVisible();
+
+    await friend.getByRole("button", { name: "Leave Lobby" }).click();
+    await expect(friend.getByText(/A Bot has taken over your Franchise/)).toBeVisible();
+    await expect(friend.getByRole("button", { name: "Join Lobby" })).toHaveCount(0);
+    await friend.reload();
+    await expect(friend.getByText(/A Bot has taken over your Franchise/)).toBeVisible();
+    const audit = await new AxeBuilder({ page: friend })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(audit.violations.map((violation) => violation.id)).toEqual([]);
+
+    await expect(host.getByText("Bot", { exact: true })).toBeVisible();
+    await host.getByRole("button", { name: "Leave Lobby" }).click();
+    await expect(host.getByText(/A Bot has taken over your Franchise/)).toBeVisible();
+    await friend.goto(`/lobby/${code}`);
+    await expect(friend.getByText(/This Lobby has ended|A Bot has taken over/)).toBeVisible();
+  });
+});

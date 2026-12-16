@@ -5,11 +5,11 @@
 **Blocked by:**
 - 08: Home and Lobby screens
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Parent:** the spec in the same folder.
 
-- [ ] A refresh or brief drop restores the same Participant and state
-- [ ] After the grace period or an explicit Leave, the person sees that a Bot has taken over and that they cannot rejoin
-- [ ] If the Admin leaves, another human becomes Admin and everyone is told
-- [ ] When no humans remain, or the Lobby was removed, a clear 'this lobby has ended' screen appears
+- [x] A refresh or brief drop restores the same Participant and state
+- [x] After the grace period or an explicit Leave, the person sees that a Bot has taken over and that they cannot rejoin
+- [x] If the Admin leaves, another human becomes Admin and everyone is told
+- [x] When no humans remain, or the Lobby was removed, a clear 'this lobby has ended' screen appears

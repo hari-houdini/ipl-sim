@@ -32,6 +32,13 @@ function applyOne(snapshot: Snapshot, delta: Delta): Snapshot {
     case "left":
     case "removed":
       return { ...snapshot, participants: participants.filter((person) => person.id !== delta.id) };
+    case "botTookOver":
+      return {
+        ...snapshot,
+        participants: participants.map((person) =>
+          person.id === delta.id ? { ...person, isBot: true } : person,
+        ),
+      };
     case "adminChanged":
       return {
         ...snapshot,
@@ -76,6 +83,10 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
     } else if (delta.type === "left") sentences.push(`${names.get(delta.id) ?? "Someone"} left.`);
     else if (delta.type === "removed") {
       sentences.push(`${names.get(delta.id) ?? "Someone"} was removed by the Admin.`);
+    } else if (delta.type === "botTookOver") {
+      sentences.push(
+        `${names.get(delta.id) ?? "Someone"} left, and a Bot took over their Franchise.`,
+      );
     } else if (delta.type === "adminChanged") {
       sentences.push(`${names.get(delta.id) ?? "Someone"} is now the Admin.`);
     }

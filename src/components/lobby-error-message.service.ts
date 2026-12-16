@@ -55,6 +55,15 @@ const MESSAGES: Record<ErrorCode, FriendlyMessage> = {
     problem: "That person is no longer in the Lobby.",
     action: "The list has been refreshed; try again if needed.",
   },
+  replaced: {
+    problem: "A Bot has taken over your Franchise.",
+    action:
+      "You were away too long, or you left, so you cannot rejoin this Lobby. Go back to Home to start or join another.",
+  },
+  lobby_ended: {
+    problem: "This Lobby has ended.",
+    action: "Nobody is left in it. Go back to Home to start or join another.",
+  },
   not_ready: {
     problem: "Not everyone is ready.",
     action: "Wait until every Participant has Locked a Franchise, or until the Deadline passes.",
@@ -86,3 +95,9 @@ const MESSAGES: Record<ErrorCode, FriendlyMessage> = {
 export function messageFor(code: ErrorCode): FriendlyMessage {
   return MESSAGES[code];
 }
+
+/** What someone is told after they leave, or drop out of, a Lobby that has not started: they may join again. */
+export const LEFT_MESSAGE: FriendlyMessage = {
+  problem: "You left the Lobby.",
+  action: "You can join again with the code while the game has not started, or go back to Home.",
+};

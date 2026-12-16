@@ -1,7 +1,7 @@
 import type { z } from "zod";
 import { isNameAllowed } from "../protocol/display-name.service";
 import type { LobbyAdapter } from "../protocol/lobby.adapter";
-import { MAX_PARTICIPANTS } from "../protocol/lobby-limits.const";
+import { MAX_PARTICIPANTS, RECONNECT_GRACE_MS } from "../protocol/lobby-limits.const";
 import { MS_PER_SECOND } from "../protocol/phase-flow.const";
 import { deadlineSeconds, nextPhase } from "../protocol/phase-flow.service";
 import {
@@ -90,6 +90,12 @@ export class MockLobby implements LobbyAdapter {
   private readonly publicIds = new Map<string, string>();
   /** Sessions the Admin removed; they may not join again. */
   private readonly removedViewers = new Set<string>();
+  /** Sessions whose place a Bot has taken over; they may not come back. */
+  private readonly replacedViewers = new Set<string>();
+  /** The last time each Participant (by public id) was heard from, for the grace period. */
+  private readonly lastSeen = new Map<string, number>();
+  /** True once no humans remain. */
+  private ended = false;
   /** How many people have ever joined, so public ids are never reused. */
   private joinedCount = 0;
 
@@ -121,12 +127,90 @@ export class MockLobby implements LobbyAdapter {
   }
 
   /**
-   * Checks whether every human has Locked a Franchise.
+   * Checks whether every human has Locked a Franchise. Bots are not waited for.
    *
-   * @returns True when nobody is still choosing.
+   * @returns True when no human is still choosing.
    */
   private everyoneLocked(): boolean {
-    return this.people.every((person) => person.locked);
+    return this.people.every((person) => person.isBot || person.locked);
+  }
+
+  /**
+   * Notes that a viewer was just heard from, so their grace period starts again.
+   *
+   * @param viewer - The viewer's session ID.
+   */
+  private touch(viewer: string) {
+    const id = this.publicIds.get(viewer);
+    if (id) this.lastSeen.set(id, this.clock.now());
+  }
+
+  /**
+   * Takes a Participant out of the human seats. Before the game starts their place is simply freed; afterwards a Bot
+   * takes it over for good and their session may never return. If they were the Admin, another human becomes Admin;
+   * if no humans remain, the Lobby ends.
+   *
+   * @param person - Who is going.
+   */
+  private drop(person: Person) {
+    const sessions = [...this.publicIds]
+      .filter(([, id]) => id === person.id)
+      .map(([session]) => session);
+    for (const session of sessions) this.publicIds.delete(session);
+    if (this.phase === "lobby") {
+      this.people = this.people.filter((other) => other.id !== person.id);
+      this.emit({ type: "left", id: person.id });
+    } else {
+      person.isBot = true;
+      for (const session of sessions) this.replacedViewers.add(session);
+      this.emit({ type: "botTookOver", id: person.id });
+    }
+    this.passAdminOn(person);
+  }
+
+  /**
+   * If the person going was the Admin, hands the role to the first human left (never a Bot) and says so. If no human is
+   * left at all, the Lobby ends. The Lobby ends as soon as the last human is replaced, as `docs/game-flow.md` draws
+   * it; the spec's five minutes with nobody connected is covered by the 60 second grace period coming first.
+   *
+   * @param person - Who has just gone.
+   */
+  private passAdminOn(person: Person) {
+    const heir = this.people.find((other) => !other.isBot);
+    if (person.isAdmin && heir) {
+      person.isAdmin = false;
+      heir.isAdmin = true;
+      this.emit({ type: "adminChanged", id: heir.id });
+    }
+    if (!heir && this.people.length > 0) this.ended = true;
+  }
+
+  /**
+   * The one gate every ask passes through: replaces anyone who has been away too long, then says whether this viewer is
+   * barred. Someone a Bot replaced is told that, even if the Lobby has since ended; anyone else learns the Lobby has ended. A viewer who gets through is marked as heard from.
+   *
+   * @param viewer - The viewer's session ID.
+   * @returns Why they are barred, or null when they may carry on.
+   */
+  private admit(viewer: string): "replaced" | "ended" | null {
+    this.sweep();
+    if (this.replacedViewers.has(viewer)) return "replaced";
+    if (this.ended) return "ended";
+    this.touch(viewer);
+    return null;
+  }
+
+  /**
+   * Replaces anyone who has been away longer than the grace period. Runs whenever anyone asks anything, because the
+   * mock has no background timer.
+   */
+  private sweep() {
+    const now = this.clock.now();
+    for (const person of [...this.people]) {
+      if (person.isBot) continue;
+      const seen = this.lastSeen.get(person.id);
+      if (seen !== undefined && now - seen > RECONNECT_GRACE_MS) this.drop(person);
+    }
   }
 
   /**
@@ -163,6 +247,9 @@ export class MockLobby implements LobbyAdapter {
     const parsed = Command.safeParse(raw);
     if (!parsed.success) return { ok: false, error: "invalid_command" };
     const cmd = parsed.data;
+    const barred = this.admit(viewer);
+    if (barred === "ended") return { ok: false, error: "lobby_ended" };
+    if (barred) return { ok: false, error: barred };
     const myId = this.publicIds.get(viewer);
     const me = this.people.find((person) => person.id === myId);
 
@@ -180,8 +267,10 @@ export class MockLobby implements LobbyAdapter {
         franchise: null,
         locked: false,
         isAdmin: this.people.length === 0,
+        isBot: false,
       };
       this.people.push(person);
+      this.touch(viewer);
       this.emit({ type: "joined", participant: { ...person } });
       return { ok: true, seq: this.seq };
     }
@@ -241,14 +330,7 @@ export class MockLobby implements LobbyAdapter {
         return { ok: true, seq: this.seq };
       }
       case "leave": {
-        this.people = this.people.filter((person) => person.id !== me.id);
-        this.publicIds.delete(viewer);
-        this.emit({ type: "left", id: me.id });
-        const heir = this.people[0];
-        if (me.isAdmin && heir) {
-          heir.isAdmin = true;
-          this.emit({ type: "adminChanged", id: heir.id });
-        }
+        this.drop(me);
         return { ok: true, seq: this.seq };
       }
       default:
@@ -265,6 +347,8 @@ export class MockLobby implements LobbyAdapter {
    * @returns The events they missed (in order), or a full snapshot if they have no valid number.
    */
   connect(viewer: string, lastSeq?: number): Resume {
+    const barred = this.admit(viewer);
+    if (barred) return { kind: barred };
     if (lastSeq !== undefined && lastSeq >= 0 && lastSeq <= this.seq) {
       return { kind: "deltas", deltas: this.log.filter((delta) => delta.seq > lastSeq) };
     }

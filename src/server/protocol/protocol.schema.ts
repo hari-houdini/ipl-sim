@@ -46,6 +46,8 @@ export const ParticipantView = z.object({
   franchise: FranchiseCode.nullable(),
   locked: z.boolean(),
   isAdmin: z.boolean(),
+  /** True once a Bot has taken over this Participant's place (they left, or were away longer than the grace period). */
+  isBot: z.boolean(),
 });
 
 /** A full picture of the Lobby for one viewer at one moment, tagged with its sequence number. It holds only what that viewer may see (a view model). */
@@ -92,6 +94,10 @@ export const Delta = z.discriminatedUnion("type", [
     id: ParticipantId,
   }),
   DeltaBase.extend({
+    type: z.literal("botTookOver"),
+    id: ParticipantId,
+  }),
+  DeltaBase.extend({
     type: z.literal("adminChanged"),
     id: ParticipantId,
   }),
@@ -120,6 +126,8 @@ export const ErrorCode = z.enum([
   "no_such_participant",
   "removed",
   "not_ready",
+  "replaced",
+  "lobby_ended",
 ]);
 
 /** The reply to a command: `ok` with the new sequence number, or a named error. */
@@ -132,6 +140,10 @@ export const CommandResult = z.discriminatedUnion("ok", [
 export const Resume = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("snapshot"), snapshot: Snapshot }),
   z.object({ kind: z.literal("deltas"), deltas: z.array(Delta) }),
+  /** A Bot has taken over this viewer's place; they cannot come back. */
+  z.object({ kind: z.literal("replaced") }),
+  /** No humans remain, so the Lobby is over. */
+  z.object({ kind: z.literal("ended") }),
 ]);
 
 /** A command message, as a TypeScript type (no runtime cost in the browser). */

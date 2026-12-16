@@ -14,8 +14,8 @@ const base: Snapshot = {
   you: "ann",
   phase: "lobby",
   participants: [
-    { id: "host", name: "Hari", franchise: null, locked: false, isAdmin: true },
-    { id: "ann", name: "Ann", franchise: null, locked: false, isAdmin: false },
+    { id: "host", name: "Hari", franchise: null, locked: false, isAdmin: true, isBot: false },
+    { id: "ann", name: "Ann", franchise: null, locked: false, isAdmin: false, isBot: false },
   ],
 };
 
@@ -28,12 +28,35 @@ const base: Snapshot = {
  */
 const delta = (seq: number, rest: Record<string, unknown>) => ({ seq, at: 0, ...rest }) as Delta;
 
+describe("presence changes", () => {
+  it("marks a Participant as a Bot when one takes over, and says so", () => {
+    const deltas = [delta(3, { type: "botTookOver", id: "ann" })];
+    const next = applyDeltas(base, deltas);
+    expect(next?.participants.find((person) => person.id === "ann")?.isBot).toBe(true);
+    expect(next?.participants.find((person) => person.id === "host")?.isBot).toBe(false);
+    expect(describeChanges(base, deltas)).toBe("Ann left, and a Bot took over their Franchise.");
+  });
+
+  it("announces who the new Admin is after a handover", () => {
+    expect(describeChanges(base, [delta(3, { type: "adminChanged", id: "ann" })])).toBe(
+      "Ann is now the Admin.",
+    );
+  });
+});
+
 describe("applying deltas to a snapshot", () => {
   it("adds a Participant who joined", () => {
     const next = applyDeltas(base, [
       delta(3, {
         type: "joined",
-        participant: { id: "bo", name: "Bo", franchise: null, locked: false, isAdmin: false },
+        participant: {
+          id: "bo",
+          name: "Bo",
+          franchise: null,
+          locked: false,
+          isAdmin: false,
+          isBot: false,
+        },
       }),
     ]);
     expect(next?.participants.map((person) => person.name)).toEqual(["Hari", "Ann", "Bo"]);
@@ -84,7 +107,14 @@ describe("describing changes for a screen reader", () => {
     const deltas = [
       delta(3, {
         type: "joined",
-        participant: { id: "bo", name: "Bo", franchise: null, locked: false, isAdmin: false },
+        participant: {
+          id: "bo",
+          name: "Bo",
+          franchise: null,
+          locked: false,
+          isAdmin: false,
+          isBot: false,
+        },
       }),
       delta(4, { type: "removed", id: "ann" }),
       delta(5, { type: "left", id: "host" }),

@@ -26,6 +26,7 @@ function lobby(phase: Snapshot["phase"], locked: string[]): Snapshot {
       franchise: locked.includes(name) ? "MI" : null,
       locked: locked.includes(name),
       isAdmin: index === 0,
+      isBot: false,
     })),
   };
 }
@@ -44,6 +45,15 @@ describe("when the Admin must wait", () => {
     expect(advanceBlockReason(lobby("franchise-selection", []), false)).toMatch(
       /Waiting for Hari, Ann and Bo to Lock/,
     );
+  });
+
+  it("does not wait for Bots", () => {
+    const view = lobby("franchise-selection", ["Hari"]);
+    view.participants = view.participants.map((person) => ({
+      ...person,
+      isBot: person.name !== "Hari",
+    }));
+    expect(advanceBlockReason(view, false)).toBeNull();
   });
 
   it("lets the Admin go once everyone has Locked", () => {

@@ -1,24 +1,15 @@
-import { devPack } from "../data-pack/dev-pack.const";
+import { devPack, FIXTURE_RULES } from "../data-pack/dev-pack.const";
 import { type Lot, openLot, PREVIEW_MS, placeBid } from "../game/lot-timer.engine";
 import { nextBidLakh } from "../game/price-ladder.engine";
 import { nextRandom, seedFromText } from "../game/seeded-random.engine";
-import type { AuctionView, CricketerView, Delta, ErrorCode } from "../protocol/protocol.schema";
-
-/** Like `Omit`, but applied to each member of a union separately, so every event keeps its own fields. */
-export type DistributiveOmit<Union, Key extends keyof Union> = Union extends unknown
-  ? Omit<Union, Key>
-  : never;
-
-/** Something that happened in the Auction, with the moment it was due (which can be earlier than now, because the mock only catches up when asked). */
-export interface AuctionEvent {
-  /** When it happened, on the server's clock. */
-  at: number;
-  /** The change to record, without its number and time. */
-  change: DistributiveOmit<Delta, "seq" | "at">;
-}
-
-/** How many of the strongest Cricketers form the Marquee Set in the small fixture pack (the real pack has thirty). */
-const MOCK_MARQUEE_COUNT = 6;
+import type {
+  AuctionEvent,
+  AuctionLotView,
+  AuctionView,
+  CricketerView,
+  ErrorCode,
+  LotResult,
+} from "../protocol/protocol.schema";
 
 /**
  * A scripted Auction for the mock: it lines up the Cricketers (Marquee, then Capped, then Uncapped, shuffled by the Lobby
@@ -26,13 +17,23 @@ const MOCK_MARQUEE_COUNT = 6;
  * so it catches up whenever it is asked. It shows only the permitted facts about a Cricketer.
  */
 export class MockAuction {
+  /** The Cricketers in the order they come up. */
   private readonly queue: CricketerView[];
+  /** Which Cricketer is on the block (-1 before the first Lot opens). */
   private index = -1;
+  /** The Lot on the block, or null between Lots and once the Auction is over. */
   private lot: Lot | null = null;
+  /** How many Lots have closed. */
   private lotsDone = 0;
+  /** True once the last Lot has closed. */
   private finished = false;
+  /** How the last Lot ended, or null before any has. */
+  private lastResult: LotResult | null = null;
 
   /**
+   * Lines up the Cricketers: the strongest (Marquee) first, then the other Capped, then the Uncapped, each group shuffled
+   * by the Lobby code so every Lobby gets its own order.
+   *
    * @param code - The Lobby code, which seeds the order of the Lots.
    */
   constructor(code: string) {
@@ -42,9 +43,15 @@ export class MockAuction {
       ...cricketer.visible,
     }));
     const strongest = [...all].sort((first, second) => second.overall - first.overall);
-    const marquee = strongest.slice(0, MOCK_MARQUEE_COUNT);
-    const rest = strongest.slice(MOCK_MARQUEE_COUNT);
+    const marquee = strongest.slice(0, FIXTURE_RULES.marquee);
+    const rest = strongest.slice(FIXTURE_RULES.marquee);
     let state = seedFromText(code);
+    /**
+     * Shuffles a group with the Lobby's seeded random stream.
+     *
+     * @param group - The Cricketers to shuffle.
+     * @returns A shuffled copy.
+     */
     const shuffle = (group: CricketerView[]) => {
       const copy = [...group];
       for (let position = copy.length - 1; position > 0; position -= 1) {
@@ -86,13 +93,7 @@ export class MockAuction {
     }
     this.lot = openLot(this.index + 1, at);
     return [
-      {
-        at,
-        change: {
-          type: "lotOpened",
-          lot: this.lotView() as NonNullable<ReturnType<MockAuction["lotView"]>>,
-        },
-      },
+      { at, change: { type: "lotOpened", lot: this.viewOf(this.lot, this.queue[this.index]) } },
     ];
   }
 
@@ -119,16 +120,13 @@ export class MockAuction {
       const closed = this.lot;
       const cricketer = this.queue[this.index];
       this.lotsDone += 1;
-      events.push({
-        at: closed.deadline,
-        change: {
-          type: "lotClosed",
-          lot: closed.lot,
-          cricketerName: cricketer.name,
-          winnerId: closed.leader,
-          amountLakh: closed.leader ? closed.amount : null,
-        },
-      });
+      this.lastResult = {
+        lot: closed.lot,
+        cricketerName: cricketer.name,
+        winnerId: closed.leader,
+        amountLakh: closed.leader ? closed.amount : null,
+      };
+      events.push({ at: closed.deadline, change: { type: "lotClosed", ...this.lastResult } });
       events.push(...this.openNext(closed.deadline));
     }
     return events;
@@ -187,14 +185,13 @@ export class MockAuction {
   }
 
   /**
-   * The Lot on the block as everyone sees it.
+   * Describes a Lot as everyone sees it.
    *
-   * @returns The Lot, or null when none is open.
+   * @param lot - The Lot's clock and top bid.
+   * @param cricketer - The Cricketer on the block.
+   * @returns The Lot view.
    */
-  lotView() {
-    const cricketer = this.current();
-    const lot = this.lot;
-    if (!lot || !cricketer) return null;
+  private viewOf(lot: Lot, cricketer: CricketerView): AuctionLotView {
     return {
       lot: lot.lot,
       cricketer,
@@ -202,7 +199,7 @@ export class MockAuction {
       endsAt: lot.deadline,
       currentBidLakh: lot.leader ? lot.amount : null,
       leaderId: lot.leader,
-      nextBidLakh: this.nextBid() ?? cricketer.basePriceLakh,
+      nextBidLakh: nextBidLakh(lot.leader ? lot.amount : null, cricketer.basePriceLakh),
     };
   }
 
@@ -213,10 +210,11 @@ export class MockAuction {
    */
   view(): AuctionView {
     return {
-      lot: this.lotView(),
+      lot: this.lot ? this.viewOf(this.lot, this.queue[this.index]) : null,
       lotsDone: this.lotsDone,
       lotsTotal: this.queue.length,
       finished: this.finished,
+      lastResult: this.lastResult,
     };
   }
 }

@@ -5,8 +5,16 @@ import {
   SECONDS_PER_MINUTE,
 } from "../server/protocol/phase-flow.const";
 
-/** The moments (seconds left) at which assistive technology is told the time, largest first, with what it hears. */
-const MILESTONES: readonly { seconds: number; text: string }[] = [
+/** One moment a screen reader is told the time, and what it hears. */
+export interface Milestone {
+  /** Whole seconds left at which it is spoken. */
+  seconds: number;
+  /** What is spoken. */
+  text: string;
+}
+
+/** The moments (seconds left) at which assistive technology is told the time for a stage Deadline. */
+export const DEADLINE_MILESTONES: readonly Milestone[] = [
   { seconds: SECONDS_PER_MINUTE, text: "1 minute left." },
   { seconds: HALF_MINUTE_SECONDS, text: "30 seconds left." },
   { seconds: FINAL_COUNTDOWN_SECONDS, text: "10 seconds left." },
@@ -56,11 +64,16 @@ export function formatClock(ms: number): string {
  *
  * @param previousSeconds - Whole seconds left at the last tick.
  * @param seconds - Whole seconds left now.
+ * @param milestones - The moments to speak at, largest first (a stage Deadline by default).
  * @returns A short sentence, or an empty string when no milestone was crossed.
  */
-export function announcementCrossing(previousSeconds: number, seconds: number): string {
+export function announcementCrossing(
+  previousSeconds: number,
+  seconds: number,
+  milestones: readonly Milestone[] = DEADLINE_MILESTONES,
+): string {
   if (seconds >= previousSeconds) return "";
-  const crossed = MILESTONES.filter(
+  const crossed = milestones.filter(
     (milestone) => previousSeconds > milestone.seconds && seconds <= milestone.seconds,
   );
   return crossed.at(-1)?.text ?? "";

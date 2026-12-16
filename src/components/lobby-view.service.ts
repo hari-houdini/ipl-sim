@@ -1,8 +1,15 @@
 import type { AuctionView, Delta, Snapshot } from "../server/protocol/protocol.schema";
+import { ALL_LOTS_DONE_TEXT } from "./auction-text.const";
 import { formatLakh } from "./money.service";
 
 /** The Auction before any Lot has opened, for a client that missed its start. */
-const EMPTY_AUCTION: AuctionView = { lot: null, lotsDone: 0, lotsTotal: 0, finished: false };
+const EMPTY_AUCTION: AuctionView = {
+  lot: null,
+  lotsDone: 0,
+  lotsTotal: 0,
+  finished: false,
+  lastResult: null,
+};
 
 /**
  * Brings a snapshot up to date by applying the events that came after it, in order.
@@ -145,7 +152,7 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
           : `${delta.cricketerName} went unsold.`,
       );
     } else if (delta.type === "auctionFinished") {
-      sentences.push("All Lots are done.");
+      sentences.push(ALL_LOTS_DONE_TEXT);
     } else if (delta.type === "locked") {
       sentences.push(`${names.get(delta.id) ?? "Someone"} locked ${delta.franchise}.`);
     } else if (delta.type === "unlocked") {

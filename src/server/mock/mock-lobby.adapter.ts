@@ -7,6 +7,7 @@ import { MAX_PARTICIPANTS, RECONNECT_GRACE_MS } from "../protocol/lobby-limits.c
 import { MS_PER_SECOND } from "../protocol/phase-flow.const";
 import { deadlineSeconds, nextPhase } from "../protocol/phase-flow.service";
 import {
+  type AuctionEvent,
   Command,
   type CommandResult,
   type Delta,
@@ -16,7 +17,7 @@ import {
   type Snapshot,
   type Timing,
 } from "../protocol/protocol.schema";
-import { type AuctionEvent, type DistributiveOmit, MockAuction } from "./mock-auction.adapter";
+import { MockAuction } from "./mock-auction.adapter";
 
 /**
  * Anything that can tell the time in milliseconds. It is a set of methods (behaviour), so it is an interface rather
@@ -68,6 +69,11 @@ export class FakeClock implements Clock {
 
 /** One Participant as the mock stores them: the same fields everyone may see. */
 type Person = z.infer<typeof ParticipantView>;
+/** Like `Omit`, but applied to each member of a union separately, so every event keeps its own fields. */
+type DistributiveOmit<Union, Key extends keyof Union> = Union extends unknown
+  ? Omit<Union, Key>
+  : never;
+
 /**
  * A pretend Lobby that follows the same protocol as the real game, so screens can be built and
  * tested first. It keeps a numbered log of events and holds secrets that it never sends out.

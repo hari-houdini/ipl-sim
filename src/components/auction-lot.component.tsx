@@ -2,8 +2,10 @@ import { useId } from "react";
 import { SQUAD_SIZE } from "../server/protocol/auction-rules.const";
 import { MS_PER_SECOND } from "../server/protocol/phase-flow.const";
 import type { AuctionView, Snapshot } from "../server/protocol/protocol.schema";
+import { ALL_LOTS_DONE_TEXT, LOT_MILESTONES } from "./auction-text.const";
+import { bidBlockReason } from "./bid-rule.service";
 import { useCountdown } from "./countdown.service";
-import { formatClock } from "./deadline.service";
+import DeadlineCountdown from "./deadline-countdown.component";
 import { formatLakh } from "./money.service";
 
 /** The inputs the Auction Lot accepts. */
@@ -56,10 +58,19 @@ export default function AuctionLot({
       </strong>
     </p>
   ) : null;
+  const winner = participants.find((person) => person.id === auction.lastResult?.winnerId);
+  const result = auction.lastResult ? (
+    <p className="muted">
+      {auction.lastResult.amountLakh
+        ? `${auction.lastResult.cricketerName} sold to ${winner?.name ?? "a Participant"} for ${formatLakh(auction.lastResult.amountLakh)}.`
+        : `${auction.lastResult.cricketerName} went unsold.`}
+    </p>
+  ) : null;
   if (!lot) {
     return (
       <div>
-        <p>{auction.finished ? "All Lots are done." : "Waiting for the first Lot."}</p>
+        <p>{auction.finished ? ALL_LOTS_DONE_TEXT : "Waiting for the first Lot."}</p>
+        {result}
         {counters}
       </div>
     );
@@ -67,13 +78,14 @@ export default function AuctionLot({
   const leader = participants.find((person) => person.id === lot.leaderId);
   const previewing = (opensIn ?? 0) > 0;
   const closed = (endsIn ?? 0) === 0;
-  let reason: string | null = null;
-  if (previewing) reason = "Bidding opens when the preview ends.";
-  else if (closed) reason = "Waiting for the next Lot.";
-  else if (lot.leaderId === youId) reason = "You have the top bid.";
-  else if (me && lot.nextBidLakh > me.purseLakh)
-    reason = "You do not have enough Purse for that bid.";
-  else if (me && me.squadSize >= SQUAD_SIZE) reason = "Your Squad is full.";
+  const reason = bidBlockReason({
+    previewing,
+    closed,
+    leading: lot.leaderId === youId,
+    nextBidLakh: lot.nextBidLakh,
+    purseLakh: me?.purseLakh ?? 0,
+    squadSize: me?.squadSize ?? 0,
+  });
   const { cricketer } = lot;
   return (
     <div className="lot">
@@ -95,9 +107,11 @@ export default function AuctionLot({
           ? `Bidding opens in ${Math.ceil((opensIn ?? 0) / MS_PER_SECOND)} seconds.`
           : "Bidding is open."}
       </p>
-      <p className="clock" aria-hidden="true">
-        {formatClock(endsIn ?? 0)}
-      </p>
+      <DeadlineCountdown
+        label="Time left on this Lot"
+        remainingMs={endsIn ?? 0}
+        milestones={LOT_MILESTONES}
+      />
       <p key={lot.currentBidLakh ?? 0} className="price flash">
         {lot.currentBidLakh === null ? (
           <>No bids yet. Bidding starts at {formatLakh(lot.nextBidLakh)}.</>
@@ -124,6 +138,7 @@ export default function AuctionLot({
           {reason}
         </p>
       ) : null}
+      {result}
       {counters}
       <p className="muted">
         Lot {lot.lot} of {auction.lotsTotal}

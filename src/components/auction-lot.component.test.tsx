@@ -62,6 +62,7 @@ function show(
     onBid?: () => void;
     youId?: string;
     finished?: boolean;
+    result?: NonNullable<AuctionView["lastResult"]>;
   } = {},
 ) {
   const onBid = overrides.onBid ?? vi.fn();
@@ -73,6 +74,7 @@ function show(
         lotsDone: 1,
         lotsTotal: 24,
         finished: overrides.finished ?? false,
+        lastResult: overrides.result ?? null,
       }}
       serverNow={overrides.serverNow ?? 5000}
       participants={PEOPLE}
@@ -140,6 +142,25 @@ describe("the Lot on the block", () => {
     expect(screen.getByText(/Your Purse/)).toBeTruthy();
     expect(screen.getByText("₹100 crore")).toBeTruthy();
     expect(screen.getByText(/0 of 15/)).toBeTruthy();
+  });
+
+  it("shows how the last Lot ended where everyone can see it", () => {
+    show({
+      result: { lot: 1, cricketerName: "Fixture Cricketer 9", winnerId: "p2", amountLakh: 150 },
+    });
+    expect(screen.getByText("Fixture Cricketer 9 sold to Ann for ₹1.5 crore.")).toBeTruthy();
+  });
+
+  it("says when the last Lot went unsold", () => {
+    show({
+      result: { lot: 1, cricketerName: "Fixture Cricketer 9", winnerId: null, amountLakh: null },
+    });
+    expect(screen.getByText("Fixture Cricketer 9 went unsold.")).toBeTruthy();
+  });
+
+  it("gives screen reader users the time left on the Lot at milestones", () => {
+    show({ serverNow: 5000 });
+    expect(screen.getAllByRole("status", { hidden: true }).length).toBeGreaterThan(0);
   });
 
   it("says when every Lot is done", () => {

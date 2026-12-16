@@ -11,11 +11,30 @@ const base: Snapshot = {
   capacity: 10,
   deadlineAt: null,
   serverNow: 0,
+  auction: null,
   you: "ann",
   phase: "lobby",
   participants: [
-    { id: "host", name: "Hari", franchise: null, locked: false, isAdmin: true, isBot: false },
-    { id: "ann", name: "Ann", franchise: null, locked: false, isAdmin: false, isBot: false },
+    {
+      id: "host",
+      name: "Hari",
+      franchise: null,
+      locked: false,
+      isAdmin: true,
+      isBot: false,
+      purseLakh: 10_000,
+      squadSize: 0,
+    },
+    {
+      id: "ann",
+      name: "Ann",
+      franchise: null,
+      locked: false,
+      isAdmin: false,
+      isBot: false,
+      purseLakh: 10_000,
+      squadSize: 0,
+    },
   ],
 };
 
@@ -49,6 +68,8 @@ describe("Franchise announcements", () => {
           locked: true,
           isAdmin: false,
           isBot: true,
+          purseLakh: 10_000,
+          squadSize: 0,
         },
       });
     expect(describeChanges(base, [bot("p3", "DC"), bot("p4", "GT"), bot("p5", "RR")])).toBe(
@@ -86,6 +107,8 @@ describe("applying deltas to a snapshot", () => {
           locked: false,
           isAdmin: false,
           isBot: false,
+          purseLakh: 10_000,
+          squadSize: 0,
         },
       }),
     ]);
@@ -144,6 +167,8 @@ describe("describing changes for a screen reader", () => {
           locked: false,
           isAdmin: false,
           isBot: false,
+          purseLakh: 10_000,
+          squadSize: 0,
         },
       }),
       delta(4, { type: "removed", id: "ann" }),

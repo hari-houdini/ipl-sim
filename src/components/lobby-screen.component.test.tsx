@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { hubTransport, hubWithCodes, publicId } from "./hub-transport.harness";
+import { hubTransport, hubWithClock, hubWithCodes, publicId } from "./hub-transport.harness";
 import LobbyScreen from "./lobby-screen.component";
 import type { LobbyTransport } from "./lobby-transport.types";
 
@@ -369,6 +369,123 @@ describe("when people drop out", () => {
   });
 });
 
+describe("the Auction", () => {
+  /**
+   * Reads everything the polite announcement areas currently say.
+   *
+   * @returns Their text, joined.
+   */
+  function announced() {
+    return screen
+      .getAllByRole("status", { hidden: true })
+      .map((area) => area.textContent)
+      .join(" ");
+  }
+
+  /**
+   * Starts an Auction with Hari (Admin, session `host`) and Ann (session `ann`), both Locked, and shows it to one person.
+   *
+   * @param viewer - Who is looking.
+   * @returns The hub and its clock.
+   */
+  function inAuction(viewer: string) {
+    const { hub, clock } = hubWithClock("ABC234");
+    hub.create("host", { name: "Hari", timing: "standard" });
+    hub.send("ABC234", "ann", { type: "join", name: "Ann" });
+    hub.send("ABC234", "host", { type: "advance" });
+    hub.send("ABC234", "host", { type: "lock", franchise: "CSK" });
+    hub.send("ABC234", "ann", { type: "lock", franchise: "MI" });
+    hub.send("ABC234", "host", { type: "advance" });
+    show(hub, viewer);
+    return { hub, clock };
+  }
+
+  /**
+   * Reads the price the next bid must be.
+   *
+   * @param hub - The hub.
+   * @returns The lowest allowed bid, in lakh.
+   */
+  function nextPrice(hub: ReturnType<typeof hubWithCodes>) {
+    const view = hub.connect("ABC234", "host");
+    if (view.kind !== "snapshot" || !view.snapshot.auction?.lot) throw new Error("no Lot");
+    return view.snapshot.auction.lot.nextBidLakh;
+  }
+
+  it("shows the Lot in its preview with only the permitted facts", async () => {
+    inAuction("ann");
+    expect(await screen.findByText(/Bidding opens in 3 seconds/)).toBeTruthy();
+    expect(screen.getByText("Overall rating")).toBeTruthy();
+    expect(screen.queryByText(/batting|bowling|fielding|clutch|consistency/i)).toBeNull();
+    expect(screen.getByText(/Your Purse/)).toBeTruthy();
+  });
+
+  it("lets you bid once the preview is over, and shows you lead", async () => {
+    const { clock } = inAuction("ann");
+    await screen.findByText(/Bidding opens in/);
+    clock.advance(3000);
+    await screen.findByText(/Bidding is open/);
+    fireEvent.click(screen.getByRole("button", { name: /^Bid/ }));
+    expect(await screen.findByText(/You lead/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Bid/ }).getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("shows everyone the new price and leader straight away", async () => {
+    const { hub, clock } = inAuction("ann");
+    await screen.findByText(/Bidding opens in/);
+    clock.advance(3000);
+    hub.send("ABC234", "host", { type: "bid", lot: 1, amountLakh: nextPrice(hub) });
+    expect(await screen.findByText(/Led by Hari/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Bid/ }).getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("announces each bid and sale politely, and stays silent while paused", async () => {
+    const { hub, clock } = inAuction("ann");
+    await screen.findByText(/Bidding opens in/);
+    clock.advance(3000);
+    hub.send("ABC234", "host", { type: "bid", lot: 1, amountLakh: nextPrice(hub) });
+    await waitFor(() => expect(announced()).toMatch(/Hari bid/));
+    fireEvent.click(screen.getByRole("button", { name: "Pause announcements" }));
+    expect(
+      screen.getByRole("button", { name: "Resume announcements" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(announced()).not.toMatch(/Hari bid/);
+    clock.advance(8000);
+    await screen.findByText(/Lot 2 of/);
+    fireEvent.click(screen.getByRole("button", { name: "Resume announcements" }));
+    await waitFor(() => expect(announced()).toMatch(/Hari bought .* for /));
+  });
+
+  it("updates Purse and Squad counters when a Lot is won", async () => {
+    const { hub, clock } = inAuction("host");
+    await screen.findByText(/Bidding opens in/);
+    clock.advance(3000);
+    await screen.findByText(/Bidding is open/);
+    const price = nextPrice(hub);
+    fireEvent.click(screen.getByRole("button", { name: /^Bid/ }));
+    await screen.findByText(/You lead/);
+    clock.advance(8000);
+    await screen.findByText(/Lot 2 of/);
+    expect(screen.getAllByText(/1 of 15/).length).toBeGreaterThan(0);
+    const view = hub.connect("ABC234", "host");
+    expect(view.kind === "snapshot" && view.snapshot.participants[0].purseLakh).toBe(
+      10_000 - price,
+    );
+  });
+
+  it("keeps the Bid button in place so keyboard focus is not lost when a bid lands", async () => {
+    const { hub, clock } = inAuction("ann");
+    await screen.findByText(/Bidding opens in/);
+    clock.advance(3000);
+    await screen.findByText(/Bidding is open/);
+    const button = screen.getByRole("button", { name: /^Bid/ });
+    button.focus();
+    hub.send("ABC234", "host", { type: "bid", lot: 1, amountLakh: nextPrice(hub) });
+    await screen.findByText(/Led by Hari/);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Bid/ }));
+  });
+});
+
 describe("opening a Lobby link", () => {
   it("offers a join form to someone who is not in the Lobby yet", async () => {
     const hub = lobbyWithAnn();
@@ -444,7 +561,7 @@ describe("a flaky connection", () => {
         const reply = await real.connect(code, lastSeq);
         // Pretend the first event after joining was lost on the way.
         return dropEvents && reply.kind === "deltas"
-          ? { kind: "deltas", deltas: reply.deltas.slice(1) }
+          ? { ...reply, deltas: reply.deltas.slice(1) }
           : reply;
       },
     };

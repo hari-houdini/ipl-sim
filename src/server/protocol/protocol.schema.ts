@@ -42,6 +42,49 @@ export const Command = z.discriminatedUnion("type", [
 /** One Franchise as shown to people: its short code and its full name. Names and codes only, never logos (CONTEXT.md). */
 export const FranchiseInfo = z.object({ code: FranchiseCode, name: z.string().min(1) });
 
+/** The four playing categories of a Cricketer. */
+export const CricketerRole = z.enum(["Batter", "Wicketkeeper", "All-rounder", "Bowler"]);
+
+/** The only facts about a Cricketer that anyone sees: name, Role, country, capped status, Base Price and one overall rating. The finer attributes never leave the server (ADR 0002). */
+export const CricketerView = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  role: CricketerRole,
+  country: z.string().min(1),
+  capped: z.boolean(),
+  basePriceLakh: z.number().int().positive(),
+  overall: z.number().int().min(1).max(100),
+});
+
+/** The Lot on the block: who it is, when bidding opens and closes (on the server's clock), the top bid and who leads, and the price the next bid must be. */
+export const AuctionLotView = z.object({
+  lot: z.number().int().positive(),
+  cricketer: CricketerView,
+  opensAt: z.number(),
+  endsAt: z.number(),
+  currentBidLakh: z.number().int().positive().nullable(),
+  leaderId: ParticipantId.nullable(),
+  nextBidLakh: z.number().int().positive(),
+});
+
+/** How the last Lot ended: which Cricketer, who bought them and for how much (both null when it went unsold). */
+export const LotResult = z.object({
+  lot: z.number().int().positive(),
+  cricketerName: z.string().min(1),
+  winnerId: ParticipantId.nullable(),
+  amountLakh: z.number().int().positive().nullable(),
+});
+
+/** The Auction as everyone sees it: the Lot on the block (null between Lots or when finished), how many Lots are done, how many there are, and whether it is over. */
+export const AuctionView = z.object({
+  lot: AuctionLotView.nullable(),
+  lotsDone: z.number().int().nonnegative(),
+  lotsTotal: z.number().int().nonnegative(),
+  finished: z.boolean(),
+  /** How the last Lot ended, or null before any has. */
+  lastResult: LotResult.nullable(),
+});
+
 /** What everyone may see about one Participant: name, Franchise, whether they have Locked, and whether they are the Admin. */
 export const ParticipantView = z.object({
   id: ParticipantId,
@@ -49,6 +92,10 @@ export const ParticipantView = z.object({
   franchise: FranchiseCode.nullable(),
   locked: z.boolean(),
   isAdmin: z.boolean(),
+  /** What is left of their Purse, in lakh. */
+  purseLakh: z.number().int().nonnegative(),
+  /** How many Cricketers are in their Squad. */
+  squadSize: z.number().int().nonnegative(),
   /** True once a Bot has taken over this Participant's place (they left, or were away longer than the grace period). */
   isBot: z.boolean(),
 });
@@ -67,11 +114,40 @@ export const Snapshot = z.object({
   /** Your own public id, or null when you are not in the Lobby (for example before you join). */
   you: ParticipantId.nullable(),
   phase: Phase,
+  /** The Auction, or null before it starts. */
+  auction: AuctionView.nullable(),
   participants: z.array(ParticipantView),
 });
 
 /** Fields every Delta carries: its sequence number and the time it happened. */
 const DeltaBase = z.object({ seq: z.number().int().positive(), at: z.number() });
+
+/** A Lot opened: the Cricketer on the block and when bidding opens and closes. */
+const LotOpenedDelta = DeltaBase.extend({ type: z.literal("lotOpened"), lot: AuctionLotView });
+/** A bid landed: who, how much, the price the next bid must be, and the new closing time. */
+const BidDelta = DeltaBase.extend({
+  type: z.literal("bid"),
+  lot: z.number().int().positive(),
+  bidderId: ParticipantId,
+  amountLakh: z.number().int().positive(),
+  nextBidLakh: z.number().int().positive(),
+  endsAt: z.number(),
+});
+/** A Lot closed: sold to the last bidder, or unsold. */
+const LotClosedDelta = DeltaBase.extend({ type: z.literal("lotClosed"), ...LotResult.shape });
+/** The last Lot is done. */
+const AuctionFinishedDelta = DeltaBase.extend({ type: z.literal("auctionFinished") });
+
+/** What the Auction does to the Lobby: the four kinds of change, without their number and time. */
+export const AuctionChange = z.discriminatedUnion("type", [
+  LotOpenedDelta.omit({ seq: true, at: true }),
+  BidDelta.omit({ seq: true, at: true }),
+  LotClosedDelta.omit({ seq: true, at: true }),
+  AuctionFinishedDelta.omit({ seq: true, at: true }),
+]);
+
+/** Something that happened in the Auction, with the moment it was due on the server's clock (which can be earlier than now, because the mock only catches up when asked). */
+export const AuctionEvent = z.object({ at: z.number(), change: AuctionChange });
 
 /** One numbered change to the Lobby (someone joined, Locked, left, became Admin, or the Phase changed). Applying deltas in order keeps a client up to date. */
 export const Delta = z.discriminatedUnion("type", [
@@ -96,6 +172,10 @@ export const Delta = z.discriminatedUnion("type", [
     type: z.literal("removed"),
     id: ParticipantId,
   }),
+  LotOpenedDelta,
+  BidDelta,
+  LotClosedDelta,
+  AuctionFinishedDelta,
   DeltaBase.extend({
     type: z.literal("botTookOver"),
     id: ParticipantId,
@@ -132,6 +212,11 @@ export const ErrorCode = z.enum([
   "replaced",
   "lobby_ended",
   "too_late",
+  "bid_closed",
+  "bid_outdated",
+  "already_leading",
+  "not_enough_purse",
+  "squad_full",
 ]);
 
 /** The reply to a command: `ok` with the new sequence number, or a named error. */
@@ -143,13 +228,30 @@ export const CommandResult = z.discriminatedUnion("ok", [
 /** The reply to connecting: either a full snapshot, or just the deltas the client missed. */
 export const Resume = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("snapshot"), snapshot: Snapshot }),
-  z.object({ kind: z.literal("deltas"), deltas: z.array(Delta) }),
+  z.object({
+    kind: z.literal("deltas"),
+    deltas: z.array(Delta),
+    /** What the server's clock says now, so screens count down from the right moment. */
+    serverNow: z.number(),
+  }),
   /** A Bot has taken over this viewer's place; they cannot come back. */
   z.object({ kind: z.literal("replaced") }),
   /** No humans remain, so the Lobby is over. */
   z.object({ kind: z.literal("ended") }),
 ]);
 
+/** A Cricketer's permitted facts, as a TypeScript type. */
+export type CricketerView = z.infer<typeof CricketerView>;
+/** The Lot on the block, as a TypeScript type. */
+export type AuctionLotView = z.infer<typeof AuctionLotView>;
+/** The Auction, as a TypeScript type. */
+export type AuctionView = z.infer<typeof AuctionView>;
+/** How a Lot ended, as a TypeScript type. */
+export type LotResult = z.infer<typeof LotResult>;
+/** What the Auction does to the Lobby, as a TypeScript type. */
+export type AuctionChange = z.infer<typeof AuctionChange>;
+/** An Auction event, as a TypeScript type. */
+export type AuctionEvent = z.infer<typeof AuctionEvent>;
 /** One Franchise, as a TypeScript type. */
 export type FranchiseInfo = z.infer<typeof FranchiseInfo>;
 /** A command message, as a TypeScript type (no runtime cost in the browser). */

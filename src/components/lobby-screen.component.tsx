@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SQUAD_SIZE } from "../server/protocol/auction-rules.const";
 import { NAME_MAX } from "../server/protocol/lobby-limits.const";
 import { PHASE_BLURBS, PHASE_LABELS } from "../server/protocol/phase-flow.const";
 import { nextPhase } from "../server/protocol/phase-flow.service";
@@ -6,6 +7,7 @@ import type { Command, Snapshot } from "../server/protocol/protocol.schema";
 import AdvanceControl from "./advance-control.component";
 import { advanceBlockReason } from "./advance-rule.service";
 import Alert from "./alert.component";
+import AuctionLot from "./auction-lot.component";
 import { useCountdown } from "./countdown.service";
 import DeadlineCountdown from "./deadline-countdown.component";
 import FranchisePicker from "./franchise-picker.component";
@@ -13,6 +15,7 @@ import { useHydrated } from "./hydration.service";
 import { type FriendlyMessage, LEFT_MESSAGE, messageFor } from "./lobby-error-message.service";
 import type { LobbyTransport } from "./lobby-transport.types";
 import { applyDeltas, describeChanges } from "./lobby-view.service";
+import { formatLakh } from "./money.service";
 import WaitingForAdmin from "./waiting-for-admin.component";
 
 /** How often the screen asks the game for news, in milliseconds. The real game core will stream instead. */
@@ -63,6 +66,7 @@ export default function LobbyScreen({
   const [offline, setOffline] = useState(false);
   const [gone, setGone] = useState<GoneReason | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [paused, setPaused] = useState(false);
   const [problem, setProblem] = useState<FriendlyMessage | null>(null);
   const [joinName, setJoinName] = useState("");
   const latest = useRef<Snapshot | null>(null);
@@ -92,6 +96,8 @@ export default function LobbyScreen({
       else if (current) {
         const { deltas } = reply;
         next = applyDeltas(current, deltas);
+        // Count down from what the server's clock says now, not from the older snapshot.
+        if (next) next = { ...next, serverNow: reply.serverNow };
         if (next) setAnnouncement((before) => describeChanges(current, deltas) || before);
         else {
           // An event went missing: start again from a full snapshot.
@@ -167,8 +173,20 @@ export default function LobbyScreen({
       </p>
       {offline ? <p className="muted">Reconnecting…</p> : null}
       <p role="status" className="visually-hidden">
-        {announcement}
+        {paused ? "" : announcement}
       </p>
+      {snapshot.phase === "auction" ? (
+        <p>
+          <button
+            type="button"
+            className="button button-quiet"
+            aria-pressed={paused}
+            onClick={() => setPaused(!paused)}
+          >
+            {paused ? "Resume announcements" : "Pause announcements"}
+          </button>
+        </p>
+      ) : null}
       <section className="panel" aria-labelledby="people-heading">
         <h2 id="people-heading">Participants</h2>
         <ul aria-label="Participants" className="people">
@@ -179,6 +197,12 @@ export default function LobbyScreen({
               {person.isAdmin ? <span className="badge">Admin</span> : null}
               {person.isBot ? <span className="badge">Bot</span> : null}
               {person.locked ? <span className="muted"> Locked {person.franchise}</span> : null}
+              {snapshot.phase === "auction" ? (
+                <span className="muted">
+                  {" "}
+                  {formatLakh(person.purseLakh)}, {person.squadSize} of {SQUAD_SIZE}
+                </span>
+              ) : null}
               {me?.isAdmin && !started && person.id !== snapshot.you ? (
                 <button
                   type="button"
@@ -212,6 +236,9 @@ export default function LobbyScreen({
             onAdvance={() => act({ type: "advance" })}
             onLock={(franchise) => act({ type: "lock", franchise })}
             onUnlock={() => act({ type: "unlock" })}
+            onBid={(lot, amountLakh) => act({ type: "bid", lot, amountLakh })}
+            now={now}
+            tickMs={clockTickMs}
           />
           <p>
             <button
@@ -283,6 +310,12 @@ interface StageSectionProps {
   onLock: (franchise: string) => void;
   /** Called when this person Unlocks their Franchise. */
   onUnlock: () => void;
+  /** Called with the Lot number and price when this person bids. */
+  onBid: (lot: number, amountLakh: number) => void;
+  /** Reads this device's clock in milliseconds (tests pass a controllable one). */
+  now?: () => number;
+  /** How often countdowns refresh, in milliseconds. */
+  tickMs?: number;
 }
 
 /**
@@ -301,6 +334,9 @@ function StageSection({
   onAdvance,
   onLock,
   onUnlock,
+  onBid,
+  now,
+  tickMs,
 }: StageSectionProps) {
   const upcoming = nextPhase(snapshot.phase);
   const inLobby = snapshot.phase === "lobby";
@@ -320,6 +356,17 @@ function StageSection({
           isFinal={remainingMs === 0}
           onLock={onLock}
           onUnlock={onUnlock}
+        />
+      ) : null}
+      {snapshot.phase === "auction" && snapshot.auction && snapshot.you ? (
+        <AuctionLot
+          auction={snapshot.auction}
+          serverNow={snapshot.serverNow}
+          participants={snapshot.participants}
+          youId={snapshot.you}
+          onBid={onBid}
+          now={now}
+          tickMs={tickMs}
         />
       ) : null}
       {upcoming === null ? (

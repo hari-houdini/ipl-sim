@@ -1,6 +1,11 @@
 import { useRef, useState } from "react";
 import { MS_PER_SECOND } from "../server/protocol/phase-flow.const";
-import { announcementCrossing, formatClock } from "./deadline.service";
+import {
+  announcementCrossing,
+  DEADLINE_MILESTONES,
+  formatClock,
+  type Milestone,
+} from "./deadline.service";
 
 /** The inputs the countdown accepts. */
 interface DeadlineCountdownProps {
@@ -8,6 +13,8 @@ interface DeadlineCountdownProps {
   label: string;
   /** Milliseconds left. */
   remainingMs: number;
+  /** The moments to announce, largest first; defaults to the stage Deadline ones. */
+  milestones?: readonly Milestone[];
 }
 
 /**
@@ -18,12 +25,16 @@ interface DeadlineCountdownProps {
  * @param props - The label and the time left.
  * @returns The countdown.
  */
-export default function DeadlineCountdown({ label, remainingMs }: DeadlineCountdownProps) {
+export default function DeadlineCountdown({
+  label,
+  remainingMs,
+  milestones = DEADLINE_MILESTONES,
+}: DeadlineCountdownProps) {
   const seconds = Math.ceil(remainingMs / MS_PER_SECOND);
   const previous = useRef(seconds);
   const [announcement, setAnnouncement] = useState("");
   if (previous.current !== seconds) {
-    const spoken = announcementCrossing(previous.current, seconds);
+    const spoken = announcementCrossing(previous.current, seconds, milestones);
     previous.current = seconds;
     if (spoken) setAnnouncement(spoken);
   }

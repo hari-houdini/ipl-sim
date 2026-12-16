@@ -1,0 +1,8 @@
+// Plain numbers only (no schema library), so browser code may import this file at runtime.
+
+/** Each Franchise's starting Purse, in lakh: ₹100 crore (a proposed default, to be confirmed). */
+export const PURSE_LAKH = 10_000;
+/** How many Cricketers a finished Squad holds. */
+export const SQUAD_SIZE = 15;
+/** Lakh in one crore, for writing prices. */
+export const LAKH_PER_CRORE = 100;

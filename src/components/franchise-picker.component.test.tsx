@@ -7,9 +7,36 @@ afterEach(cleanup);
 
 /** The participants used in the tests: Hari and Ann hold Franchises, Bo has not chosen. */
 const PARTICIPANTS = [
-  { id: "p1", name: "Hari", franchise: "CSK", locked: true, isAdmin: true, isBot: false },
-  { id: "p2", name: "Ann", franchise: "MI", locked: true, isAdmin: false, isBot: false },
-  { id: "p3", name: "Bo", franchise: null, locked: false, isAdmin: false, isBot: false },
+  {
+    id: "p1",
+    name: "Hari",
+    franchise: "CSK",
+    locked: true,
+    isAdmin: true,
+    isBot: false,
+    purseLakh: 10_000,
+    squadSize: 0,
+  },
+  {
+    id: "p2",
+    name: "Ann",
+    franchise: "MI",
+    locked: true,
+    isAdmin: false,
+    isBot: false,
+    purseLakh: 10_000,
+    squadSize: 0,
+  },
+  {
+    id: "p3",
+    name: "Bo",
+    franchise: null,
+    locked: false,
+    isAdmin: false,
+    isBot: false,
+    purseLakh: 10_000,
+    squadSize: 0,
+  },
 ];
 
 describe("Franchise picker", () => {
@@ -75,7 +102,16 @@ describe("Franchise picker", () => {
     fireEvent.click(screen.getByRole("radio", { name: /Delhi Capitals \(DC\)/ }));
     const taken = [
       ...PARTICIPANTS,
-      { id: "p4", name: "Cy", franchise: "DC", locked: true, isAdmin: false, isBot: false },
+      {
+        id: "p4",
+        name: "Cy",
+        franchise: "DC",
+        locked: true,
+        isAdmin: false,
+        isBot: false,
+        purseLakh: 10_000,
+        squadSize: 0,
+      },
     ];
     view.rerender(
       <FranchisePicker
@@ -143,7 +179,16 @@ describe("Franchise picker", () => {
   it("calls a Bot's place taken by the Bot", () => {
     const withBot = [
       ...PARTICIPANTS,
-      { id: "p9", name: "KKR Bot", franchise: "KKR", locked: true, isAdmin: false, isBot: true },
+      {
+        id: "p9",
+        name: "KKR Bot",
+        franchise: "KKR",
+        locked: true,
+        isAdmin: false,
+        isBot: true,
+        purseLakh: 10_000,
+        squadSize: 0,
+      },
     ];
     render(
       <FranchisePicker

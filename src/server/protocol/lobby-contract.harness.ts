@@ -133,7 +133,7 @@ export function runLobbyContract(name: string, make: () => LobbyAdapter) {
       const lobby = make();
       lobby.send(admin, { type: "join", name: "Hari" });
       const resume = lobby.connect(admin, 1);
-      expect(resume).toEqual({ kind: "deltas", deltas: [] });
+      expect(resume).toMatchObject({ kind: "deltas", deltas: [] });
     });
 
     it("shows the Lobby code, the timing setting and the capacity in every snapshot", () => {

@@ -9,8 +9,19 @@ import type { LobbyTransport } from "./lobby-transport.types";
  * @returns A fresh pretend directory of Lobbies.
  */
 export function hubWithCodes(...codes: string[]): MockHub {
+  return hubWithClock(...codes).hub;
+}
+
+/**
+ * Like {@link hubWithCodes}, but also hands back the clock so a test can let time pass (previews, countdowns, Deadlines).
+ *
+ * @param codes - The codes to hand out.
+ * @returns The hub and the clock it runs on.
+ */
+export function hubWithClock(...codes: string[]): { hub: MockHub; clock: FakeClock } {
   const queue = [...codes];
-  return new MockHub(new FakeClock(), () => queue.shift() ?? "ZZZZZZ");
+  const clock = new FakeClock();
+  return { hub: new MockHub(clock, () => queue.shift() ?? "ZZZZZZ"), clock };
 }
 
 /**

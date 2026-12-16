@@ -37,6 +37,7 @@ const PEOPLE = [
     isBot: false,
     purseLakh: 10_000,
     squad: [],
+    xiLocked: false,
   },
   {
     id: "p2",
@@ -47,6 +48,7 @@ const PEOPLE = [
     isBot: false,
     purseLakh: 9000,
     squad: [],
+    xiLocked: false,
   },
 ];
 

@@ -346,14 +346,14 @@ describe("the accelerated round and the end", () => {
     expect(seen(lobby).auction?.lotsTotal).toBeGreaterThan(24);
   });
 
-  it("auto-fills short Squads from what is left, at Base Price, and shows them as auto-filled", () => {
+  it("auto-fills short Squads to fifteen from what is left and the reserve, at Base Price, and shows them as auto-filled", () => {
     const { clock, lobby } = inAuction();
     runOut(clock, lobby, (view) => view.auction?.finished === true);
     const view = seen(lobby);
     expect(view.auction?.finished).toBe(true);
     const entries = view.participants.flatMap((person) => person.squad);
-    expect(entries.length).toBe(24);
-    expect(new Set(entries.map((entry) => entry.cricketer.id)).size).toBe(24);
+    expect(entries.length).toBe(view.participants.length * SQUAD_SIZE);
+    expect(new Set(entries.map((entry) => entry.cricketer.id)).size).toBe(entries.length);
     expect(
       entries.every(
         (entry) => entry.autoFilled && entry.priceLakh === entry.cricketer.basePriceLakh,
@@ -380,7 +380,7 @@ describe("the accelerated round and the end", () => {
     const resume = lobby.connect("b", before);
     if (resume.kind !== "deltas") throw new Error("expected deltas");
     const types = resume.deltas.map((delta) => delta.type);
-    expect(types.filter((type) => type === "autoFilled")).toHaveLength(24);
+    expect(types.filter((type) => type === "autoFilled")).toHaveLength(150);
     expect(types.at(-1)).toBe("auctionFinished");
   });
 

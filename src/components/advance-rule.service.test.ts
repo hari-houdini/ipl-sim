@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Snapshot } from "../server/protocol/protocol.schema";
-import { advanceBlockReason } from "./advance-rule.service";
+import { advanceBlockReason, stageIsOver } from "./advance-rule.service";
 
 /**
  * Builds a Lobby snapshot for tests.
@@ -19,6 +19,7 @@ function lobby(phase: Snapshot["phase"], locked: string[]): Snapshot {
     deadlineAt: null,
     serverNow: 0,
     auction: null,
+    yourXi: null,
     you: "p1",
     phase,
     participants: ["Hari", "Ann", "Bo"].map((name, index) => ({
@@ -30,6 +31,7 @@ function lobby(phase: Snapshot["phase"], locked: string[]): Snapshot {
       isBot: false,
       purseLakh: 10_000,
       squad: [],
+      xiLocked: false,
     })),
   };
 }
@@ -72,5 +74,44 @@ describe("when the Admin must wait", () => {
   it("has no waiting rule in other stages", () => {
     expect(advanceBlockReason(lobby("lobby", []), false)).toBeNull();
     expect(advanceBlockReason(lobby("auction", []), false)).toBeNull();
+  });
+
+  it("says the Auction is still under way until its last Lot is done", () => {
+    const running = {
+      ...lobby("auction", []),
+      auction: {
+        lot: null,
+        lotsDone: 0,
+        lotsTotal: 24,
+        finished: false,
+        lastResult: null,
+        upcoming: [],
+      },
+    };
+    expect(advanceBlockReason(running, false)).toBe("The Auction is still under way.");
+    expect(
+      advanceBlockReason({ ...running, auction: { ...running.auction, finished: true } }, false),
+    ).toBeNull();
+  });
+});
+
+describe("when a stage is over for someone", () => {
+  it("is over for the Playing XI once you have Locked or time is up, not before", () => {
+    const open = lobby("playing-xi", []);
+    expect(stageIsOver(open, false)).toBe(false);
+    expect(stageIsOver(open, true)).toBe(true);
+    const mine = {
+      ...open,
+      participants: open.participants.map((person) => ({
+        ...person,
+        xiLocked: person.id === "p1",
+      })),
+    };
+    expect(stageIsOver(mine, false)).toBe(true);
+  });
+
+  it("follows the last Lot in the Auction and is always over elsewhere", () => {
+    expect(stageIsOver(lobby("auction", []), false)).toBe(false);
+    expect(stageIsOver(lobby("franchise-selection", []), false)).toBe(true);
   });
 });

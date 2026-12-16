@@ -5,12 +5,12 @@
 **Blocked by:**
 - 13: Auction rules, queue, end and Squad view
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Parent:** the spec in the same folder.
 
-- [ ] Illegal XIs cannot be locked and the message names the broken rule
-- [ ] The Impact Player choice respects the overseas limit after a swap
-- [ ] Batting order can be set and changed with keyboard and pointer
-- [ ] Missing the Deadline produces an auto-picked, legal XI
-- [ ] A waiting screen appears after the Phase until the Admin advances
+- [x] Illegal XIs cannot be locked and the message names the broken rule
+- [x] The Impact Player choice respects the overseas limit after a swap
+- [x] Batting order can be set and changed with keyboard and pointer
+- [x] Missing the Deadline produces an auto-picked, legal XI
+- [x] A waiting screen appears after the Phase until the Admin advances

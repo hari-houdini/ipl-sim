@@ -6,7 +6,8 @@ describe("phase flow", () => {
   it("moves through the stages in order and stops at the last one built", () => {
     expect(nextPhase("lobby")).toBe("franchise-selection");
     expect(nextPhase("franchise-selection")).toBe("auction");
-    expect(nextPhase("auction")).toBeNull();
+    expect(nextPhase("auction")).toBe("playing-xi");
+    expect(nextPhase("playing-xi")).toBeNull();
   });
 
   it("has a label and a blurb for every stage", () => {
@@ -19,6 +20,8 @@ describe("phase flow", () => {
   it("doubles every Deadline on Relaxed timing", () => {
     expect(deadlineSeconds("franchise-selection", "standard")).toBe(90);
     expect(deadlineSeconds("franchise-selection", "relaxed")).toBe(180);
+    expect(deadlineSeconds("playing-xi", "standard")).toBe(180);
+    expect(deadlineSeconds("playing-xi", "relaxed")).toBe(360);
   });
 
   it("gives no Deadline to stages without one", () => {

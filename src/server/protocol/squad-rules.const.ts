@@ -24,3 +24,5 @@ export const OVERSEAS_MAXIMUM = 6;
 export const HOME_COUNTRY = "India";
 /** The lowest Base Price any Cricketer has, in lakh. */
 export const LOWEST_BASE_PRICE_LAKH = 20;
+/** How many Cricketers play in a Playing XI. */
+export const XI_SIZE = 11;

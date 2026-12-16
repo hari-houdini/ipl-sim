@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { autoPickXi, checkXi } from "../game/xi-rules.engine";
 import { PURSE_LAKH } from "../protocol/auction-rules.const";
 import { isNameAllowed } from "../protocol/display-name.service";
 import { FRANCHISE_CODES } from "../protocol/franchise.const";
@@ -16,8 +17,10 @@ import {
   type Resume,
   type Snapshot,
   type Timing,
+  type YourXi,
 } from "../protocol/protocol.schema";
 import { MockAuction } from "./mock-auction.adapter";
+import { hiddenRatingsOf } from "./mock-pool.const";
 
 /**
  * Anything that can tell the time in milliseconds. It is a set of methods (behaviour), so it is an interface rather
@@ -100,6 +103,8 @@ export class MockLobby implements LobbyAdapter {
   private readonly lastSeen = new Map<string, number>();
   /** The Auction, once it has started. */
   private auction: MockAuction | null = null;
+  /** Each Participant's own Playing XI, private to them (only whether it is Locked is public). */
+  private readonly xis = new Map<string, YourXi>();
   /** True once the Franchises have been handed out to everyone (the Deadline passed, or the Admin moved on early). */
   private settled = false;
   /** True once no humans remain. */
@@ -175,6 +180,7 @@ export class MockLobby implements LobbyAdapter {
         isBot: true,
         purseLakh: PURSE_LAKH,
         squad: [],
+        xiLocked: false,
       };
       this.people.push(bot);
       this.emit({ type: "joined", participant: { ...bot } });
@@ -212,6 +218,40 @@ export class MockLobby implements LobbyAdapter {
     person.franchise = franchise;
     person.locked = true;
     this.emit({ type: "locked", id: person.id, franchise });
+  }
+
+  /**
+   * Locks a Playing XI for a Participant and tells everyone that it is Locked (never what is in it).
+   *
+   * @param person - Whose XI.
+   * @param xi - The eleven Cricketer ids, in batting order.
+   * @param impactPlayer - The Impact Player's id.
+   * @param auto - True when the server picked it.
+   */
+  private lockXiFor(person: Person, xi: string[], impactPlayer: string | null, auto: boolean) {
+    this.xis.set(person.id, { xi, impactPlayer, locked: true });
+    person.xiLocked = true;
+    this.emit({ type: "xiLocked", id: person.id, auto });
+  }
+
+  /**
+   * In the Playing XI Phase, picks an XI for every Bot straight away and for every human once the Deadline has passed.
+   * It never moves the Lobby on; only the Admin does that.
+   */
+  private settleXis() {
+    if (this.phase !== "playing-xi") return;
+    const pastDeadline = this.deadlinePassed();
+    for (const person of this.people) {
+      if (person.xiLocked || !(person.isBot || pastDeadline)) continue;
+      const draft = this.xis.get(person.id);
+      const pick = draft
+        ? { xi: draft.xi, impactPlayer: draft.impactPlayer }
+        : autoPickXi(
+            person.squad.map((entry) => entry.cricketer),
+            hiddenRatingsOf,
+          );
+      if (pick) this.lockXiFor(person, pick.xi, pick.impactPlayer, true);
+    }
   }
 
   /**
@@ -283,6 +323,7 @@ export class MockLobby implements LobbyAdapter {
   private admit(viewer: string): "replaced" | "ended" | null {
     this.sweep();
     this.settleSelection();
+    this.settleXis();
     if (this.auction) this.record(this.auction.advanceTo(this.clock.now()));
     if (this.replacedViewers.has(viewer)) return "replaced";
     if (this.ended) return "ended";
@@ -379,6 +420,7 @@ export class MockLobby implements LobbyAdapter {
         isBot: false,
         purseLakh: PURSE_LAKH,
         squad: [],
+        xiLocked: false,
       };
       this.people.push(person);
       this.touch(viewer);
@@ -403,7 +445,30 @@ export class MockLobby implements LobbyAdapter {
         this.lockFor(me, cmd.franchise);
         return { ok: true, seq: this.seq };
       }
+      case "setXI": {
+        if (this.phase !== "playing-xi") return { ok: false, error: "wrong_phase" };
+        if (this.deadlinePassed()) return { ok: false, error: "too_late" };
+        if (me.xiLocked) return { ok: false, error: "already_locked" };
+        const refusal = checkXi(
+          me.squad.map((entry) => entry.cricketer),
+          cmd.xi,
+          cmd.impactPlayer,
+          (id) => hiddenRatingsOf(id).bowling,
+        );
+        if (refusal) return { ok: false, error: refusal };
+        this.lockXiFor(me, cmd.xi, cmd.impactPlayer, false);
+        return { ok: true, seq: this.seq };
+      }
       case "unlock": {
+        if (this.phase === "playing-xi") {
+          if (this.deadlinePassed()) return { ok: false, error: "too_late" };
+          if (!me.xiLocked) return { ok: false, error: "not_locked" };
+          me.xiLocked = false;
+          const draft = this.xis.get(me.id);
+          if (draft) this.xis.set(me.id, { ...draft, locked: false });
+          this.emit({ type: "xiUnlocked", id: me.id });
+          return { ok: true, seq: this.seq };
+        }
         if (this.phase !== "franchise-selection") return { ok: false, error: "wrong_phase" };
         if (this.deadlinePassed()) return { ok: false, error: "too_late" };
         if (!me.locked) return { ok: false, error: "not_locked" };
@@ -422,11 +487,15 @@ export class MockLobby implements LobbyAdapter {
           !this.deadlinePassed()
         )
           return { ok: false, error: "not_ready" };
+        if (this.phase === "auction" && !this.auction?.view().finished) {
+          return { ok: false, error: "not_ready" };
+        }
         if (this.phase === "franchise-selection" && !this.settled) this.botsClaimTheRest();
         this.phase = next;
         const seconds = deadlineSeconds(next, this.timing);
         this.deadlineAt = seconds === null ? null : this.clock.now() + seconds * MS_PER_SECOND;
         this.emit({ type: "phase", phase: next, deadlineAt: this.deadlineAt });
+        if (next === "playing-xi") this.settleXis();
         if (next === "auction") {
           this.auction = new MockAuction(
             this.code,
@@ -496,6 +565,7 @@ export class MockLobby implements LobbyAdapter {
       phase: this.phase,
       auction: this.auction?.view() ?? null,
       participants: this.people.map((person) => ({ ...person })),
+      yourXi: this.xis.get(this.publicIds.get(viewer) ?? "") ?? null,
     };
     return { kind: "snapshot", snapshot };
   }

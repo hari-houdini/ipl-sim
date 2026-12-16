@@ -10,8 +10,8 @@ export const LOT_MILESTONES: readonly Milestone[] = [
   { seconds: 0, text: "Bidding has closed." },
 ];
 
-/** What comes after the Auction, which arrives in a later release: its name and a line about it. */
-export const AFTER_AUCTION = {
-  label: "Playing XI",
-  blurb: "Everyone picks eleven Cricketers from their Squad.",
+/** What comes after the Playing XI, which arrives in a later release: its name and a line about it. */
+export const AFTER_PLAYING_XI = {
+  label: "League Phase",
+  blurb: "Your Franchise plays every other Franchise.",
 } as const;

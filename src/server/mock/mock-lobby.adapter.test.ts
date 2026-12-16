@@ -70,6 +70,7 @@ describe("golden scenario", () => {
         isBot: false,
         purseLakh: 10_000,
         squad: [],
+        xiLocked: false,
       },
     });
     expect(first.deltas.map((delta) => [delta.seq, delta.at, delta.type])).toEqual([

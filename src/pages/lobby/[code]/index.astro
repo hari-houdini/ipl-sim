@@ -1,0 +1,13 @@
+---
+import LobbyPage from "../../../components/lobby-page.component";
+import Shell from "../../../layouts/shell.layout.astro";
+import { LobbyCode } from "../../../server/game/room-command.schema";
+export const prerender = false;
+
+/** The code from the address, capitalised so a link typed in lower case still works. */
+const code = (Astro.params.code ?? "").toUpperCase();
+if (!LobbyCode.safeParse(code).success) return new Response("Not found", { status: 404 });
+---
+<Shell title={`Lobby ${code}`}>
+  <LobbyPage code={code} client:load />
+</Shell>

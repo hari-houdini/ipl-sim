@@ -6,12 +6,12 @@
 - 02: Lobby protocol, mock adapter and contract harness
 - 04: Design foundation and app shell
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Parent:** the spec in the same folder.
 
-- [ ] Create and join flows work end to end against the mock adapter
-- [ ] The Lobby list updates live as Participants join or are removed
-- [ ] Bad, full and started codes show distinct, actionable messages
-- [ ] Display names are length-limited and profanity-filtered, and the whole flow is keyboard and screen-reader usable
-- [ ] Only the Admin sees the start and remove controls
+- [x] Create and join flows work end to end against the mock adapter
+- [x] The Lobby list updates live as Participants join or are removed
+- [x] Bad, full and started codes show distinct, actionable messages
+- [x] Display names are length-limited and profanity-filtered, and the whole flow is keyboard and screen-reader usable
+- [x] Only the Admin sees the start and remove controls

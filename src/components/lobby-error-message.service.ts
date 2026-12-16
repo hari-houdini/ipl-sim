@@ -1,0 +1,83 @@
+import type { ErrorCode } from "../server/protocol/protocol.schema";
+
+/** What a refusal says (the problem) and what the person can do about it (the action). */
+export interface FriendlyMessage {
+  /** What went wrong, in plain words. */
+  problem: string;
+  /** What to try next. */
+  action: string;
+}
+
+/** The message for every refusal reason. Typed as a full record so a new reason cannot be forgotten. */
+const MESSAGES: Record<ErrorCode, FriendlyMessage> = {
+  lobby_not_found: {
+    problem: "No Lobby has that code.",
+    action: "Check the code with your host, or create a Lobby of your own.",
+  },
+  lobby_full: {
+    problem: "That Lobby is full.",
+    action: "A Lobby holds ten people. Ask the host to free a place, or create your own Lobby.",
+  },
+  lobby_started: {
+    problem: "That game has already started.",
+    action: "You cannot join once the game is under way. Ask the host to start a new Lobby.",
+  },
+  name_taken: {
+    problem: "Someone in this Lobby already has that name.",
+    action: "Pick a different display name.",
+  },
+  name_not_allowed: {
+    problem: "That display name is not allowed.",
+    action: "Choose a different display name.",
+  },
+  invalid_command: {
+    problem: "That did not look right.",
+    action: "Use a display name of 1 to 24 characters and try again.",
+  },
+  already_joined: {
+    problem: "You are already in this Lobby.",
+    action: "Open the Lobby page to carry on.",
+  },
+  not_joined: {
+    problem: "You are not in this Lobby.",
+    action: "Join with the code and a display name.",
+  },
+  not_admin: {
+    problem: "Only the Admin can do that.",
+    action: "Ask the Admin of this Lobby.",
+  },
+  wrong_phase: {
+    problem: "That is not possible at this stage of the game.",
+    action: "Wait for the Admin to move the Lobby on.",
+  },
+  no_such_participant: {
+    problem: "That person is no longer in the Lobby.",
+    action: "The list has been refreshed; try again if needed.",
+  },
+  removed: {
+    problem: "The Admin removed you from this Lobby.",
+    action: "You cannot rejoin it. Create a Lobby of your own or join another.",
+  },
+  franchise_taken: {
+    problem: "Another Participant has already Locked that Franchise.",
+    action: "Pick a different Franchise.",
+  },
+  not_locked: {
+    problem: "You have not Locked a Franchise.",
+    action: "Lock one first.",
+  },
+  already_locked: {
+    problem: "You have already Locked a Franchise.",
+    action: "Unlock it first to pick another.",
+  },
+};
+
+/**
+ * Finds the plain-language message for a refusal.
+ *
+ * @param code - The refusal reason the game gave.
+ * @returns What went wrong and what to do about it.
+ */
+export function messageFor(code: ErrorCode): FriendlyMessage {
+  return MESSAGES[code];
+}

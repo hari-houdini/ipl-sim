@@ -29,12 +29,18 @@ describe("golden scenario", () => {
     const first = play();
     expect(play()).toEqual(first);
     if (first.kind !== "deltas") throw new Error("expected deltas");
-    expect(first.deltas[3]).toEqual({ seq: 4, at: 2500, type: "locked", id: "b", franchise: "MI" });
+    expect(first.deltas[3]).toEqual({
+      seq: 4,
+      at: 2500,
+      type: "locked",
+      id: "p2",
+      franchise: "MI",
+    });
     expect(first.deltas[0]).toEqual({
       seq: 1,
       at: 0,
       type: "joined",
-      participant: { id: "a", name: "Hari", franchise: null, locked: false, isAdmin: true },
+      participant: { id: "p1", name: "Hari", franchise: null, locked: false, isAdmin: true },
     });
     expect(first.deltas.map((d) => [d.seq, d.at, d.type])).toEqual([
       [1, 0, "joined"],
@@ -77,7 +83,10 @@ describe("rejected commands", () => {
   it("rejects joining after the Lobby phase has ended", () => {
     const l = lobbyWithHari();
     l.send("a", { type: "advance" });
-    expect(l.send("b", { type: "join", name: "Ann" })).toEqual({ ok: false, error: "wrong_phase" });
+    expect(l.send("b", { type: "join", name: "Ann" })).toEqual({
+      ok: false,
+      error: "lobby_started",
+    });
   });
 
   it("rejects commands that later phases will handle", () => {

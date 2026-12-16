@@ -52,13 +52,18 @@ describe("applying deltas to a snapshot", () => {
 
   it("follows Locks, Unlocks and Phase changes", () => {
     const next = applyDeltas(base, [
-      delta(3, { type: "phase", phase: "franchise-selection", deadlineAt: 90_000 }),
+      {
+        ...delta(3, { type: "phase", phase: "franchise-selection", deadlineAt: 90_000 }),
+        at: 5_000,
+      },
       delta(4, { type: "locked", id: "ann", franchise: "MI" }),
       delta(5, { type: "unlocked", id: "ann" }),
       delta(6, { type: "locked", id: "host", franchise: "CSK" }),
     ]);
     expect(next?.phase).toBe("franchise-selection");
     expect(next?.deadlineAt).toBe(90_000);
+    // The countdown must start from when the Phase changed, not from the older snapshot.
+    expect(next?.serverNow).toBe(5_000);
     expect(next?.participants).toMatchObject([
       { id: "host", franchise: "CSK", locked: true },
       { id: "ann", franchise: null, locked: false },

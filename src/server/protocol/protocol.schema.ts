@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { LobbyCode } from "../game/room-command.schema";
 import { MAX_PARTICIPANTS, NAME_MAX } from "./lobby-limits.const";
-import { PHASES } from "./phase-flow.const";
+import { PHASES, TIMINGS } from "./phase-flow.const";
 
 /** The protocol's version number. Bump it when the message shapes change in a way old clients cannot read. */
 export const PROTOCOL_VERSION = 1;
@@ -10,7 +10,7 @@ export const PROTOCOL_VERSION = 1;
 /** The stages of a Lobby, in order. Only the Admin can move to the next one. */
 export const Phase = z.enum(PHASES);
 /** How long Deadlines last: Standard, or Relaxed (every Deadline doubled). Chosen by the Admin when the Lobby is created. */
-export const Timing = z.enum(["standard", "relaxed"]);
+export const Timing = z.enum(TIMINGS);
 /** A Franchise's short code, 2 to 4 capital letters such as MI. */
 export const FranchiseCode = z.string().regex(/^[A-Z]{2,4}$/);
 /** A Participant's identifier: a short non-empty string. */

@@ -27,6 +27,10 @@ export default function AdvanceControl({
   onAdvance,
 }: AdvanceControlProps) {
   const reasonId = useId();
+  /** Moves on, unless the rules say to wait. */
+  const press = () => {
+    if (!blockedReason) onAdvance();
+  };
   return (
     <div className="advance">
       <button
@@ -34,9 +38,7 @@ export default function AdvanceControl({
         className="button"
         aria-disabled={blockedReason ? "true" : undefined}
         aria-describedby={blockedReason ? reasonId : undefined}
-        onClick={() => {
-          if (!blockedReason) onAdvance();
-        }}
+        onClick={press}
       >
         {label ?? `Advance to ${nextLabel}`}
       </button>

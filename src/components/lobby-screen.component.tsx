@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NAME_MAX } from "../server/protocol/lobby-limits.const";
-import { nextPhase, PHASE_BLURBS, PHASE_LABELS } from "../server/protocol/phase-flow.const";
+import { PHASE_BLURBS, PHASE_LABELS } from "../server/protocol/phase-flow.const";
+import { nextPhase } from "../server/protocol/phase-flow.service";
 import type { Command, Snapshot } from "../server/protocol/protocol.schema";
 import AdvanceControl from "./advance-control.component";
 import { advanceBlockReason } from "./advance-rule.service";

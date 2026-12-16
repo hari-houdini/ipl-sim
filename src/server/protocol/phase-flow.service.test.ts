@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { deadlineSeconds, nextPhase, PHASE_BLURBS, PHASE_LABELS, PHASES } from "./phase-flow.const";
+import { PHASE_BLURBS, PHASE_LABELS, PHASES } from "./phase-flow.const";
+import { deadlineSeconds, nextPhase } from "./phase-flow.service";
 
 describe("phase flow", () => {
   it("moves through the stages in order and stops at the last one built", () => {

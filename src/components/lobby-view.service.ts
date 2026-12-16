@@ -55,7 +55,7 @@ function applyOne(snapshot: Snapshot, delta: Delta): Snapshot {
         ),
       };
     case "phase":
-      return { ...snapshot, phase: delta.phase, deadlineAt: delta.deadlineAt };
+      return { ...snapshot, phase: delta.phase, deadlineAt: delta.deadlineAt, serverNow: delta.at };
   }
 }
 

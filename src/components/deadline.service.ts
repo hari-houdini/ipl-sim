@@ -5,16 +5,16 @@ import {
   SECONDS_PER_MINUTE,
 } from "../server/protocol/phase-flow.const";
 
-/** The moments (seconds left) at which assistive technology is told the time, largest first. */
-const MILESTONE_SECONDS = [SECONDS_PER_MINUTE, HALF_MINUTE_SECONDS, FINAL_COUNTDOWN_SECONDS, 0];
+/** The moments (seconds left) at which assistive technology is told the time, largest first, with what it hears. */
+const MILESTONES: readonly { seconds: number; text: string }[] = [
+  { seconds: SECONDS_PER_MINUTE, text: "1 minute left." },
+  { seconds: HALF_MINUTE_SECONDS, text: "30 seconds left." },
+  { seconds: FINAL_COUNTDOWN_SECONDS, text: "10 seconds left." },
+  { seconds: 0, text: "Time is up. The Admin can now move on." },
+];
 
-/** What the screen reader says at each milestone. */
-const MILESTONE_TEXT: Record<number, string> = {
-  [SECONDS_PER_MINUTE]: "1 minute left.",
-  [HALF_MINUTE_SECONDS]: "30 seconds left.",
-  [FINAL_COUNTDOWN_SECONDS]: "10 seconds left.",
-  0: "Time is up. The Admin can now move on.",
-};
+/** How many digits the seconds are shown with. */
+const SECONDS_DIGITS = 2;
 
 /** The numbers needed to work out how long is left. */
 interface RemainingInput {
@@ -47,7 +47,7 @@ export function formatClock(ms: number): string {
   const totalSeconds = Math.ceil(ms / MS_PER_SECOND);
   const minutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
   const seconds = totalSeconds % SECONDS_PER_MINUTE;
-  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+  return `${minutes}:${String(seconds).padStart(SECONDS_DIGITS, "0")}`;
 }
 
 /**
@@ -60,9 +60,8 @@ export function formatClock(ms: number): string {
  */
 export function announcementCrossing(previousSeconds: number, seconds: number): string {
   if (seconds >= previousSeconds) return "";
-  const crossed = MILESTONE_SECONDS.filter(
-    (milestone) => previousSeconds > milestone && seconds <= milestone,
+  const crossed = MILESTONES.filter(
+    (milestone) => previousSeconds > milestone.seconds && seconds <= milestone.seconds,
   );
-  const last = crossed.at(-1);
-  return last === undefined ? "" : (MILESTONE_TEXT[last] ?? "");
+  return crossed.at(-1)?.text ?? "";
 }

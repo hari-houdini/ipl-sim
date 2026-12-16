@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { MS_PER_SECOND } from "../server/protocol/phase-flow.const";
 import { remainingMs } from "./deadline.service";
 
 /** The optional settings of {@link useCountdown}. */
@@ -10,7 +11,7 @@ interface CountdownOptions {
 }
 
 /** How often the countdown refreshes by default: once a second. */
-const DEFAULT_TICK_MS = 1000;
+const DEFAULT_TICK_MS = MS_PER_SECOND;
 
 /**
  * Counts down to a Deadline without trusting this device's clock: it notes when the server's message arrived and
@@ -32,7 +33,9 @@ export function useCountdown(
   if (received.current.key !== key) received.current = { key, at: now() };
   useEffect(() => {
     if (deadlineAt === null) return;
-    const timer = setInterval(() => refresh((count) => count + 1), tickMs);
+    /** Redraws the countdown with the time now left. */
+    const tick = () => refresh((count) => count + 1);
+    const timer = setInterval(tick, tickMs);
     return () => clearInterval(timer);
   }, [deadlineAt, tickMs]);
   if (deadlineAt === null) return null;

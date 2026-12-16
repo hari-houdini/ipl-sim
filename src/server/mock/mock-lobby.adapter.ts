@@ -2,7 +2,8 @@ import type { z } from "zod";
 import { isNameAllowed } from "../protocol/display-name.service";
 import type { LobbyAdapter } from "../protocol/lobby.adapter";
 import { MAX_PARTICIPANTS } from "../protocol/lobby-limits.const";
-import { deadlineSeconds, MS_PER_SECOND } from "../protocol/phase-flow.const";
+import { MS_PER_SECOND } from "../protocol/phase-flow.const";
+import { deadlineSeconds, nextPhase } from "../protocol/phase-flow.service";
 import {
   Command,
   type CommandResult,
@@ -211,12 +212,7 @@ export class MockLobby implements LobbyAdapter {
       }
       case "advance": {
         if (!me.isAdmin) return { ok: false, error: "not_admin" };
-        const next: Phase | null =
-          this.phase === "lobby"
-            ? "franchise-selection"
-            : this.phase === "franchise-selection"
-              ? "auction"
-              : null;
+        const next = nextPhase(this.phase);
         if (!next) return { ok: false, error: "wrong_phase" };
         if (
           this.phase === "franchise-selection" &&

@@ -1,5 +1,11 @@
 // Plain data only (no schema library), so browser code may import this file at runtime.
 
+/** The timing settings: Standard, or Relaxed (every Deadline doubled). */
+export const TIMINGS = ["standard", "relaxed"] as const;
+
+/** One timing setting. */
+export type TimingName = (typeof TIMINGS)[number];
+
 /** The stages of a Lobby, in the order the Admin moves through them. */
 export const PHASES = ["lobby", "franchise-selection", "auction"] as const;
 
@@ -37,26 +43,3 @@ export const SECONDS_PER_MINUTE = 60;
 export const HALF_MINUTE_SECONDS = 30;
 /** The last seconds of a countdown, when people are told it is nearly over. */
 export const FINAL_COUNTDOWN_SECONDS = 10;
-
-/**
- * The stage that follows this one.
- *
- * @param phase - The current stage.
- * @returns The next stage, or null when this is the last one built so far.
- */
-export function nextPhase(phase: PhaseName): PhaseName | null {
-  return PHASES[PHASES.indexOf(phase) + 1] ?? null;
-}
-
-/**
- * How long a stage's Deadline lasts for a timing setting.
- *
- * @param phase - The stage.
- * @param timing - Standard, or Relaxed (every Deadline doubled).
- * @returns The Deadline in seconds, or null when the stage has no Deadline.
- */
-export function deadlineSeconds(phase: PhaseName, timing: "standard" | "relaxed"): number | null {
-  const base = DEADLINE_SECONDS[phase];
-  if (base === undefined) return null;
-  return timing === "relaxed" ? base * RELAXED_MULTIPLIER : base;
-}

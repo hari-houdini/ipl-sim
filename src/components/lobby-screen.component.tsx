@@ -8,6 +8,7 @@ import { advanceBlockReason } from "./advance-rule.service";
 import Alert from "./alert.component";
 import { useCountdown } from "./countdown.service";
 import DeadlineCountdown from "./deadline-countdown.component";
+import FranchisePicker from "./franchise-picker.component";
 import { useHydrated } from "./hydration.service";
 import { type FriendlyMessage, LEFT_MESSAGE, messageFor } from "./lobby-error-message.service";
 import type { LobbyTransport } from "./lobby-transport.types";
@@ -209,6 +210,8 @@ export default function LobbyScreen({
             isAdmin={me.isAdmin}
             remainingMs={remaining}
             onAdvance={() => act({ type: "advance" })}
+            onLock={(franchise) => act({ type: "lock", franchise })}
+            onUnlock={() => act({ type: "unlock" })}
           />
           <p>
             <button
@@ -276,17 +279,29 @@ interface StageSectionProps {
   remainingMs: number | null;
   /** Called when the Admin presses the advance button. */
   onAdvance: () => void;
+  /** Called with a Franchise code when this person Locks it. */
+  onLock: (franchise: string) => void;
+  /** Called when this person Unlocks their Franchise. */
+  onUnlock: () => void;
 }
 
 /**
- * What a Participant sees for the current stage: its name, the Deadline countdown if it has one, and then either the
+ * What a Participant sees for the current stage: its name, the Deadline countdown if it has one, the Franchise picker
+ * in Franchise selection, and then either the
  * Admin's advance control or a message that the Admin moves things on. The countdown only informs; running out of time
  * never moves the stage on.
  *
- * @param props - The Lobby, whether this person is Admin, the time left and the advance callback.
+ * @param props - The Lobby, whether this person is Admin, the time left and the advance, Lock and Unlock callbacks.
  * @returns The stage section.
  */
-function StageSection({ snapshot, isAdmin, remainingMs, onAdvance }: StageSectionProps) {
+function StageSection({
+  snapshot,
+  isAdmin,
+  remainingMs,
+  onAdvance,
+  onLock,
+  onUnlock,
+}: StageSectionProps) {
   const upcoming = nextPhase(snapshot.phase);
   const inLobby = snapshot.phase === "lobby";
   return (
@@ -298,6 +313,15 @@ function StageSection({ snapshot, isAdmin, remainingMs, onAdvance }: StageSectio
           remainingMs={remainingMs}
         />
       )}
+      {snapshot.phase === "franchise-selection" && snapshot.you ? (
+        <FranchisePicker
+          participants={snapshot.participants}
+          youId={snapshot.you}
+          final={remainingMs === 0}
+          onLock={onLock}
+          onUnlock={onUnlock}
+        />
+      ) : null}
       {upcoming === null ? (
         <p>
           The {PHASE_LABELS[snapshot.phase]} is under way. The stages after it arrive in later

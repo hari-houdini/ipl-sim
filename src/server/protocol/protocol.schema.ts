@@ -128,6 +128,7 @@ export const ErrorCode = z.enum([
   "not_ready",
   "replaced",
   "lobby_ended",
+  "too_late",
 ]);
 
 /** The reply to a command: `ok` with the new sequence number, or a named error. */

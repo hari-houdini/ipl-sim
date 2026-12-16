@@ -64,6 +64,10 @@ const MESSAGES: Record<ErrorCode, FriendlyMessage> = {
     problem: "This Lobby has ended.",
     action: "Nobody is left in it. Go back to Home to start or join another.",
   },
+  too_late: {
+    problem: "The Deadline has passed, so Franchises are final.",
+    action: "Wait for the Admin to move the Lobby on.",
+  },
   not_ready: {
     problem: "Not everyone is ready.",
     action: "Wait until every Participant has Locked a Franchise, or until the Deadline passes.",

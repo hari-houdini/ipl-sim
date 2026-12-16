@@ -161,6 +161,60 @@ describe("moving between stages", () => {
     return { hub, send };
   }
 
+  it("lets a Participant pick and Lock a Franchise, and shows everyone else it is taken", async () => {
+    const { hub } = inSelection("ann");
+    fireEvent.click(await screen.findByRole("radio", { name: /Mumbai Indians \(MI\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Lock Franchise" }));
+    expect(await screen.findByText(/You locked Mumbai Indians/)).toBeTruthy();
+    const other = hubTransport(hub, "bo");
+    const view = await other.connect("ABC234");
+    expect(
+      view.kind === "snapshot" &&
+        view.snapshot.participants.find((person) => person.name === "Ann"),
+    ).toMatchObject({
+      franchise: "MI",
+      locked: true,
+    });
+  });
+
+  it("updates the taken state live when someone else Locks", async () => {
+    const { hub } = inSelection("bo");
+    const dc = await screen.findByRole("radio", { name: /Delhi Capitals \(DC\)/ });
+    expect((dc as HTMLInputElement).disabled).toBe(false);
+    hub.send("ABC234", "ann", { type: "lock", franchise: "DC" });
+    await waitFor(() =>
+      expect(
+        (
+          screen.getByRole("radio", {
+            name: /Delhi Capitals \(DC\).*taken by Ann/,
+          }) as HTMLInputElement
+        ).disabled,
+      ).toBe(true),
+    );
+  });
+
+  it("lets someone Unlock and pick again until the Deadline", async () => {
+    inSelection("ann", ["ann"]);
+    fireEvent.click(await screen.findByRole("button", { name: "Unlock" }));
+    fireEvent.click(await screen.findByRole("radio", { name: /Delhi Capitals \(DC\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Lock Franchise" }));
+    expect(await screen.findByText(/You locked Delhi Capitals/)).toBeTruthy();
+  });
+
+  it("makes Franchises final once the Deadline has passed", async () => {
+    inSelection("ann", ["ann"]);
+    await screen.findByRole("button", { name: "Unlock" });
+    deviceNow += 91_000;
+    expect(await screen.findByText(/Franchises are final/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Unlock" })).toBeNull();
+  });
+
+  it("shows the Admin the picker too, above the advance control", async () => {
+    inSelection("host");
+    expect(await screen.findByRole("radio", { name: /Mumbai Indians \(MI\)/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Advance to Auction" })).toBeTruthy();
+  });
+
   it("shows the Admin an advance control that names the next stage and says who they are waiting for", async () => {
     inSelection("host", ["host", "bo"]);
     const button = await screen.findByRole("button", { name: "Advance to Auction" });
@@ -174,6 +228,13 @@ describe("moving between stages", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Advance to Auction" }));
     await screen.findByRole("heading", { name: "Auction" });
     expect(hub.connect("ABC234", "ann")).toMatchObject({ snapshot: { phase: "auction" } });
+  });
+
+  it("shows no picker before Franchise selection or after it", async () => {
+    const hub = lobbyWithAnn();
+    show(hub, "ann");
+    await screen.findByText(/Waiting for the Admin/);
+    expect(screen.queryByRole("radio")).toBeNull();
   });
 
   it("shows everyone else a waiting message that says what comes next", async () => {

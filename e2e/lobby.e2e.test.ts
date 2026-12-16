@@ -127,3 +127,51 @@ test.describe("dropping out", () => {
     await expect(friend.getByText(/This Lobby has ended|A Bot has taken over/)).toBeVisible();
   });
 });
+
+test.describe("Franchise selection", () => {
+  test("Participants pick and Lock, see what is taken live, and the Admin moves on once everyone has Locked", async ({
+    browser,
+  }) => {
+    const host = await (await browser.newContext()).newPage();
+    await host.goto("/");
+    await expect(host.locator("[data-hydrated=true]")).toBeVisible();
+    await host.locator("#create-name").fill("Hari");
+    await host.getByRole("button", { name: "Create Lobby" }).click();
+    const code = (await host.locator(".code").textContent()) ?? "";
+
+    const friend = await (await browser.newContext()).newPage();
+    await friend.goto(`/lobby/${code}`);
+    await expect(friend.locator("[data-hydrated=true]")).toBeVisible();
+    await friend.locator("#lobby-join-name").fill("Ann");
+    await friend.getByRole("button", { name: "Join Lobby" }).click();
+    await host.getByRole("button", { name: "Start game" }).click();
+
+    await friend.getByRole("radio", { name: /Mumbai Indians \(MI\)/ }).check();
+    await friend.getByRole("button", { name: "Lock Franchise" }).click();
+    await expect(friend.getByText(/You locked Mumbai Indians/)).toBeVisible();
+    await expect(
+      host.getByRole("radio", { name: /Mumbai Indians \(MI\).*taken by Ann/ }),
+    ).toBeDisabled();
+    const audit = await new AxeBuilder({ page: friend })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(audit.violations.map((violation) => violation.id)).toEqual([]);
+
+    const advance = host.getByRole("button", { name: "Advance to Auction" });
+    await expect(advance).toHaveAttribute("aria-disabled", "true");
+    await friend.getByRole("button", { name: "Unlock" }).click();
+    await friend.getByRole("radio", { name: /Delhi Capitals \(DC\)/ }).check();
+    await friend.getByRole("button", { name: "Lock Franchise" }).click();
+    await expect(host.getByRole("radio", { name: /Mumbai Indians \(MI\)/ })).toBeEnabled();
+
+    await host.getByRole("radio", { name: /Mumbai Indians \(MI\)/ }).check();
+    await host.getByRole("button", { name: "Lock Franchise" }).click();
+    await expect(advance).not.toHaveAttribute("aria-disabled", "true");
+    await advance.click();
+    await expect(host.getByRole("heading", { name: "Auction" })).toBeVisible();
+    await expect(
+      host.getByRole("list", { name: "Participants" }).getByRole("listitem"),
+    ).toHaveCount(10);
+    await expect(friend.getByRole("heading", { name: "Auction" })).toBeVisible();
+  });
+});

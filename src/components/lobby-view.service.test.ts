@@ -9,6 +9,8 @@ const base: Snapshot = {
   code: "ABC234",
   timing: "standard",
   capacity: 10,
+  deadlineAt: null,
+  serverNow: 0,
   you: "ann",
   phase: "lobby",
   participants: [
@@ -50,12 +52,13 @@ describe("applying deltas to a snapshot", () => {
 
   it("follows Locks, Unlocks and Phase changes", () => {
     const next = applyDeltas(base, [
-      delta(3, { type: "phase", phase: "franchise-selection" }),
+      delta(3, { type: "phase", phase: "franchise-selection", deadlineAt: 90_000 }),
       delta(4, { type: "locked", id: "ann", franchise: "MI" }),
       delta(5, { type: "unlocked", id: "ann" }),
       delta(6, { type: "locked", id: "host", franchise: "CSK" }),
     ]);
     expect(next?.phase).toBe("franchise-selection");
+    expect(next?.deadlineAt).toBe(90_000);
     expect(next?.participants).toMatchObject([
       { id: "host", franchise: "CSK", locked: true },
       { id: "ann", franchise: null, locked: false },

@@ -1,7 +1,7 @@
 import { newLobbyCode } from "../game/lobby-code.service";
 import type { CommandResult } from "../protocol/protocol.schema";
 import { CreateLobbyInput, type CreateResult, type HubResume } from "./mock-hub.schema";
-import { FakeClock, MockLobby } from "./mock-lobby.adapter";
+import { type Clock, FakeClock, MockLobby } from "./mock-lobby.adapter";
 
 /**
  * A pretend directory of Lobbies for the mock: it creates Lobbies, finds them by code and passes messages on. The real
@@ -15,7 +15,7 @@ export class MockHub {
    * @param makeCode - Makes a new Lobby code; replaced in tests to know the code in advance.
    */
   constructor(
-    private readonly clock = new FakeClock(),
+    private readonly clock: Clock = new FakeClock(),
     private readonly makeCode: () => string = newLobbyCode,
   ) {}
 

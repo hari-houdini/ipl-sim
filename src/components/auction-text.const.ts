@@ -9,9 +9,3 @@ export const LOT_MILESTONES: readonly Milestone[] = [
   { seconds: 5, text: "5 seconds left." },
   { seconds: 0, text: "Bidding has closed." },
 ];
-
-/** What comes after the Playing XI, which arrives in a later release: its name and a line about it. */
-export const AFTER_PLAYING_XI = {
-  label: "League Phase",
-  blurb: "Your Franchise plays every other Franchise.",
-} as const;

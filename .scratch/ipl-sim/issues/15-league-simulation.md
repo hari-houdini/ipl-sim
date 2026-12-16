@@ -6,12 +6,12 @@
 - 07: Derived results, scorecards and Award statistics
 - 09: Admin advance and waiting-screen pattern
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Parent:** the spec in the same folder.
 
-- [ ] Result cards appear on the server-style tournament clock, in sync across two clients in tests
-- [ ] Each card shows every required field
-- [ ] The League table updates after each card with points and Net Run Rate
-- [ ] A Participant's own Franchise matches are highlighted
-- [ ] The view is usable with keyboard and screen reader and respects reduced motion
+- [x] Result cards appear on the server-style tournament clock, in sync across two clients in tests
+- [x] Each card shows every required field
+- [x] The League table updates after each card with points and Net Run Rate
+- [x] A Participant's own Franchise matches are highlighted
+- [x] The view is usable with keyboard and screen reader and respects reduced motion

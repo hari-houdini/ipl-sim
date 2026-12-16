@@ -350,3 +350,38 @@ a {
     background: transparent;
   }
 }
+
+.league-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: var(--space-4, 1rem);
+}
+.league-table th,
+.league-table td {
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border, #333);
+}
+.own-row,
+.own-match {
+  border-inline-start: 4px solid var(--color-accent, #f5b301);
+}
+.result-cards {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.result-card {
+  padding: 0.75rem;
+  border: 1px solid var(--color-border, #333);
+  border-radius: 0.5rem;
+}
+.tag {
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .result-card {
+    animation: price-flash var(--motion-base) var(--motion-ease);
+  }
+}

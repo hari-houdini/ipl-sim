@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SQUAD_SIZE } from "../server/protocol/auction-rules.const";
+import { FRANCHISE_CODES } from "../server/protocol/franchise.const";
 import { NAME_MAX } from "../server/protocol/lobby-limits.const";
 import { PHASE_BLURBS, PHASE_LABELS } from "../server/protocol/phase-flow.const";
 import { nextPhase } from "../server/protocol/phase-flow.service";
@@ -8,11 +9,11 @@ import AdvanceControl from "./advance-control.component";
 import { advanceBlockReason, stageIsOver } from "./advance-rule.service";
 import Alert from "./alert.component";
 import AuctionLot from "./auction-lot.component";
-import { AFTER_PLAYING_XI } from "./auction-text.const";
 import { useCountdown } from "./countdown.service";
 import DeadlineCountdown from "./deadline-countdown.component";
 import FranchisePicker from "./franchise-picker.component";
 import { useHydrated } from "./hydration.service";
+import League from "./league.component";
 import { type FriendlyMessage, LEFT_MESSAGE, messageFor } from "./lobby-error-message.service";
 import type { LobbyTransport } from "./lobby-transport.types";
 import { applyDeltas, describeChanges } from "./lobby-view.service";
@@ -392,15 +393,19 @@ function StageSection({
           onUnlock={onUnlock}
         />
       ) : null}
+      {snapshot.phase === "league" && snapshot.league && snapshot.you ? (
+        <League
+          league={snapshot.league}
+          participants={snapshot.participants}
+          youId={snapshot.you}
+          franchiseCodes={FRANCHISE_CODES}
+        />
+      ) : null}
       {upcoming === null ? (
-        stageOver && !isAdmin ? (
-          <WaitingForAdmin nextLabel={AFTER_PLAYING_XI.label} blurb={AFTER_PLAYING_XI.blurb} />
-        ) : (
-          <p>
-            The {PHASE_LABELS[snapshot.phase]} is under way. The stages after it arrive in later
-            releases.
-          </p>
-        )
+        <p>
+          The {PHASE_LABELS[snapshot.phase]} is under way. The stages after it arrive in later
+          releases.
+        </p>
       ) : isAdmin ? (
         <AdvanceControl
           label={inLobby ? "Start game" : undefined}

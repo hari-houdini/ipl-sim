@@ -153,6 +153,14 @@ function applyOne(snapshot: Snapshot, delta: Delta): Snapshot {
             ? { ...snapshot.yourXi, locked: false }
             : snapshot.yourXi,
       };
+    case "matchRevealed":
+      return {
+        ...snapshot,
+        league: {
+          matchesTotal: snapshot.league?.matchesTotal ?? delta.match.number,
+          revealed: [...(snapshot.league?.revealed ?? []), delta.match],
+        },
+      };
     case "auctionFinished":
       return {
         ...snapshot,
@@ -219,6 +227,10 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
           ? `${names.get(delta.winnerId) ?? "Someone"} bought ${delta.cricketerName} for ${formatLakh(delta.amountLakh)}.`
           : `${delta.cricketerName} went unsold.`,
       );
+    } else if (delta.type === "matchRevealed") {
+      const { match } = delta;
+      const winner = match.winner === "home" ? match.home : match.away;
+      sentences.push(`Match ${match.number}: ${winner} won.`);
     } else if (delta.type === "xiLocked") {
       if (delta.auto) autoPicked += 1;
       else sentences.push(`${names.get(delta.id) ?? "Someone"} locked their Playing XI.`);

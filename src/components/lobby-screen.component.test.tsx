@@ -605,6 +605,62 @@ describe("the Playing XI", () => {
   });
 });
 
+describe("the League Phase", () => {
+  /**
+   * Gets a Lobby to the League Phase (Auction played out, Playing XIs auto-picked) and shows it to one person.
+   *
+   * @param viewer - Who is looking.
+   * @returns The hub and its clock.
+   */
+  function inLeague(viewer: string) {
+    const { hub, clock } = hubWithClock("ABC234");
+    hub.create("host", { name: "Hari", timing: "standard" });
+    hub.send("ABC234", "ann", { type: "join", name: "Ann" });
+    hub.send("ABC234", "host", { type: "advance" });
+    hub.send("ABC234", "host", { type: "lock", franchise: "CSK" });
+    hub.send("ABC234", "ann", { type: "lock", franchise: "MI" });
+    hub.send("ABC234", "host", { type: "advance" });
+    /**
+     * Lets time pass with both people present.
+     *
+     * @param steps - How many five-second steps.
+     */
+    const pass = (steps: number) => {
+      for (let step = 0; step < steps; step += 1) {
+        clock.advance(5000);
+        hub.connect("ABC234", "host");
+        hub.connect("ABC234", "ann");
+      }
+    };
+    pass(300);
+    hub.send("ABC234", "host", { type: "advance" });
+    pass(40);
+    hub.send("ABC234", "host", { type: "advance" });
+    show(hub, viewer);
+    return { hub, pass };
+  }
+
+  it("reveals result cards and a League table on the shared clock, the same for both people", async () => {
+    const { hub, pass } = inLeague("ann");
+    expect(await screen.findByRole("heading", { name: "League Phase" })).toBeTruthy();
+    expect(screen.getByText(/0 of 70 matches played/)).toBeTruthy();
+    pass(2);
+    await waitFor(() => expect(screen.getByRole("list", { name: "Result cards" })).toBeTruthy());
+    const shown = Array.from(screen.getByRole("list", { name: "Result cards" }).children).length;
+    const host = hub.connect("ABC234", "host");
+    expect(host.kind === "snapshot" && host.snapshot.league?.revealed.length).toBe(shown);
+    expect(screen.getByRole("table", { name: "League table" })).toBeTruthy();
+  });
+
+  it("marks your own Franchise's matches", async () => {
+    const { pass } = inLeague("ann");
+    await screen.findByText(/0 of 70 matches played/);
+    pass(60);
+    await waitFor(() => expect(document.body.textContent).toMatch(/Your match/));
+    expect(document.querySelectorAll(".own-match").length).toBeGreaterThan(0);
+  });
+});
+
 describe("opening a Lobby link", () => {
   it("offers a join form to someone who is not in the Lobby yet", async () => {
     const hub = lobbyWithAnn();

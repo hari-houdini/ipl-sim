@@ -1,14 +1,7 @@
-// Plain data only (no schema library), so browser code may import this file at runtime.
+// Plain data only (no schema library at runtime), so browser code may import this file. The type comes from the schema.
+import type { FranchiseInfo } from "./protocol.schema";
 
-/** One Franchise as shown to people: its short code and its full name. Names and codes only, never logos (CONTEXT.md). */
-export interface FranchiseInfo {
-  /** The short code that stands in for the Franchise everywhere, such as MI. */
-  code: string;
-  /** The full name, such as Mumbai Indians. */
-  name: string;
-}
-
-/** The ten Franchises a Lobby always ends up with, in the order they are listed. Plain data, so it is not a schema. */
+/** The ten Franchises a Lobby always ends up with, in the order they are listed. Plain data, checked against the schema in its test. */
 export const FRANCHISES: readonly FranchiseInfo[] = [
   { code: "CSK", name: "Chennai Super Kings" },
   { code: "MI", name: "Mumbai Indians" },

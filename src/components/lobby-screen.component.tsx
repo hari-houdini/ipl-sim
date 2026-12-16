@@ -317,7 +317,7 @@ function StageSection({
         <FranchisePicker
           participants={snapshot.participants}
           youId={snapshot.you}
-          final={remainingMs === 0}
+          isFinal={remainingMs === 0}
           onLock={onLock}
           onUnlock={onUnlock}
         />

@@ -39,6 +39,9 @@ export const Command = z.discriminatedUnion("type", [
   z.object({ type: z.literal("remove"), id: ParticipantId }),
 ]);
 
+/** One Franchise as shown to people: its short code and its full name. Names and codes only, never logos (CONTEXT.md). */
+export const FranchiseInfo = z.object({ code: FranchiseCode, name: z.string().min(1) });
+
 /** What everyone may see about one Participant: name, Franchise, whether they have Locked, and whether they are the Admin. */
 export const ParticipantView = z.object({
   id: ParticipantId,
@@ -147,6 +150,8 @@ export const Resume = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("ended") }),
 ]);
 
+/** One Franchise, as a TypeScript type. */
+export type FranchiseInfo = z.infer<typeof FranchiseInfo>;
 /** A command message, as a TypeScript type (no runtime cost in the browser). */
 export type Command = z.infer<typeof Command>;
 /** A snapshot, as a TypeScript type. */

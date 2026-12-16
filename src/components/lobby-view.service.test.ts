@@ -28,6 +28,36 @@ const base: Snapshot = {
  */
 const delta = (seq: number, rest: Record<string, unknown>) => ({ seq, at: 0, ...rest }) as Delta;
 
+describe("Franchise announcements", () => {
+  it("says who locked and unlocked", () => {
+    expect(
+      describeChanges(base, [
+        delta(3, { type: "locked", id: "ann", franchise: "MI" }),
+        delta(4, { type: "unlocked", id: "ann" }),
+      ]),
+    ).toBe("Ann locked MI. Ann unlocked.");
+  });
+
+  it("sums up the Bots joining in one sentence, not one per Bot", () => {
+    const bot = (id: string, franchise: string) =>
+      delta(3, {
+        type: "joined",
+        participant: {
+          id,
+          name: `${franchise} Bot`,
+          franchise,
+          locked: true,
+          isAdmin: false,
+          isBot: true,
+        },
+      });
+    expect(describeChanges(base, [bot("p3", "DC"), bot("p4", "GT"), bot("p5", "RR")])).toBe(
+      "3 Bots took the remaining Franchises.",
+    );
+    expect(describeChanges(base, [bot("p3", "DC")])).toBe("1 Bot took the remaining Franchises.");
+  });
+});
+
 describe("presence changes", () => {
   it("marks a Participant as a Bot when one takes over, and says so", () => {
     const deltas = [delta(3, { type: "botTookOver", id: "ann" })];
@@ -126,8 +156,10 @@ describe("describing changes for a screen reader", () => {
   });
 
   it("says nothing for changes it does not announce", () => {
-    expect(describeChanges(base, [delta(3, { type: "locked", id: "ann", franchise: "MI" })])).toBe(
-      "",
-    );
+    expect(
+      describeChanges(base, [
+        delta(3, { type: "phase", phase: "franchise-selection", deadlineAt: 90_000 }),
+      ]),
+    ).toBe("");
   });
 });

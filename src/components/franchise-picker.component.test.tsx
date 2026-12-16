@@ -18,7 +18,7 @@ describe("Franchise picker", () => {
       <FranchisePicker
         participants={PARTICIPANTS}
         youId="p3"
-        final={false}
+        isFinal={false}
         onLock={() => {}}
         onUnlock={() => {}}
       />,
@@ -33,7 +33,7 @@ describe("Franchise picker", () => {
       <FranchisePicker
         participants={PARTICIPANTS}
         youId="p3"
-        final={false}
+        isFinal={false}
         onLock={() => {}}
         onUnlock={() => {}}
       />,
@@ -50,7 +50,7 @@ describe("Franchise picker", () => {
       <FranchisePicker
         participants={PARTICIPANTS}
         youId="p3"
-        final={false}
+        isFinal={false}
         onLock={lock}
         onUnlock={() => {}}
       />,
@@ -67,7 +67,7 @@ describe("Franchise picker", () => {
       <FranchisePicker
         participants={PARTICIPANTS}
         youId="p3"
-        final={false}
+        isFinal={false}
         onLock={() => {}}
         onUnlock={() => {}}
       />,
@@ -81,7 +81,7 @@ describe("Franchise picker", () => {
       <FranchisePicker
         participants={taken}
         youId="p3"
-        final={false}
+        isFinal={false}
         onLock={() => {}}
         onUnlock={() => {}}
       />,
@@ -98,7 +98,7 @@ describe("Franchise picker", () => {
       <FranchisePicker
         participants={PARTICIPANTS}
         youId="p2"
-        final={false}
+        isFinal={false}
         onLock={() => {}}
         onUnlock={unlock}
       />,
@@ -115,13 +115,29 @@ describe("Franchise picker", () => {
       <FranchisePicker
         participants={PARTICIPANTS}
         youId="p2"
-        final={true}
+        isFinal={true}
         onLock={() => {}}
         onUnlock={() => {}}
       />,
     );
     expect(screen.queryByRole("button", { name: "Unlock" })).toBeNull();
     expect(screen.getByText(/Franchises are final/)).toBeTruthy();
+  });
+
+  it("stops you Locking once the Deadline has passed, and says why", () => {
+    render(
+      <FranchisePicker
+        participants={PARTICIPANTS}
+        youId="p3"
+        isFinal={true}
+        onLock={() => {}}
+        onUnlock={() => {}}
+      />,
+    );
+    expect(
+      (screen.getByRole("button", { name: "Lock Franchise" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(screen.getByText(/The Deadline has passed/)).toBeTruthy();
   });
 
   it("calls a Bot's place taken by the Bot", () => {
@@ -133,7 +149,7 @@ describe("Franchise picker", () => {
       <FranchisePicker
         participants={withBot}
         youId="p3"
-        final={false}
+        isFinal={false}
         onLock={() => {}}
         onUnlock={() => {}}
       />,

@@ -32,7 +32,7 @@ describe("golden scenario", () => {
      */
     const play = () => {
       const clock = new FakeClock();
-      const lobby = new MockLobby(clock);
+      const lobby = new MockLobby(clock, "MOCK22", "standard", () => 0);
       lobby.send("a", { type: "join", name: "Hari" });
       clock.advance(1000);
       lobby.send("b", { type: "join", name: "Ann" });
@@ -42,7 +42,7 @@ describe("golden scenario", () => {
       lobby.send("b", { type: "lock", franchise: "MI" });
       lobby.send("a", { type: "lock", franchise: "CSK" });
       lobby.send("b", { type: "unlock" });
-      // b has not Locked, so the Admin may only move on once the 90 s Deadline has passed.
+      // b has not Locked, so the Admin may only move on once the 90 s Deadline has passed (and b is then given a Franchise).
       stayConnected(clock, lobby, ["a", "b"], 90_000);
       lobby.send("a", { type: "advance" });
       return lobby.connect("a", 0);
@@ -77,7 +77,10 @@ describe("golden scenario", () => {
       [4, 2500, "locked"],
       [5, 2500, "locked"],
       [6, 2500, "unlocked"],
-      [7, 92_500, "phase"],
+      // The Deadline passes: Ann is given a random free Franchise, then eight Bots claim the rest.
+      [7, 92_500, "locked"],
+      ...[8, 9, 10, 11, 12, 13, 14, 15].map((seq) => [seq, 92_500, "joined"]),
+      [16, 92_500, "phase"],
     ]);
   });
 });
@@ -311,5 +314,122 @@ describe("Presence", () => {
     clock.advance(grace + 1);
     // Coming back this late is too late: everyone has already been replaced by Bots.
     expect(lobby.connect("stranger")).toEqual({ kind: "ended" });
+  });
+});
+
+describe("Franchise selection", () => {
+  /**
+   * Starts Franchise selection with Hari (Admin), Ann and Bo.
+   *
+   * @param random - Picks the random Franchise for anyone who misses the Deadline (a number from 0 up to but not including 1).
+   * @returns The clock and the Lobby.
+   */
+  function selecting(random: () => number = () => 0) {
+    const clock = new FakeClock();
+    const lobby = new MockLobby(clock, "ABC234", "standard", random);
+    lobby.send("a", { type: "join", name: "Hari" });
+    lobby.send("b", { type: "join", name: "Ann" });
+    lobby.send("c", { type: "join", name: "Bo" });
+    lobby.send("a", { type: "advance" });
+    return { clock, lobby };
+  }
+
+  /**
+   * Reads the snapshot a viewer would get.
+   *
+   * @param lobby - The Lobby.
+   * @returns The snapshot as seen by Hari.
+   */
+  function hariSees(lobby: MockLobby) {
+    const view = lobby.connect("a");
+    if (view.kind !== "snapshot") throw new Error("expected snapshot");
+    return view.snapshot;
+  }
+
+  it("refuses a Franchise that is not one of the ten", () => {
+    const { lobby } = selecting();
+    expect(lobby.send("a", { type: "lock", franchise: "ZZZ" })).toEqual({
+      ok: false,
+      error: "invalid_command",
+    });
+  });
+
+  it("gives anyone who missed the Deadline a random free Franchise", () => {
+    const first = selecting(() => 0);
+    first.lobby.send("a", { type: "lock", franchise: "CSK" });
+    stayConnected(first.clock, first.lobby, ["a", "b", "c"], 91_000);
+    const byName = (name: string) =>
+      hariSees(first.lobby).participants.find((person) => person.name === name);
+    expect(byName("Hari")).toMatchObject({ franchise: "CSK", locked: true });
+    // With the first free choice, Ann gets the first free one (MI) and Bo the next (RCB).
+    expect(byName("Ann")).toMatchObject({ franchise: "MI", locked: true });
+    expect(byName("Bo")).toMatchObject({ franchise: "RCB", locked: true });
+
+    const last = selecting(() => 0.999);
+    last.lobby.send("a", { type: "lock", franchise: "CSK" });
+    stayConnected(last.clock, last.lobby, ["a", "b", "c"], 91_000);
+    const names = hariSees(last.lobby).participants.map((person) => [
+      person.name,
+      person.franchise,
+    ]);
+    expect(names).toContainEqual(["Ann", "LSG"]);
+    expect(names).toContainEqual(["Bo", "GT"]);
+  });
+
+  it("lets Bots claim the rest only after every human has Locked, so there are always ten", () => {
+    const { clock, lobby } = selecting();
+    stayConnected(clock, lobby, ["a", "b", "c"], 91_000);
+    const view = hariSees(lobby);
+    expect(view.participants).toHaveLength(10);
+    expect(new Set(view.participants.map((person) => person.franchise)).size).toBe(10);
+    const bots = view.participants.filter((person) => person.isBot);
+    expect(bots).toHaveLength(7);
+    expect(bots.every((bot) => bot.locked && bot.franchise !== null)).toBe(true);
+    expect(bots[0].name).toMatch(/Bot/);
+    // Humans were settled first, then Bots.
+    const order = view.participants.map((person) => person.isBot);
+    expect(order.indexOf(true)).toBe(3);
+    expect(view.phase).toBe("franchise-selection");
+  });
+
+  it("also fills the Bots when the Admin moves on early because every human has Locked", () => {
+    const { lobby } = selecting();
+    lobby.send("a", { type: "lock", franchise: "CSK" });
+    lobby.send("b", { type: "lock", franchise: "MI" });
+    lobby.send("c", { type: "lock", franchise: "RCB" });
+    expect(lobby.send("a", { type: "advance" }).ok).toBe(true);
+    const view = hariSees(lobby);
+    expect(view.phase).toBe("auction");
+    expect(view.participants).toHaveLength(10);
+    expect(view.participants.filter((person) => person.isBot)).toHaveLength(7);
+  });
+
+  it("gives a Bot that took over before Locking a Franchise too", () => {
+    const { clock, lobby } = selecting();
+    lobby.send("c", { type: "leave" });
+    stayConnected(clock, lobby, ["a", "b"], 91_000);
+    const view = hariSees(lobby);
+    expect(view.participants.find((person) => person.name === "Bo")).toMatchObject({
+      isBot: true,
+      locked: true,
+    });
+    expect(new Set(view.participants.map((person) => person.franchise)).size).toBe(10);
+  });
+
+  it("makes Franchises final after the Deadline", () => {
+    const { clock, lobby } = selecting();
+    lobby.send("a", { type: "lock", franchise: "CSK" });
+    stayConnected(clock, lobby, ["a", "b", "c"], 91_000);
+    expect(lobby.send("a", { type: "unlock" })).toEqual({ ok: false, error: "too_late" });
+    expect(lobby.send("a", { type: "lock", franchise: "MI" })).toEqual({
+      ok: false,
+      error: "too_late",
+    });
+  });
+
+  it("does not hand out Franchises before the Deadline", () => {
+    const { clock, lobby } = selecting();
+    stayConnected(clock, lobby, ["a", "b", "c"], 60_000);
+    expect(hariSees(lobby).participants.filter((person) => person.locked)).toHaveLength(0);
   });
 });

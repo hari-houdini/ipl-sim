@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { isNameAllowed } from "../protocol/display-name.service";
+import { FRANCHISE_CODES } from "../protocol/franchise.const";
 import type { LobbyAdapter } from "../protocol/lobby.adapter";
 import { MAX_PARTICIPANTS, RECONNECT_GRACE_MS } from "../protocol/lobby-limits.const";
 import { MS_PER_SECOND } from "../protocol/phase-flow.const";
@@ -94,6 +95,8 @@ export class MockLobby implements LobbyAdapter {
   private readonly replacedViewers = new Set<string>();
   /** The last time each Participant (by public id) was heard from, for the grace period. */
   private readonly lastSeen = new Map<string, number>();
+  /** True once the Franchises have been handed out to everyone (the Deadline passed, or the Admin moved on early). */
+  private settled = false;
   /** True once no humans remain. */
   private ended = false;
   /** How many people have ever joined, so public ids are never reused. */
@@ -103,11 +106,13 @@ export class MockLobby implements LobbyAdapter {
    * @param clock - The clock used to time-stamp events. Defaults to a new {@link FakeClock}.
    * @param code - The six-character Lobby code shown to everyone.
    * @param timing - Standard or Relaxed Deadlines, chosen when the Lobby was created.
+   * @param random - Picks a number from 0 up to but not including 1, to choose a random free Franchise for anyone who misses the Deadline.
    */
   constructor(
     private readonly clock: Clock = new FakeClock(),
     private readonly code = "MOCK22",
     private readonly timing: Timing = "standard",
+    private readonly random: () => number = Math.random,
   ) {
     void this.seed;
     void this.ratings;
@@ -120,10 +125,86 @@ export class MockLobby implements LobbyAdapter {
    * @returns The public id, such as "p3" (never reused).
    */
   private newPublicId(viewer: string): string {
-    this.joinedCount += 1;
-    const id = `p${this.joinedCount}`;
+    const id = this.nextId();
     this.publicIds.set(viewer, id);
     return id;
+  }
+
+  /**
+   * Makes the next public id, which is never reused.
+   *
+   * @returns An id such as "p4".
+   */
+  private nextId(): string {
+    this.joinedCount += 1;
+    return `p${this.joinedCount}`;
+  }
+
+  /**
+   * Hands out the Franchises once the Deadline has passed: first a random free one to every human who has not Locked,
+   * then Bots claim the rest, so humans always come first. It never moves the Lobby on; only the Admin does that.
+   */
+  private settleSelection() {
+    if (this.phase !== "franchise-selection" || this.settled || !this.deadlinePassed()) return;
+    for (const person of this.people) {
+      if (!person.isBot && !person.locked) this.lockFor(person, this.randomFreeFranchise());
+    }
+    this.botsClaimTheRest();
+  }
+
+  /**
+   * Gives every Bot without a Franchise one, then adds a new Bot for each Franchise still free, so there are always ten.
+   * Called only when every human has Locked.
+   */
+  private botsClaimTheRest() {
+    for (const person of this.people) {
+      if (person.isBot && !person.locked) this.lockFor(person, this.randomFreeFranchise());
+    }
+    for (const franchise of this.freeFranchises()) {
+      const bot: Person = {
+        id: this.nextId(),
+        name: `${franchise} Bot`,
+        franchise,
+        locked: true,
+        isAdmin: false,
+        isBot: true,
+      };
+      this.people.push(bot);
+      this.emit({ type: "joined", participant: { ...bot } });
+    }
+    this.settled = true;
+  }
+
+  /**
+   * Lists the Franchises nobody holds yet.
+   *
+   * @returns Their codes, in the usual order.
+   */
+  private freeFranchises(): string[] {
+    const held = new Set(this.people.map((person) => person.franchise));
+    return FRANCHISE_CODES.filter((code) => !held.has(code));
+  }
+
+  /**
+   * Picks one free Franchise at random.
+   *
+   * @returns Its code.
+   */
+  private randomFreeFranchise(): string {
+    const free = this.freeFranchises();
+    return free[Math.floor(this.random() * free.length)];
+  }
+
+  /**
+   * Locks a Franchise for a Participant and tells everyone.
+   *
+   * @param person - Who gets it.
+   * @param franchise - Its code.
+   */
+  private lockFor(person: Person, franchise: string) {
+    person.franchise = franchise;
+    person.locked = true;
+    this.emit({ type: "locked", id: person.id, franchise });
   }
 
   /**
@@ -194,6 +275,7 @@ export class MockLobby implements LobbyAdapter {
    */
   private admit(viewer: string): "replaced" | "ended" | null {
     this.sweep();
+    this.settleSelection();
     if (this.replacedViewers.has(viewer)) return "replaced";
     if (this.ended) return "ended";
     this.touch(viewer);
@@ -279,6 +361,9 @@ export class MockLobby implements LobbyAdapter {
     switch (cmd.type) {
       case "lock": {
         if (this.phase !== "franchise-selection") return { ok: false, error: "wrong_phase" };
+        if (!FRANCHISE_CODES.includes(cmd.franchise))
+          return { ok: false, error: "invalid_command" };
+        if (this.deadlinePassed()) return { ok: false, error: "too_late" };
         if (me.locked) return { ok: false, error: "already_locked" };
         if (
           this.people.some(
@@ -286,13 +371,12 @@ export class MockLobby implements LobbyAdapter {
           )
         )
           return { ok: false, error: "franchise_taken" };
-        me.franchise = cmd.franchise;
-        me.locked = true;
-        this.emit({ type: "locked", id: me.id, franchise: cmd.franchise });
+        this.lockFor(me, cmd.franchise);
         return { ok: true, seq: this.seq };
       }
       case "unlock": {
         if (this.phase !== "franchise-selection") return { ok: false, error: "wrong_phase" };
+        if (this.deadlinePassed()) return { ok: false, error: "too_late" };
         if (!me.locked) return { ok: false, error: "not_locked" };
         me.locked = false;
         me.franchise = null;
@@ -309,6 +393,7 @@ export class MockLobby implements LobbyAdapter {
           !this.deadlinePassed()
         )
           return { ok: false, error: "not_ready" };
+        if (this.phase === "franchise-selection" && !this.settled) this.botsClaimTheRest();
         this.phase = next;
         const seconds = deadlineSeconds(next, this.timing);
         this.deadlineAt = seconds === null ? null : this.clock.now() + seconds * MS_PER_SECOND;

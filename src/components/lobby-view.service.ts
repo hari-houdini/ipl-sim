@@ -67,7 +67,7 @@ function applyOne(snapshot: Snapshot, delta: Delta): Snapshot {
 }
 
 /**
- * Writes the changes a screen reader should hear as one short sentence per change.
+ * Writes the changes a screen reader should hear as one short sentence per change (Bots that fill the remaining Franchises are summed up in a single sentence).
  *
  * @param before - The Lobby before the events (used to find names of people who have gone).
  * @param deltas - The events just received, oldest first.
@@ -76,10 +76,16 @@ function applyOne(snapshot: Snapshot, delta: Delta): Snapshot {
 export function describeChanges(before: Snapshot, deltas: Delta[]): string {
   const names = new Map(before.participants.map((person) => [person.id, person.name]));
   const sentences: string[] = [];
+  let botsJoined = 0;
   for (const delta of deltas) {
     if (delta.type === "joined") {
       names.set(delta.participant.id, delta.participant.name);
-      sentences.push(`${delta.participant.name} joined.`);
+      if (delta.participant.isBot) botsJoined += 1;
+      else sentences.push(`${delta.participant.name} joined.`);
+    } else if (delta.type === "locked") {
+      sentences.push(`${names.get(delta.id) ?? "Someone"} locked ${delta.franchise}.`);
+    } else if (delta.type === "unlocked") {
+      sentences.push(`${names.get(delta.id) ?? "Someone"} unlocked.`);
     } else if (delta.type === "left") sentences.push(`${names.get(delta.id) ?? "Someone"} left.`);
     else if (delta.type === "removed") {
       sentences.push(`${names.get(delta.id) ?? "Someone"} was removed by the Admin.`);
@@ -90,6 +96,11 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
     } else if (delta.type === "adminChanged") {
       sentences.push(`${names.get(delta.id) ?? "Someone"} is now the Admin.`);
     }
+  }
+  if (botsJoined > 0) {
+    sentences.push(
+      `${botsJoined} ${botsJoined === 1 ? "Bot" : "Bots"} took the remaining Franchises.`,
+    );
   }
   return sentences.join(" ");
 }

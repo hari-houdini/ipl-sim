@@ -4,7 +4,11 @@ import { PURSE_LAKH } from "../protocol/auction-rules.const";
 import { isNameAllowed } from "../protocol/display-name.service";
 import { FRANCHISE_CODES } from "../protocol/franchise.const";
 import type { LobbyAdapter } from "../protocol/lobby.adapter";
-import { MAX_PARTICIPANTS, RECONNECT_GRACE_MS } from "../protocol/lobby-limits.const";
+import {
+  MAX_PARTICIPANTS,
+  PRESENT_WITHIN_MS,
+  RECONNECT_GRACE_MS,
+} from "../protocol/lobby-limits.const";
 import { MS_PER_SECOND } from "../protocol/phase-flow.const";
 import { deadlineSeconds, nextPhase } from "../protocol/phase-flow.service";
 import {
@@ -359,7 +363,26 @@ export class MockLobby implements LobbyAdapter {
     if (this.replacedViewers.has(viewer)) return "replaced";
     if (this.ended) return "ended";
     this.touch(viewer);
+    this.checkSkip();
     return null;
+  }
+
+  /**
+   * Skips to the final League table once more than half of the humans present have voted for it. Bots do not vote and
+   * humans who have been away do not count, either way.
+   */
+  private checkSkip() {
+    const league = this.league;
+    if (!league || league.finished) return;
+    const now = this.clock.now();
+    const present = this.people.filter(
+      (person) =>
+        !person.isBot && now - (this.lastSeen.get(person.id) ?? -Infinity) <= PRESENT_WITHIN_MS,
+    );
+    const votes = present.filter((person) => league.hasVoted(person.id)).length;
+    if (votes * 2 <= present.length) return;
+    for (const { at, match } of league.skipToEnd(now))
+      this.emit({ type: "matchRevealed", match }, at);
   }
 
   /**
@@ -564,9 +587,13 @@ export class MockLobby implements LobbyAdapter {
         this.record([placed.event]);
         return { ok: true, seq: this.seq };
       }
-      default:
-        // setXI, voteSkip arrive with later phases; valid shape but not yet playable.
-        return { ok: false, error: "wrong_phase" };
+      case "voteSkip": {
+        if (this.phase !== "league" || !this.league || this.league.finished)
+          return { ok: false, error: "wrong_phase" };
+        if (this.league.vote(me.id)) this.emit({ type: "skipVoted", id: me.id });
+        this.checkSkip();
+        return { ok: true, seq: this.seq };
+      }
     }
   }
 

@@ -6,7 +6,7 @@ import type { Snapshot } from "../server/protocol/protocol.schema";
  * @param names - One or more names.
  * @returns The names as one phrase.
  */
-function joinNames(names: readonly string[]): string {
+export function joinNames(names: readonly string[]): string {
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 

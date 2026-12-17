@@ -252,7 +252,7 @@ describe("the League Phase", () => {
     const view = seen(lobby);
     expect(view.phase).toBe("league");
     expect(view.deadlineAt).toBeNull();
-    expect(view.league).toEqual({ matchesTotal: 70, revealed: [] });
+    expect(view.league).toEqual({ matchesTotal: 70, revealed: [], skipVotes: [] });
   });
 
   it("reveals a match every two to three seconds, the same for everyone", () => {
@@ -325,5 +325,64 @@ describe("the League Phase", () => {
     );
     expect(numbers).toEqual(numbers.map((_, index) => index + 1));
     expect(numbers.length).toBe(seen(lobby, "a").league?.revealed.length);
+  });
+
+  it("skips to the final table for everyone once a majority of the humans present have voted", () => {
+    const { lobby } = inLeague();
+    expect(lobby.send("a", { type: "voteSkip" }).ok).toBe(true);
+    expect(seen(lobby).league).toMatchObject({ skipVotes: ["p1"] });
+    expect(seen(lobby).league?.revealed.length).toBeLessThan(70);
+    expect(lobby.send("b", { type: "voteSkip" }).ok).toBe(true);
+    for (const viewer of ["a", "b"]) expect(seen(lobby, viewer).league?.revealed).toHaveLength(70);
+  });
+
+  it("does not count Bots or absent humans, so one present human can decide alone", () => {
+    const { clock, lobby } = inLeague();
+    clock.advance(20_000);
+    lobby.connect("a");
+    expect(lobby.send("a", { type: "voteSkip" }).ok).toBe(true);
+    expect(seen(lobby).league?.revealed).toHaveLength(70);
+  });
+
+  it("drops the vote of someone who has gone away", () => {
+    const { clock, lobby } = inLeague();
+    expect(lobby.send("b", { type: "voteSkip" }).ok).toBe(true);
+    clock.advance(20_000);
+    lobby.connect("a");
+    expect(seen(lobby).league?.revealed.length).toBeLessThan(70);
+    expect(lobby.send("a", { type: "voteSkip" }).ok).toBe(true);
+    expect(seen(lobby).league?.revealed).toHaveLength(70);
+  });
+
+  it("lets someone vote twice without counting twice", () => {
+    const { lobby } = inLeague();
+    lobby.send("a", { type: "voteSkip" });
+    expect(lobby.send("a", { type: "voteSkip" }).ok).toBe(true);
+    expect(seen(lobby).league?.skipVotes).toEqual(["p1"]);
+    expect(seen(lobby).league?.revealed.length).toBeLessThan(70);
+  });
+
+  it("refuses a skip vote outside the League Phase and once the League is over", () => {
+    const early = inPlayingXi();
+    expect(early.lobby.send("a", { type: "voteSkip" })).toEqual({
+      ok: false,
+      error: "wrong_phase",
+    });
+    const { clock, lobby } = inLeague();
+    pass(clock, lobby, WHOLE_LEAGUE_MS);
+    expect(lobby.send("a", { type: "voteSkip" })).toEqual({ ok: false, error: "wrong_phase" });
+  });
+
+  it("shows everyone who reconnects every card they missed, in order, after a skip", () => {
+    const { lobby } = inLeague();
+    const before = seen(lobby, "a").seq;
+    lobby.send("a", { type: "voteSkip" });
+    lobby.send("b", { type: "voteSkip" });
+    const resume = lobby.connect("a", before);
+    if (resume.kind !== "deltas") throw new Error("expected deltas");
+    const numbers = resume.deltas.flatMap((delta) =>
+      delta.type === "matchRevealed" ? [delta.match.number] : [],
+    );
+    expect(numbers).toEqual(Array.from({ length: 70 }, (_, index) => index + 1));
   });
 });

@@ -242,6 +242,7 @@ export default function LobbyScreen({
             onUnlock={() => act({ type: "unlock" })}
             onBid={(lot, amountLakh) => act({ type: "bid", lot, amountLakh })}
             onLockXi={(xi, impactPlayer) => act({ type: "setXI", xi, impactPlayer })}
+            onVoteSkip={() => act({ type: "voteSkip" })}
             now={now}
             tickMs={clockTickMs}
           />
@@ -319,6 +320,8 @@ interface StageSectionProps {
   onBid: (lot: number, amountLakh: number) => void;
   /** Called with the eleven ids in batting order and the Impact Player when this person Locks their Playing XI. */
   onLockXi: (xi: string[], impactPlayer: string) => void;
+  /** Called when this person votes to skip to the final League table. */
+  onVoteSkip: () => void;
   /** Reads this device's clock in milliseconds (tests pass a controllable one). */
   now?: () => number;
   /** How often countdowns refresh, in milliseconds. */
@@ -343,11 +346,13 @@ function StageSection({
   onUnlock,
   onBid,
   onLockXi,
+  onVoteSkip,
   now,
   tickMs,
 }: StageSectionProps) {
   const upcoming = nextPhase(snapshot.phase);
-  const { yourXi } = snapshot;
+  const { yourXi, league } = snapshot;
+  const leagueOver = league !== null && league.revealed.length >= league.matchesTotal;
   const stageOver = stageIsOver(snapshot, remainingMs === 0);
   const me = snapshot.participants.find((person) => person.id === snapshot.you);
   const inLobby = snapshot.phase === "lobby";
@@ -399,13 +404,16 @@ function StageSection({
           participants={snapshot.participants}
           youId={snapshot.you}
           franchiseCodes={FRANCHISE_CODES}
+          onVoteSkip={onVoteSkip}
         />
       ) : null}
       {upcoming === null ? (
-        <p>
-          The {PHASE_LABELS[snapshot.phase]} is under way. The stages after it arrive in later
-          releases.
-        </p>
+        leagueOver ? null : (
+          <p>
+            The {PHASE_LABELS[snapshot.phase]} is under way. The stages after it arrive in later
+            releases.
+          </p>
+        )
       ) : isAdmin ? (
         <AdvanceControl
           label={inLobby ? "Start game" : undefined}

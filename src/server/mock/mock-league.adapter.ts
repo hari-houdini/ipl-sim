@@ -67,6 +67,8 @@ export class MockLeague {
   private startedAt = 0;
   /** How many cards have been revealed so far. */
   private revealed = 0;
+  /** Who has voted to skip to the final table. */
+  private readonly skipVotes = new Set<string>();
 
   /**
    * Plays the whole season from the team lists, with every random choice coming from the Lobby's code.
@@ -129,7 +131,8 @@ export class MockLeague {
    * @returns The newly revealed cards with the moment each was due, oldest first.
    */
   advanceTo(now: number): { at: number; match: LeagueMatchView }[] {
-    const due = revealedCount(this.times, now - this.startedAt);
+    // A skip can put the count ahead of the clock; the clock must never pull it back.
+    const due = Math.max(this.revealed, revealedCount(this.times, now - this.startedAt));
     const newlyRevealed = this.cards.slice(this.revealed, due).map((match, offset) => ({
       at: this.startedAt + this.times[this.revealed + offset],
       match,
@@ -138,12 +141,55 @@ export class MockLeague {
     return newlyRevealed;
   }
 
+  /** True once every match has been revealed. */
+  get finished(): boolean {
+    return this.revealed >= this.cards.length;
+  }
+
+  /**
+   * Records a vote to skip to the final table.
+   *
+   * @param id - The voter's public id.
+   * @returns True if this was their first vote, false if they had already voted.
+   */
+  vote(id: string): boolean {
+    const isNew = !this.skipVotes.has(id);
+    this.skipVotes.add(id);
+    return isNew;
+  }
+
+  /**
+   * Checks whether someone has voted to skip.
+   *
+   * @param id - The voter's public id.
+   * @returns True if they have voted.
+   */
+  hasVoted(id: string): boolean {
+    return this.skipVotes.has(id);
+  }
+
+  /**
+   * Reveals every match that is left, straight away.
+   *
+   * @param now - The server's clock, in milliseconds.
+   * @returns The newly revealed cards, oldest first, all stamped with the current time.
+   */
+  skipToEnd(now: number): { at: number; match: LeagueMatchView }[] {
+    const rest = this.cards.slice(this.revealed).map((match) => ({ at: now, match }));
+    this.revealed = this.cards.length;
+    return rest;
+  }
+
   /**
    * What everyone sees of the League Phase so far.
    *
-   * @returns The total number of matches and the cards revealed.
+   * @returns The total number of matches, the cards revealed and who has voted to skip.
    */
   view(): LeagueView {
-    return { matchesTotal: this.cards.length, revealed: this.cards.slice(0, this.revealed) };
+    return {
+      matchesTotal: this.cards.length,
+      revealed: this.cards.slice(0, this.revealed),
+      skipVotes: [...this.skipVotes],
+    };
   }
 }

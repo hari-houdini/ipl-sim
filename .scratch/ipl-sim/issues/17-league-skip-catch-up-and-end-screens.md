@@ -5,11 +5,11 @@
 **Blocked by:**
 - 15: League simulation
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Parent:** the spec in the same folder.
 
-- [ ] A majority of present humans voting skips to the final table for everyone at once
-- [ ] Bots do not vote and absent humans do not count
-- [ ] A reconnecting Participant sees all cards they missed in order
-- [ ] The League-ended and the 'nobody qualified' screens explain what happens next and wait for the Admin
+- [x] A majority of present humans voting skips to the final table for everyone at once
+- [x] Bots do not vote and absent humans do not count
+- [x] A reconnecting Participant sees all cards they missed in order
+- [x] The League-ended and the 'nobody qualified' screens explain what happens next and wait for the Admin

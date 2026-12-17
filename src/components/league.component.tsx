@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { leagueTable } from "../server/protocol/league-table.service";
-import type { LeagueMatchView, LeagueView, Snapshot } from "../server/protocol/protocol.schema";
+import type {
+  LeagueMatchView,
+  LeagueView,
+  Snapshot,
+  StandingRow,
+} from "../server/protocol/protocol.schema";
+import { joinNames } from "./advance-rule.service";
+import { leagueOutcome } from "./league-end.service";
 import { formatNrr, resultSentence, scoreLine, tossSentence } from "./league-text.service";
 import Scorecard from "./scorecard.component";
 
@@ -14,20 +21,30 @@ interface LeagueProps {
   youId: string;
   /** Every Franchise code, so Franchises that have not played yet still appear in the table. */
   franchiseCodes: readonly string[];
+  /** Called when the viewer votes to skip to the final table. */
+  onVoteSkip: () => void;
 }
 
 /**
  * Shows the League Phase: the live League table and a result card for every match revealed so far, newest first. The
  * viewer's own Franchise is marked with words ("You", "Your match"), not just colour, so it works for everyone.
  *
- * @param props - The League so far, the Participants, the viewer and the Franchise codes.
+ * @param props - The League so far, the Participants, the viewer, the Franchise codes and what to do on a skip vote.
  * @returns The League screen.
  */
-export default function League({ league, participants, youId, franchiseCodes }: LeagueProps) {
+export default function League({
+  league,
+  participants,
+  youId,
+  franchiseCodes,
+  onVoteSkip,
+}: LeagueProps) {
   const ownerOf = new Map(participants.map((person) => [person.franchise, person]));
   const myFranchise = participants.find((person) => person.id === youId)?.franchise ?? null;
   const table = leagueTable(franchiseCodes, league.revealed);
   const newestFirst = [...league.revealed].reverse();
+  const over = league.revealed.length >= league.matchesTotal;
+  const iVoted = league.skipVotes.includes(youId);
   /**
    * Names a Franchise with its owner.
    *
@@ -43,6 +60,22 @@ export default function League({ league, participants, youId, franchiseCodes }: 
       <p>
         {league.revealed.length} of {league.matchesTotal} matches played.
       </p>
+      {over ? (
+        <LeagueEnded table={table} participants={participants} />
+      ) : (
+        <div className="skip-vote">
+          <button type="button" disabled={iVoted} onClick={onVoteSkip}>
+            {iVoted ? "You voted to skip" : "Vote to skip to the final table"}
+          </button>
+          <p className="muted">Skipping needs a majority of the humans present.</p>
+          {league.skipVotes.length > 0 ? (
+            <p role="status">
+              {league.skipVotes.length} {league.skipVotes.length === 1 ? "vote" : "votes"} to skip
+              so far.
+            </p>
+          ) : null}
+        </div>
+      )}
       <table className="league-table">
         <caption>League table</caption>
         <thead>
@@ -139,5 +172,45 @@ function ResultCardItem({ match, myFranchise, label }: ResultCardItemProps) {
       </button>
       {open ? <Scorecard match={match} /> : null}
     </li>
+  );
+}
+
+/** The inputs the League-ended panel accepts. */
+interface LeagueEndedProps {
+  /** The final League table, best first. */
+  table: StandingRow[];
+  /** Everyone in the Lobby. */
+  participants: Snapshot["participants"];
+}
+
+/**
+ * What everyone sees when every League match is done: who goes through to the Eliminators and what happens next. If no
+ * human Franchise qualified it says so, because the Eliminators are then resolved without the humans.
+ *
+ * @param props - The final table and the Participants.
+ * @returns The League-ended panel.
+ */
+function LeagueEnded({ table, participants }: LeagueEndedProps) {
+  const outcome = leagueOutcome(table, participants);
+  return (
+    <section className="league-ended" aria-labelledby="league-ended-title">
+      {outcome.nobodyQualified ? (
+        <>
+          <h3 id="league-ended-title">Nobody qualified for the Eliminators</h3>
+          <p>
+            {joinNames(outcome.qualified)} reach the Eliminators. None of the Franchises run by
+            humans finished in the top four, so the Eliminators are resolved without you.
+          </p>
+          <p>Waiting for the Admin to move on.</p>
+        </>
+      ) : (
+        <>
+          <h3 id="league-ended-title">The League Phase is over</h3>
+          <p>{joinNames(outcome.qualified)} reach the Eliminators.</p>
+          <p>Through to the Eliminators: {joinNames(outcome.humansQualified)}.</p>
+          <p>Waiting for the Admin to start the Eliminators.</p>
+        </>
+      )}
+    </section>
   );
 }

@@ -277,6 +277,29 @@ describe("the League Phase", () => {
     expect(card.pitchHint.length).toBeGreaterThan(0);
   });
 
+  it("gives each card a scorecard that agrees with it, with names and no ratings", () => {
+    const { clock, lobby } = inLeague();
+    pass(clock, lobby, 10_000);
+    const cards = seen(lobby).league?.revealed ?? [];
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) {
+      expect(
+        card.scorecard.innings.map((innings) => ({
+          batting: innings.batting,
+          runs: innings.runs,
+          wickets: innings.wickets,
+          legalBalls: innings.legalBalls,
+        })),
+      ).toEqual(card.innings);
+      for (const innings of card.scorecard.innings) {
+        expect(innings.batters.length).toBeGreaterThan(1);
+        expect(innings.overs.length).toBeGreaterThan(0);
+        for (const line of innings.batters) expect(line.name).not.toMatch(/^[a-z]-\d+$/);
+      }
+    }
+    expect(JSON.stringify(cards)).not.toMatch(/"(batting|bowling|fielding|consistency|clutch)":\d/);
+  });
+
   it("plays fourteen matches for every Franchise, and then stops", () => {
     const { clock, lobby } = inLeague();
     pass(clock, lobby, WHOLE_LEAGUE_MS);

@@ -17,6 +17,7 @@ import type {
   CandidatePool,
   CondensedEvent,
   InningsCard,
+  OverLine,
   ResultCard,
   Scorecard,
   Side,
@@ -57,6 +58,35 @@ function battingSides(log: MatchLog) {
 }
 
 /**
+ * Adds up an innings over by over: what each over scored and the team score when it ended.
+ *
+ * @param deliveries - The deliveries of one innings, in order.
+ * @returns One line per over bowled, counting overs from 1.
+ */
+function oversOf(deliveries: DeliveryEvent[]): OverLine[] {
+  const overs: OverLine[] = [];
+  let teamRuns = 0;
+  let teamWickets = 0;
+  for (const ball of deliveries) {
+    const runs = ball.batRuns + (ball.extra?.runs ?? 0);
+    const wicket = ball.wicket ? 1 : 0;
+    teamRuns += runs;
+    teamWickets += wicket;
+    const overNumber = ball.over + 1;
+    const current = overs.at(-1);
+    if (current?.over === overNumber) {
+      current.runs += runs;
+      current.wickets += wicket;
+      current.teamRuns = teamRuns;
+      current.teamWickets = teamWickets;
+    } else {
+      overs.push({ over: overNumber, runs, wickets: wicket, teamRuns, teamWickets });
+    }
+  }
+  return overs;
+}
+
+/**
  * Builds one innings of a scorecard by replaying its deliveries.
  *
  * @param innings - The innings number.
@@ -77,6 +107,7 @@ function buildInnings(innings: number, batting: Side, deliveries: DeliveryEvent[
     batters: [],
     bowlers: [],
     fallOfWickets: [],
+    overs: [],
   };
   /** Finds or starts a batter's line, so batters appear in the order they came in. */
   const batter = (playerId: string): BattingLine => {
@@ -128,6 +159,7 @@ function buildInnings(innings: number, batting: Side, deliveries: DeliveryEvent[
   for (const line of bowlers.values()) line.economy = economyOf(line.runs, line.legalBalls);
   card.batters = [...batters.values()];
   card.bowlers = [...bowlers.values()];
+  card.overs = oversOf(deliveries);
   return card;
 }
 

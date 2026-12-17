@@ -1,7 +1,14 @@
 // Server-only. The browser imports the inferred TYPES with `import type`, never this runtime.
 import { z } from "zod";
 import { LobbyCode } from "../game/room-command.schema";
-import { ResultCardSchema } from "../match/match-stats.schema";
+import {
+  BattingLineSchema,
+  BowlingLineSchema,
+  DismissalKindSchema,
+  FallOfWicketSchema,
+  InningsCardSchema,
+  ResultCardSchema,
+} from "../match/match-stats.schema";
 import { MAX_PARTICIPANTS, NAME_MAX } from "./lobby-limits.const";
 import { PHASES, TIMINGS } from "./phase-flow.const";
 import { XI_SIZE } from "./squad-rules.const";
@@ -98,6 +105,40 @@ export const YourXi = z.object({
   locked: z.boolean(),
 });
 
+/** How a batter was dismissed, with the bowler's and fielder's names (null when no bowler or fielder was involved). */
+export const DismissalView = z.object({
+  kind: DismissalKindSchema,
+  bowler: z.string().nullable(),
+  fielder: z.string().nullable(),
+});
+
+/** One batter's line on a scorecard, by name (never by id), with who got them out. */
+const BattingLineView = BattingLineSchema.omit({ playerId: true, out: true }).extend({
+  name: z.string().min(1),
+  out: DismissalView.nullable(),
+});
+
+/** One bowler's line on a scorecard, by name. */
+const BowlingLineView = BowlingLineSchema.omit({ playerId: true }).extend({
+  name: z.string().min(1),
+});
+
+/** One wicket falling, with the batter's name. */
+const FallOfWicketView = FallOfWicketSchema.omit({ playerId: true }).extend({
+  name: z.string().min(1),
+});
+
+/** The full scorecard of a finished match as everyone sees it: figures and names only, never the hidden ratings. */
+export const ScorecardView = z.object({
+  innings: z.array(
+    InningsCardSchema.omit({ batters: true, bowlers: true, fallOfWickets: true }).extend({
+      batters: z.array(BattingLineView),
+      bowlers: z.array(BowlingLineView),
+      fallOfWickets: z.array(FallOfWicketView),
+    }),
+  ),
+});
+
 /** One finished league match as everyone sees it: who played where, the pitch hint and the result card with the Man of the Match's name. */
 export const LeagueMatchView = ResultCardSchema.omit({ manOfTheMatch: true }).extend({
   number: z.number().int().positive(),
@@ -106,6 +147,7 @@ export const LeagueMatchView = ResultCardSchema.omit({ manOfTheMatch: true }).ex
   venue: z.string().min(1),
   pitchHint: z.string().min(1),
   manOfTheMatch: z.string().min(1),
+  scorecard: ScorecardView,
 });
 
 /** One line of the League table: matches played, won and lost, points, Net Run Rate and the last five results (W or L, oldest first). */
@@ -373,6 +415,10 @@ export type YourXi = z.infer<typeof YourXi>;
 export type StandingRow = z.infer<typeof StandingRow>;
 /** One finished league match, as a TypeScript type. */
 export type LeagueMatchView = z.infer<typeof LeagueMatchView>;
+/** How a batter was dismissed, as a TypeScript type. */
+export type DismissalView = z.infer<typeof DismissalView>;
+/** The full scorecard of a finished match, as a TypeScript type. */
+export type ScorecardView = z.infer<typeof ScorecardView>;
 /** The League Phase so far, as a TypeScript type. */
 export type LeagueView = z.infer<typeof LeagueView>;
 /** A rule that can refuse a bid, as a TypeScript type. */

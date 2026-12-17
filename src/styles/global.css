@@ -385,3 +385,29 @@ a {
     animation: price-flash var(--motion-base) var(--motion-ease);
   }
 }
+
+.scroll-x {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.scorecard-table {
+  border-collapse: collapse;
+  min-width: 100%;
+  white-space: nowrap;
+}
+
+.scorecard-table th,
+.scorecard-table td {
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+}
+
+.scorecard-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.scorecard-table caption {
+  text-align: left;
+  font-weight: 600;
+}

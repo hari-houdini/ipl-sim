@@ -1,5 +1,5 @@
 import { BALLS_PER_OVER } from "../server/match/match.const";
-import type { LeagueMatchView } from "../server/protocol/protocol.schema";
+import type { DismissalView, LeagueMatchView } from "../server/protocol/protocol.schema";
 
 /** How many decimal places Net Run Rate is shown with. */
 const NRR_DECIMALS = 3;
@@ -73,4 +73,32 @@ export function resultSentence(match: LeagueMatchView): string {
 export function formatNrr(nrr: number): string {
   const text = nrr.toFixed(NRR_DECIMALS);
   return nrr > 0 ? `+${text}` : text;
+}
+
+/**
+ * Writes how a batter was out the way a scorecard does, such as "c Bo b Ann".
+ *
+ * @param out - How the batter was dismissed, or null if they were not out.
+ * @returns The dismissal in scorecard shorthand, or "not out".
+ */
+export function dismissalText(out: DismissalView | null): string {
+  if (!out) return "not out";
+  if (out.kind === "runOut") return out.fielder ? `run out (${out.fielder})` : "run out";
+  if (out.kind === "caught" && out.fielder && out.fielder === out.bowler)
+    return `c & b ${out.bowler}`;
+  const label = { bowled: "", lbw: "lbw", caught: "c", stumped: "st" }[out.kind];
+  const parts = [label, out.kind === "bowled" ? null : out.fielder, "b", out.bowler];
+  return parts.filter(Boolean).join(" ");
+}
+
+/**
+ * Totals an innings' extras and says what they were.
+ *
+ * @param extras - Runs from wides and from no-balls.
+ * @returns A line such as "Extras: 5 (4 wides, 1 no-ball)".
+ */
+export function extrasText(extras: { wides: number; noBalls: number }): string {
+  const wides = `${extras.wides} wide${extras.wides === 1 ? "" : "s"}`;
+  const noBalls = `${extras.noBalls} no-ball${extras.noBalls === 1 ? "" : "s"}`;
+  return `Extras: ${extras.wides + extras.noBalls} (${wides}, ${noBalls})`;
 }

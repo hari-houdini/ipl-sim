@@ -343,6 +343,7 @@ describe("the League Phase as cards are revealed", () => {
     superOverRounds: 0,
     decidedByCoin: false,
     manOfTheMatch: "Star",
+    scorecard: { innings: [] },
   };
   const inLeague: Snapshot = {
     ...base,

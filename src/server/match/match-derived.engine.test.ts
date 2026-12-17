@@ -101,6 +101,10 @@ describe("scorecard from a hand-written log", () => {
     expect(first.fallOfWickets).toEqual([{ wicket: 1, runs: 11, playerId: "A1" }]);
   });
 
+  it("shows the innings over by over, with the team score at the end of each over", () => {
+    expect(first.overs).toEqual([{ over: 1, runs: 14, wickets: 1, teamRuns: 14, teamWickets: 1 }]);
+  });
+
   it("gives no bowling wicket for a run-out", () => {
     const card2 = deriveScorecard(
       logOf([
@@ -198,6 +202,12 @@ describe("consistency with the log for every tested seed", () => {
         expect(batterRuns + innings.extras.wides + innings.extras.noBalls).toBe(innings.runs);
         expect(innings.bowlers.reduce((sum, line) => sum + line.runs, 0)).toBe(innings.runs);
         expect(innings.fallOfWickets).toHaveLength(innings.wickets);
+        expect(innings.overs.reduce((sum, over) => sum + over.runs, 0)).toBe(innings.runs);
+        expect(innings.overs.reduce((sum, over) => sum + over.wickets, 0)).toBe(innings.wickets);
+        expect(innings.overs.at(-1)).toMatchObject({
+          teamRuns: innings.runs,
+          teamWickets: innings.wickets,
+        });
         expect(innings.batters.filter((line) => line.out).length).toBe(innings.wickets);
       }
     }

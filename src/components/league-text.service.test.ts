@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { LeagueMatchView } from "../server/protocol/protocol.schema";
 import {
+  dismissalText,
+  extrasText,
   formatNrr,
   formatOvers,
   resultSentence,
@@ -25,6 +27,7 @@ const MATCH: LeagueMatchView = {
   superOverRounds: 0,
   decidedByCoin: false,
   manOfTheMatch: "A Batter",
+  scorecard: { innings: [] },
 };
 
 describe("describing a league match in words", () => {
@@ -59,5 +62,22 @@ describe("describing a league match in words", () => {
     expect(formatNrr(0.4567)).toBe("+0.457");
     expect(formatNrr(-1.2)).toBe("-1.200");
     expect(formatNrr(0)).toBe("0.000");
+  });
+
+  it("writes how a batter was out the way a scorecard does", () => {
+    expect(dismissalText(null)).toBe("not out");
+    expect(dismissalText({ kind: "bowled", bowler: "Ann", fielder: null })).toBe("b Ann");
+    expect(dismissalText({ kind: "lbw", bowler: "Ann", fielder: null })).toBe("lbw b Ann");
+    expect(dismissalText({ kind: "caught", bowler: "Ann", fielder: "Bo" })).toBe("c Bo b Ann");
+    expect(dismissalText({ kind: "caught", bowler: "Ann", fielder: null })).toBe("c b Ann");
+    expect(dismissalText({ kind: "caught", bowler: "Ann", fielder: "Ann" })).toBe("c & b Ann");
+    expect(dismissalText({ kind: "stumped", bowler: "Ann", fielder: "Bo" })).toBe("st Bo b Ann");
+    expect(dismissalText({ kind: "runOut", bowler: null, fielder: "Bo" })).toBe("run out (Bo)");
+    expect(dismissalText({ kind: "runOut", bowler: null, fielder: null })).toBe("run out");
+  });
+
+  it("totals the extras and says what they were", () => {
+    expect(extrasText({ wides: 4, noBalls: 1 })).toBe("Extras: 5 (4 wides, 1 no-ball)");
+    expect(extrasText({ wides: 1, noBalls: 0 })).toBe("Extras: 1 (1 wide, 0 no-balls)");
   });
 });

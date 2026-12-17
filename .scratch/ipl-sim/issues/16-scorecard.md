@@ -6,10 +6,10 @@
 - 07: Derived results, scorecards and Award statistics
 - 15: League simulation
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Parent:** the spec in the same folder.
 
-- [ ] Any finished match opens its scorecard from the League table or a card
-- [ ] Figures match the derived results exactly
-- [ ] The scorecard is readable on a phone and navigable by keyboard and screen reader
+- [x] Any finished match opens its scorecard from the League table or a card
+- [x] Figures match the derived results exactly
+- [x] The scorecard is readable on a phone and navigable by keyboard and screen reader

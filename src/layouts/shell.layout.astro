@@ -1,5 +1,11 @@
 ---
 import "../styles/global.css";
+import {
+  NOTICE_BODY,
+  NOTICE_HEADLINE,
+  TAKEDOWN_LINK_TEXT,
+  TAKEDOWN_PATH,
+} from "../legal/unofficial-notice.const";
 
 /** The inputs the page shell accepts. */
 interface Props {
@@ -20,6 +26,10 @@ const { title } = Astro.props;
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="shell-header">
       <span class="shell-title">IPL Sim</span>
+      <p class="shell-notice muted">
+        <strong>{NOTICE_HEADLINE}</strong> {NOTICE_BODY}
+        <a href={TAKEDOWN_PATH}>{TAKEDOWN_LINK_TEXT}</a>
+      </p>
     </header>
     <main id="main" class="shell-main" tabindex="-1">
       <h1>{title}</h1>

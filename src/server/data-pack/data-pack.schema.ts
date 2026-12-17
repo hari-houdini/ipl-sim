@@ -22,6 +22,13 @@ export const Source = z.object({
   licence: z.string().trim().min(1, "every source needs a licence"),
 });
 
+/** A source that was looked at and not used, with why. */
+export const ExcludedSource = z.object({
+  name: z.string().min(1),
+  url: z.url(),
+  reason: z.string().min(1),
+});
+
 /** One Franchise: neutral id, short code (such as MI) and display name. */
 export const FranchiseRecord = z.object({
   id: NeutralId,
@@ -75,6 +82,10 @@ export const Pack = z.object({
     name: z.string().min(1),
     version: z.number().int().positive(),
     sources: z.array(Source),
+    /** Plain-words notes for people: attribution, how ratings were made, legal advice. */
+    notes: z.array(z.string().min(1)).default([]),
+    /** Sources looked at and left out, with the reason (for example a licence that could not be confirmed). */
+    excluded: z.array(ExcludedSource).default([]),
   }),
   franchises: z.array(FranchiseRecord),
   cricketers: z.array(CricketerRecord),

@@ -116,18 +116,38 @@ function person(id: string, name: string, franchise: string): Snapshot["particip
 const PEOPLE = [person("p1", "Hari", "CSK"), person("p2", "Ann", "MI"), person("p3", "Bo", "RCB")];
 const CODES = ["CSK", "MI", "RCB"];
 
+/** What a test can change about the League it shows. */
+interface ShowOptions {
+  /** How many matches the season has. */
+  total?: number;
+  /** Who has voted to skip. */
+  skipVotes?: string[];
+  /** Everyone in the Lobby. */
+  people?: Snapshot["participants"];
+  /** Every Franchise code. */
+  codes?: string[];
+  /** Called when the viewer votes to skip. */
+  onVoteSkip?: () => void;
+}
+
 /**
- * Shows the League for Hari (CSK).
+ * Shows the League for Hari (CSK) unless the options say otherwise.
  *
  * @param revealed - The matches revealed so far.
+ * @param options - What to change about the League.
  */
-function show(revealed: LeagueMatchView[]) {
+function show(revealed: LeagueMatchView[], options: ShowOptions = {}) {
   render(
     <League
-      league={{ matchesTotal: 70, revealed }}
-      participants={PEOPLE}
+      league={{
+        matchesTotal: options.total ?? 70,
+        revealed,
+        skipVotes: options.skipVotes ?? [],
+      }}
+      participants={options.people ?? PEOPLE}
       youId="p1"
-      franchiseCodes={CODES}
+      franchiseCodes={options.codes ?? CODES}
+      onVoteSkip={options.onVoteSkip ?? (() => {})}
     />,
   );
 }
@@ -240,5 +260,49 @@ describe("the League screen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show scorecard for match 1" }));
     const region = screen.getByRole("region", { name: "CSK batting scroll area" });
     expect(region.getAttribute("tabindex")).toBe("0");
+  });
+
+  it("lets you vote to skip to the final table, and says what is needed", () => {
+    let votes = 0;
+    show([match(1, "CSK", "MI")], { onVoteSkip: () => (votes += 1) });
+    expect(screen.getByText(/majority of the humans present/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Vote to skip to the final table" }));
+    expect(votes).toBe(1);
+  });
+
+  it("shows how many have voted, and that you already have", () => {
+    show([match(1, "CSK", "MI")], { skipVotes: ["p1", "p2"] });
+    expect(screen.getByText("2 votes to skip so far.")).toBeTruthy();
+    const button = screen.getByRole("button", { name: "You voted to skip" });
+    expect(button.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("says nothing about voting once the League is over, and shows the League-ended screen", () => {
+    show([match(1, "CSK", "MI")], { total: 1 });
+    expect(screen.queryByRole("button", { name: /skip/i })).toBeNull();
+    expect(screen.getByRole("heading", { name: "The League Phase is over" })).toBeTruthy();
+    expect(screen.getByText(/Waiting for the Admin to start the Eliminators/)).toBeTruthy();
+  });
+
+  it("tells a qualified human their Franchise is through, naming the four", () => {
+    show([match(1, "CSK", "MI")], {
+      total: 1,
+      codes: ["CSK", "MI", "RCB", "KKR", "DC", "SRH"],
+    });
+    expect(screen.getByText(/CSK, DC, KKR and RCB reach the Eliminators/)).toBeTruthy();
+    expect(screen.getByText(/Hari/, { selector: "p" })).toBeTruthy();
+  });
+
+  it("explains when nobody qualified and that the bracket is played out without them", () => {
+    show([match(1, "CSK", "MI")], {
+      total: 1,
+      codes: ["CSK", "MI", "RCB", "KKR", "DC", "SRH"],
+      people: [person("p1", "Hari", "MI"), person("p2", "Ann", "SRH")],
+    });
+    expect(
+      screen.getByRole("heading", { name: "Nobody qualified for the Eliminators" }),
+    ).toBeTruthy();
+    expect(screen.getByText(/resolved without you/)).toBeTruthy();
+    expect(screen.getByText(/Waiting for the Admin/)).toBeTruthy();
   });
 });

@@ -348,7 +348,7 @@ describe("the League Phase as cards are revealed", () => {
   const inLeague: Snapshot = {
     ...base,
     phase: "league",
-    league: { matchesTotal: 70, revealed: [] },
+    league: { matchesTotal: 70, revealed: [], skipVotes: [] },
   };
 
   it("adds each card to the League and announces the winner", () => {
@@ -366,5 +366,20 @@ describe("the League Phase as cards are revealed", () => {
       delta(3, { type: "matchRevealed", match: card }),
     ]);
     expect(next?.league?.revealed).toHaveLength(1);
+  });
+
+  it("records a skip vote and announces it", () => {
+    const deltas = [delta(3, { type: "skipVoted", id: "p2" })];
+    const next = applyDeltas(inLeague, deltas);
+    expect(next?.league?.skipVotes).toEqual(["p2"]);
+    expect(next?.league?.revealed).toEqual([]);
+    expect(describeChanges(inLeague, deltas)).toContain("voted to skip");
+  });
+
+  it("sums up a long run of cards, such as after a skip, in one sentence", () => {
+    const deltas = Array.from({ length: 20 }, (_, index) =>
+      delta(3 + index, { type: "matchRevealed", match: { ...card, number: index + 1 } }),
+    );
+    expect(describeChanges(inLeague, deltas)).toBe("20 matches were played.");
   });
 });

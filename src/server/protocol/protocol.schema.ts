@@ -165,6 +165,8 @@ export const StandingRow = z.object({
 export const LeagueView = z.object({
   matchesTotal: z.number().int().positive(),
   revealed: z.array(LeagueMatchView),
+  /** Who has voted to skip to the final table (a majority of the humans present skips it for everyone). */
+  skipVotes: z.array(ParticipantId),
 });
 
 /** How a Squad stands against the rules: how many of each Role, how many Overseas and Uncapped Indian Cricketers, and the total. */
@@ -285,6 +287,8 @@ const XiLockedDelta = DeltaBase.extend({
 });
 /** Someone Unlocked their Playing XI. */
 const XiUnlockedDelta = DeltaBase.extend({ type: z.literal("xiUnlocked"), id: ParticipantId });
+/** Someone voted to skip to the final League table. */
+const SkipVotedDelta = DeltaBase.extend({ type: z.literal("skipVoted"), id: ParticipantId });
 /** A league match was revealed to everyone, in match order. */
 const MatchRevealedDelta = DeltaBase.extend({
   type: z.literal("matchRevealed"),
@@ -337,6 +341,7 @@ export const Delta = z.discriminatedUnion("type", [
   XiLockedDelta,
   XiUnlockedDelta,
   MatchRevealedDelta,
+  SkipVotedDelta,
   DeltaBase.extend({
     type: z.literal("botTookOver"),
     id: ParticipantId,

@@ -160,8 +160,19 @@ function applyOne(snapshot: Snapshot, delta: Delta): Snapshot {
         league: {
           matchesTotal: snapshot.league?.matchesTotal ?? delta.match.number,
           revealed: [...(snapshot.league?.revealed ?? []), delta.match],
+          skipVotes: snapshot.league?.skipVotes ?? [],
         },
       };
+    case "skipVoted":
+      return snapshot.league
+        ? {
+            ...snapshot,
+            league: {
+              ...snapshot.league,
+              skipVotes: [...snapshot.league.skipVotes.filter((id) => id !== delta.id), delta.id],
+            },
+          }
+        : snapshot;
     case "auctionFinished":
       return {
         ...snapshot,
@@ -196,6 +207,9 @@ function applyOne(snapshot: Snapshot, delta: Delta): Snapshot {
   }
 }
 
+/** The most result cards read out one by one; a longer run (such as after a skip) is summed up in one sentence. */
+const MAX_CARDS_READ_OUT = 3;
+
 /**
  * Writes the changes a screen reader should hear as one short sentence per change (Bots that fill the remaining Franchises are summed up in a single sentence).
  *
@@ -206,6 +220,7 @@ function applyOne(snapshot: Snapshot, delta: Delta): Snapshot {
 export function describeChanges(before: Snapshot, deltas: Delta[]): string {
   const names = new Map(before.participants.map((person) => [person.id, person.name]));
   const sentences: string[] = [];
+  const cardSentences: string[] = [];
   let botsJoined = 0;
   let autoFilled = 0;
   let autoPicked = 0;
@@ -230,9 +245,11 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
       );
     } else if (delta.type === "matchRevealed") {
       const { match } = delta;
-      sentences.push(
+      cardSentences.push(
         `Match ${match.number}: ${resultSentence(match)} Man of the Match: ${match.manOfTheMatch}.`,
       );
+    } else if (delta.type === "skipVoted") {
+      sentences.push(`${names.get(delta.id) ?? "Someone"} voted to skip to the final table.`);
     } else if (delta.type === "xiLocked") {
       if (delta.auto) autoPicked += 1;
       else sentences.push(`${names.get(delta.id) ?? "Someone"} locked their Playing XI.`);
@@ -257,6 +274,11 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
       sentences.push(`${names.get(delta.id) ?? "Someone"} is now the Admin.`);
     }
   }
+  sentences.push(
+    ...(cardSentences.length > MAX_CARDS_READ_OUT
+      ? [`${cardSentences.length} matches were played.`]
+      : cardSentences),
+  );
   if (autoPicked > 0) {
     sentences.push(
       `${autoPicked} Playing ${autoPicked === 1 ? "XI was" : "XIs were"} picked automatically at the Deadline.`,

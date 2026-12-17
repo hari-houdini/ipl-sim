@@ -228,3 +228,79 @@ describe("the Playing XI Phase", () => {
     ).toEqual({ ok: false, error: "wrong_phase" });
   });
 });
+
+/** How long the whole league takes to reveal, at the slowest, in milliseconds. */
+const WHOLE_LEAGUE_MS = 70 * 3000 + VISIT_MS;
+
+/**
+ * Lets everyone's XI be picked (the Deadline passes) and the Admin move on to the League Phase.
+ *
+ * @returns The clock and the Lobby at the start of the League Phase.
+ */
+function inLeague() {
+  const { clock, lobby } = inPlayingXi();
+  expect(lobby.send("a", { type: "advance" })).toEqual({ ok: false, error: "not_ready" });
+  pass(clock, lobby, XI_DEADLINE_MS + VISIT_MS);
+  expect(lobby.send("b", { type: "advance" })).toEqual({ ok: false, error: "not_admin" });
+  expect(lobby.send("a", { type: "advance" }).ok).toBe(true);
+  return { clock, lobby };
+}
+
+describe("the League Phase", () => {
+  it("starts with nothing revealed and no Deadline, for seventy matches", () => {
+    const { lobby } = inLeague();
+    const view = seen(lobby);
+    expect(view.phase).toBe("league");
+    expect(view.deadlineAt).toBeNull();
+    expect(view.league).toEqual({ matchesTotal: 70, revealed: [] });
+  });
+
+  it("reveals a match every two to three seconds, the same for everyone", () => {
+    const { clock, lobby } = inLeague();
+    pass(clock, lobby, 10_000);
+    const first = seen(lobby, "a").league?.revealed ?? [];
+    expect(first.length).toBeGreaterThanOrEqual(3);
+    expect(first.length).toBeLessThanOrEqual(5);
+    expect(seen(lobby, "b").league?.revealed).toEqual(first);
+    expect(first.map((match) => match.number)).toEqual(first.map((_, index) => index + 1));
+  });
+
+  it("shows on each card the toss, both innings, the winner, the margin and the Man of the Match by name", () => {
+    const { clock, lobby } = inLeague();
+    pass(clock, lobby, 10_000);
+    const [card] = seen(lobby).league?.revealed ?? [];
+    expect(card.toss.decision).toMatch(/^(bat|field)$/);
+    expect(card.innings).toHaveLength(2);
+    expect(card.margin.value).toBeGreaterThan(0);
+    expect(card.manOfTheMatch).not.toMatch(/^[a-z]-\d+$/);
+    expect(card.venue.length).toBeGreaterThan(0);
+    expect(card.pitchHint.length).toBeGreaterThan(0);
+  });
+
+  it("plays fourteen matches for every Franchise, and then stops", () => {
+    const { clock, lobby } = inLeague();
+    pass(clock, lobby, WHOLE_LEAGUE_MS);
+    const revealed = seen(lobby).league?.revealed ?? [];
+    expect(revealed).toHaveLength(70);
+    for (const code of new Set(revealed.map((match) => match.home))) {
+      expect(revealed.filter((match) => match.home === code || match.away === code)).toHaveLength(
+        14,
+      );
+    }
+    pass(clock, lobby, 10_000);
+    expect(seen(lobby).league?.revealed).toHaveLength(70);
+  });
+
+  it("lets someone who was away catch up on exactly the cards they missed, in order", () => {
+    const { clock, lobby } = inLeague();
+    const before = seen(lobby, "a").seq;
+    pass(clock, lobby, 20_000);
+    const resume = lobby.connect("a", before);
+    if (resume.kind !== "deltas") throw new Error("expected deltas");
+    const numbers = resume.deltas.flatMap((delta) =>
+      delta.type === "matchRevealed" ? [delta.match.number] : [],
+    );
+    expect(numbers).toEqual(numbers.map((_, index) => index + 1));
+    expect(numbers.length).toBe(seen(lobby, "a").league?.revealed.length);
+  });
+});

@@ -1,6 +1,7 @@
 // Server-only. The browser imports the inferred TYPES with `import type`, never this runtime.
 import { z } from "zod";
 import { LobbyCode } from "../game/room-command.schema";
+import { ResultCardSchema } from "../match/match-stats.schema";
 import { MAX_PARTICIPANTS, NAME_MAX } from "./lobby-limits.const";
 import { PHASES, TIMINGS } from "./phase-flow.const";
 import { XI_SIZE } from "./squad-rules.const";
@@ -97,6 +98,33 @@ export const YourXi = z.object({
   locked: z.boolean(),
 });
 
+/** One finished league match as everyone sees it: who played where, the pitch hint and the result card with the Man of the Match's name. */
+export const LeagueMatchView = ResultCardSchema.omit({ manOfTheMatch: true }).extend({
+  number: z.number().int().positive(),
+  home: FranchiseCode,
+  away: FranchiseCode,
+  venue: z.string().min(1),
+  pitchHint: z.string().min(1),
+  manOfTheMatch: z.string().min(1),
+});
+
+/** One line of the League table: matches played, won and lost, points, Net Run Rate and the last five results (W or L, oldest first). */
+export const StandingRow = z.object({
+  code: FranchiseCode,
+  played: z.number().int().nonnegative(),
+  won: z.number().int().nonnegative(),
+  lost: z.number().int().nonnegative(),
+  points: z.number().int().nonnegative(),
+  nrr: z.number(),
+  form: z.array(z.enum(["W", "L"])),
+});
+
+/** The League Phase so far: how many matches there will be and the ones revealed to everyone, in order. */
+export const LeagueView = z.object({
+  matchesTotal: z.number().int().positive(),
+  revealed: z.array(LeagueMatchView),
+});
+
 /** How a Squad stands against the rules: how many of each Role, how many Overseas and Uncapped Indian Cricketers, and the total. */
 export const SquadTally = z.object({
   roles: z.record(CricketerRole, z.number().int().nonnegative()),
@@ -176,6 +204,8 @@ export const Snapshot = z.object({
   participants: z.array(ParticipantView),
   /** Your own Playing XI, or null before you have chosen one. */
   yourXi: YourXi.nullable(),
+  /** The League Phase so far, or null before it starts. */
+  league: LeagueView.nullable(),
 });
 
 /** Fields every Delta carries: its sequence number and the time it happened. */
@@ -213,6 +243,12 @@ const XiLockedDelta = DeltaBase.extend({
 });
 /** Someone Unlocked their Playing XI. */
 const XiUnlockedDelta = DeltaBase.extend({ type: z.literal("xiUnlocked"), id: ParticipantId });
+/** A league match was revealed to everyone, in match order. */
+const MatchRevealedDelta = DeltaBase.extend({
+  type: z.literal("matchRevealed"),
+  match: LeagueMatchView,
+});
+
 /** The last Lot is done. */
 const AuctionFinishedDelta = DeltaBase.extend({ type: z.literal("auctionFinished") });
 
@@ -258,6 +294,7 @@ export const Delta = z.discriminatedUnion("type", [
   AuctionFinishedDelta,
   XiLockedDelta,
   XiUnlockedDelta,
+  MatchRevealedDelta,
   DeltaBase.extend({
     type: z.literal("botTookOver"),
     id: ParticipantId,
@@ -332,6 +369,12 @@ export type SquadEntry = z.infer<typeof SquadEntry>;
 export type XiRefusal = z.infer<typeof XiRefusal>;
 /** Your own Playing XI, as a TypeScript type. */
 export type YourXi = z.infer<typeof YourXi>;
+/** One line of the League table, as a TypeScript type. */
+export type StandingRow = z.infer<typeof StandingRow>;
+/** One finished league match, as a TypeScript type. */
+export type LeagueMatchView = z.infer<typeof LeagueMatchView>;
+/** The League Phase so far, as a TypeScript type. */
+export type LeagueView = z.infer<typeof LeagueView>;
 /** A rule that can refuse a bid, as a TypeScript type. */
 export type BidRefusal = z.infer<typeof BidRefusal>;
 /** How a Squad stands against the rules, as a TypeScript type. */

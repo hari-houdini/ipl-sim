@@ -20,6 +20,7 @@ function lobby(phase: Snapshot["phase"], locked: string[]): Snapshot {
     serverNow: 0,
     auction: null,
     yourXi: null,
+    league: null,
     you: "p1",
     phase,
     participants: ["Hari", "Ann", "Bo"].map((name, index) => ({
@@ -113,5 +114,20 @@ describe("when a stage is over for someone", () => {
   it("follows the last Lot in the Auction and is always over elsewhere", () => {
     expect(stageIsOver(lobby("auction", []), false)).toBe(false);
     expect(stageIsOver(lobby("franchise-selection", []), false)).toBe(true);
+  });
+});
+
+describe("when the Admin must wait for Playing XIs", () => {
+  it("names who has not Locked a Playing XI, unless the Deadline has passed", () => {
+    expect(advanceBlockReason(lobby("playing-xi", []), false)).toBe(
+      "Waiting for Hari, Ann and Bo to Lock a Playing XI, or for the Deadline to pass.",
+    );
+    expect(advanceBlockReason(lobby("playing-xi", []), true)).toBeNull();
+    const everyone = lobby("playing-xi", []);
+    const locked = {
+      ...everyone,
+      participants: everyone.participants.map((person) => ({ ...person, xiLocked: true })),
+    };
+    expect(advanceBlockReason(locked, false)).toBeNull();
   });
 });

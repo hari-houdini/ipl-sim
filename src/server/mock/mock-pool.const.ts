@@ -1,6 +1,8 @@
 import type { CricketerRecord } from "../data-pack/data-pack.schema";
 import { devPack } from "../data-pack/dev-pack.const";
 import type { HiddenRatings } from "../game/xi-rules.schema";
+import type { MatchPlayer } from "../match/match.types";
+import { toMatchPlayer } from "../match/match-player.service";
 import type { CricketerView } from "../protocol/protocol.schema";
 import { HOME_COUNTRY } from "../protocol/squad-rules.const";
 
@@ -92,4 +94,27 @@ export const FILLER_VIEWS: readonly CricketerView[] = EVERYONE.slice(devPack.cri
 export function hiddenRatingsOf(id: string): HiddenRatings {
   const record = EVERYONE.find((candidate) => candidate.id === id);
   return { batting: record?.hidden.batting ?? 0, bowling: record?.hidden.bowling ?? 0 };
+}
+
+/**
+ * Looks up a Cricketer's name.
+ *
+ * @param id - The Cricketer's id.
+ * @returns Their name, or the id when unknown.
+ */
+export function cricketerNameOf(id: string): string {
+  return EVERYONE.find((candidate) => candidate.id === id)?.name ?? id;
+}
+
+/**
+ * Looks up a Cricketer as the match engine sees them, hidden ratings included (server only).
+ *
+ * @param id - The Cricketer's id.
+ * @returns The match player.
+ * @throws RangeError when the Cricketer is unknown.
+ */
+export function matchPlayerOf(id: string): MatchPlayer {
+  const record = EVERYONE.find((candidate) => candidate.id === id);
+  if (!record) throw new RangeError(`unknown Cricketer ${id}`);
+  return toMatchPlayer(record);
 }

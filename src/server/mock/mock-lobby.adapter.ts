@@ -20,6 +20,7 @@ import {
   type YourXi,
 } from "../protocol/protocol.schema";
 import { MockAuction } from "./mock-auction.adapter";
+import { MockLeague } from "./mock-league.adapter";
 import { hiddenRatingsOf } from "./mock-pool.const";
 
 /**
@@ -103,6 +104,8 @@ export class MockLobby implements LobbyAdapter {
   private readonly lastSeen = new Map<string, number>();
   /** The Auction, once it has started. */
   private auction: MockAuction | null = null;
+  /** The League Phase, once it has started. */
+  private league: MockLeague | null = null;
   /** Each Participant's own Playing XI, private to them (only whether it is Locked is public). */
   private readonly xis = new Map<string, YourXi>();
   /** True once the Franchises have been handed out to everyone (the Deadline passed, or the Admin moved on early). */
@@ -255,6 +258,31 @@ export class MockLobby implements LobbyAdapter {
   }
 
   /**
+   * Says whether every human has Locked a Playing XI, or the Deadline has passed (when the missing ones are picked for them).
+   *
+   * @returns True when the Admin may move on to the League Phase.
+   */
+  private xisSettled(): boolean {
+    return this.deadlinePassed() || this.people.every((person) => person.isBot || person.xiLocked);
+  }
+
+  /**
+   * Starts the League Phase: every Franchise's team list (picking one for anyone without) goes to the League, whose
+   * clock starts now.
+   */
+  private startLeague() {
+    this.settleXis();
+    const entries = this.people.flatMap((person) => {
+      const pick = this.xis.get(person.id);
+      return person.franchise && pick?.impactPlayer
+        ? [{ franchise: person.franchise, xi: pick.xi, impactPlayer: pick.impactPlayer }]
+        : [];
+    });
+    this.league = new MockLeague(this.code, entries);
+    this.league.start(this.clock.now());
+  }
+
+  /**
    * Checks whether every human has Locked a Franchise. Bots are not waited for.
    *
    * @returns True when no human is still choosing.
@@ -325,6 +353,9 @@ export class MockLobby implements LobbyAdapter {
     this.settleSelection();
     this.settleXis();
     if (this.auction) this.record(this.auction.advanceTo(this.clock.now()));
+    for (const { at, match } of this.league?.advanceTo(this.clock.now()) ?? []) {
+      this.emit({ type: "matchRevealed", match }, at);
+    }
     if (this.replacedViewers.has(viewer)) return "replaced";
     if (this.ended) return "ended";
     this.touch(viewer);
@@ -490,12 +521,15 @@ export class MockLobby implements LobbyAdapter {
         if (this.phase === "auction" && !this.auction?.view().finished) {
           return { ok: false, error: "not_ready" };
         }
+        if (this.phase === "playing-xi" && !this.xisSettled())
+          return { ok: false, error: "not_ready" };
         if (this.phase === "franchise-selection" && !this.settled) this.botsClaimTheRest();
         this.phase = next;
         const seconds = deadlineSeconds(next, this.timing);
         this.deadlineAt = seconds === null ? null : this.clock.now() + seconds * MS_PER_SECOND;
         this.emit({ type: "phase", phase: next, deadlineAt: this.deadlineAt });
         if (next === "playing-xi") this.settleXis();
+        if (next === "league") this.startLeague();
         if (next === "auction") {
           this.auction = new MockAuction(
             this.code,
@@ -565,6 +599,7 @@ export class MockLobby implements LobbyAdapter {
       phase: this.phase,
       auction: this.auction?.view() ?? null,
       participants: this.people.map((person) => ({ ...person })),
+      league: this.league?.view() ?? null,
       yourXi: this.xis.get(this.publicIds.get(viewer) ?? "") ?? null,
     };
     return { kind: "snapshot", snapshot };

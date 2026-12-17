@@ -1,6 +1,7 @@
 import { ACCELERATED_ROUND } from "../server/protocol/auction-rules.const";
 import type { AuctionView, Delta, Snapshot, SquadEntry } from "../server/protocol/protocol.schema";
 import { ALL_LOTS_DONE_TEXT } from "./auction-text.const";
+import { resultSentence } from "./league-text.service";
 import { formatLakh } from "./money.service";
 
 /** The Auction before any Lot has opened, for a client that missed its start. */
@@ -153,6 +154,14 @@ function applyOne(snapshot: Snapshot, delta: Delta): Snapshot {
             ? { ...snapshot.yourXi, locked: false }
             : snapshot.yourXi,
       };
+    case "matchRevealed":
+      return {
+        ...snapshot,
+        league: {
+          matchesTotal: snapshot.league?.matchesTotal ?? delta.match.number,
+          revealed: [...(snapshot.league?.revealed ?? []), delta.match],
+        },
+      };
     case "auctionFinished":
       return {
         ...snapshot,
@@ -218,6 +227,11 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
         delta.winnerId && delta.amountLakh
           ? `${names.get(delta.winnerId) ?? "Someone"} bought ${delta.cricketerName} for ${formatLakh(delta.amountLakh)}.`
           : `${delta.cricketerName} went unsold.`,
+      );
+    } else if (delta.type === "matchRevealed") {
+      const { match } = delta;
+      sentences.push(
+        `Match ${match.number}: ${resultSentence(match)} Man of the Match: ${match.manOfTheMatch}.`,
       );
     } else if (delta.type === "xiLocked") {
       if (delta.auto) autoPicked += 1;

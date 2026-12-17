@@ -1,6 +1,16 @@
 import type { Snapshot } from "../server/protocol/protocol.schema";
 
 /**
+ * Joins names in plain words: "Ann", "Ann and Bo", "Ann, Bo and Cy".
+ *
+ * @param names - One or more names.
+ * @returns The names as one phrase.
+ */
+function joinNames(names: readonly string[]): string {
+  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
+/**
  * Says whether the current stage has finished for this viewer, so the waiting screen can show: the Auction is over when
  * its last Lot is done, and the Playing XI is over when this person has Locked, everyone has, or time is up.
  *
@@ -28,12 +38,16 @@ export function advanceBlockReason(snapshot: Snapshot, deadlinePassed: boolean):
   if (snapshot.phase === "auction" && snapshot.auction?.finished === false) {
     return "The Auction is still under way.";
   }
+  if (snapshot.phase === "playing-xi" && !deadlinePassed) {
+    const waiting = snapshot.participants.filter((person) => !person.isBot && !person.xiLocked);
+    if (waiting.length > 0) {
+      return `Waiting for ${joinNames(waiting.map((person) => person.name))} to Lock a Playing XI, or for the Deadline to pass.`;
+    }
+  }
   if (snapshot.phase !== "franchise-selection" || deadlinePassed) return null;
   const waiting = snapshot.participants
     .filter((person) => !person.isBot && !person.locked)
     .map((person) => person.name);
   if (waiting.length === 0) return null;
-  const names =
-    waiting.length === 1 ? waiting[0] : `${waiting.slice(0, -1).join(", ")} and ${waiting.at(-1)}`;
-  return `Waiting for ${names} to Lock a Franchise, or for the Deadline to pass.`;
+  return `Waiting for ${joinNames(waiting)} to Lock a Franchise, or for the Deadline to pass.`;
 }

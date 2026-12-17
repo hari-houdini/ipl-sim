@@ -13,6 +13,7 @@ const base: Snapshot = {
   serverNow: 0,
   auction: null,
   yourXi: null,
+  league: null,
   you: "ann",
   phase: "lobby",
   participants: [
@@ -325,5 +326,44 @@ describe("the Playing XI as it is Locked", () => {
         delta(4, { type: "xiLocked", id: "ann", auto: true }),
       ]),
     ).toBe("2 Playing XIs were picked automatically at the Deadline.");
+  });
+});
+
+describe("the League Phase as cards are revealed", () => {
+  const card = {
+    number: 1,
+    home: "CSK",
+    away: "MI",
+    venue: "Ground",
+    pitchHint: "Flat.",
+    toss: { winner: "home" as const, decision: "bat" as const },
+    innings: [],
+    winner: "away" as const,
+    margin: { kind: "runs" as const, value: 3 },
+    superOverRounds: 0,
+    decidedByCoin: false,
+    manOfTheMatch: "Star",
+  };
+  const inLeague: Snapshot = {
+    ...base,
+    phase: "league",
+    league: { matchesTotal: 70, revealed: [] },
+  };
+
+  it("adds each card to the League and announces the winner", () => {
+    const deltas = [delta(3, { type: "matchRevealed", match: card })];
+    const next = applyDeltas(inLeague, deltas);
+    expect(next?.league?.revealed).toEqual([card]);
+    expect(next?.league?.matchesTotal).toBe(70);
+    expect(describeChanges(inLeague, deltas)).toBe(
+      "Match 1: MI won by 3 runs. Man of the Match: Star.",
+    );
+  });
+
+  it("starts a League from the first card when none was known", () => {
+    const next = applyDeltas({ ...base, phase: "league" }, [
+      delta(3, { type: "matchRevealed", match: card }),
+    ]);
+    expect(next?.league?.revealed).toHaveLength(1);
   });
 });

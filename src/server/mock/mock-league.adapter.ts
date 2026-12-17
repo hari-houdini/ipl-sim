@@ -25,11 +25,11 @@ export class MockLeague {
   private revealed = 0;
 
   /**
-   * Plays the whole season from the team sheets, with every random choice coming from the Lobby's code.
+   * Plays the whole season from the team lists, with every random choice coming from the Lobby's code.
    *
    * @param code - The Lobby code, which seeds the fixtures, the match seeds and the reveal times.
-   * @param entries - Every Franchise's team sheet.
-   * @throws RangeError when a team sheet is illegal or there are not exactly ten Franchises.
+   * @param entries - Every Franchise's team list.
+   * @throws RangeError when a team list is illegal or there are not exactly ten Franchises.
    */
   constructor(code: string, entries: readonly LeagueEntry[]) {
     const sides = new Map<string, MatchSide>(
@@ -85,12 +85,12 @@ export class MockLeague {
    */
   advanceTo(now: number): { at: number; match: LeagueMatchView }[] {
     const due = revealedCount(this.times, now - this.startedAt);
-    const fresh = this.cards.slice(this.revealed, due).map((match, offset) => ({
+    const newlyRevealed = this.cards.slice(this.revealed, due).map((match, offset) => ({
       at: this.startedAt + this.times[this.revealed + offset],
       match,
     }));
     this.revealed = due;
-    return fresh;
+    return newlyRevealed;
   }
 
   /**

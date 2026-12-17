@@ -17,13 +17,24 @@ export function formatOvers(legalBalls: number): string {
 }
 
 /**
+ * Picks the Franchise code for a side of a match.
+ *
+ * @param match - The match.
+ * @param side - Home or away.
+ * @returns The Franchise code.
+ */
+export function sideCode(match: LeagueMatchView, side: "home" | "away"): string {
+  return side === "home" ? match.home : match.away;
+}
+
+/**
  * Says who won the toss and what they chose.
  *
  * @param match - The match.
  * @returns A sentence.
  */
 export function tossSentence(match: LeagueMatchView): string {
-  const winner = match.toss.winner === "home" ? match.home : match.away;
+  const winner = sideCode(match, match.toss.winner);
   return `${winner} won the toss and chose to ${match.toss.decision}.`;
 }
 
@@ -35,7 +46,7 @@ export function tossSentence(match: LeagueMatchView): string {
  */
 export function scoreLine(match: LeagueMatchView): string[] {
   return match.innings.map((innings) => {
-    const code = innings.batting === "home" ? match.home : match.away;
+    const code = sideCode(match, innings.batting);
     return `${code} ${innings.runs}/${innings.wickets} (${formatOvers(innings.legalBalls)} overs)`;
   });
 }
@@ -47,7 +58,7 @@ export function scoreLine(match: LeagueMatchView): string[] {
  * @returns A sentence such as "CSK won by 4 wickets."
  */
 export function resultSentence(match: LeagueMatchView): string {
-  const winner = match.winner === "home" ? match.home : match.away;
+  const winner = sideCode(match, match.winner);
   if (match.margin.kind === "superOver") return `${winner} won in a super over.`;
   const unit = match.margin.kind === "runs" ? "run" : "wicket";
   return `${winner} won by ${match.margin.value} ${unit}${match.margin.value === 1 ? "" : "s"}.`;

@@ -44,13 +44,22 @@ export function leagueSchedule(codes: readonly string[], lobbyCode: string): Fix
   const ring = shuffled(codes, `${lobbyCode}|ring`);
   const fixtures: Fixture[] = [];
   ring.forEach((home, index) => {
-    const at = (offset: number) => ring[(index + offset) % LEAGUE_FRANCHISES];
+    /**
+     * Finds the Franchise some places further along the ring.
+     *
+     * @param offset - How many places along.
+     * @returns That Franchise's code.
+     */
+    const opponentAt = (offset: number) => ring[(index + offset) % LEAGUE_FRANCHISES];
     for (const offset of TWO_LEG_OFFSETS) {
-      fixtures.push({ home, away: at(offset) }, { home: at(offset), away: home });
+      fixtures.push({ home, away: opponentAt(offset) }, { home: opponentAt(offset), away: home });
     }
-    for (const offset of ONE_LEG_OFFSETS) fixtures.push({ home, away: at(offset) });
+    for (const offset of ONE_LEG_OFFSETS) fixtures.push({ home, away: opponentAt(offset) });
     if (index < OPPOSITE_OFFSET) {
-      fixtures.push({ home, away: at(OPPOSITE_OFFSET) }, { home: at(OPPOSITE_OFFSET), away: home });
+      fixtures.push(
+        { home, away: opponentAt(OPPOSITE_OFFSET) },
+        { home: opponentAt(OPPOSITE_OFFSET), away: home },
+      );
     }
   });
   return shuffled(fixtures, `${lobbyCode}|season`);

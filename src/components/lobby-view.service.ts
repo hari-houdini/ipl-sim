@@ -1,6 +1,7 @@
 import { ACCELERATED_ROUND } from "../server/protocol/auction-rules.const";
 import type { AuctionView, Delta, Snapshot, SquadEntry } from "../server/protocol/protocol.schema";
 import { ALL_LOTS_DONE_TEXT } from "./auction-text.const";
+import { resultSentence } from "./league-text.service";
 import { formatLakh } from "./money.service";
 
 /** The Auction before any Lot has opened, for a client that missed its start. */
@@ -229,8 +230,9 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
       );
     } else if (delta.type === "matchRevealed") {
       const { match } = delta;
-      const winner = match.winner === "home" ? match.home : match.away;
-      sentences.push(`Match ${match.number}: ${winner} won.`);
+      sentences.push(
+        `Match ${match.number}: ${resultSentence(match)} Man of the Match: ${match.manOfTheMatch}.`,
+      );
     } else if (delta.type === "xiLocked") {
       if (delta.auto) autoPicked += 1;
       else sentences.push(`${names.get(delta.id) ?? "Someone"} locked their Playing XI.`);

@@ -355,7 +355,9 @@ describe("the League Phase as cards are revealed", () => {
     const next = applyDeltas(inLeague, deltas);
     expect(next?.league?.revealed).toEqual([card]);
     expect(next?.league?.matchesTotal).toBe(70);
-    expect(describeChanges(inLeague, deltas)).toBe("Match 1: MI won.");
+    expect(describeChanges(inLeague, deltas)).toBe(
+      "Match 1: MI won by 3 runs. Man of the Match: Star.",
+    );
   });
 
   it("starts a League from the first card when none was known", () => {

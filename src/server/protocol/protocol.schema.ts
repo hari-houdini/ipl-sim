@@ -243,13 +243,13 @@ const XiLockedDelta = DeltaBase.extend({
 });
 /** Someone Unlocked their Playing XI. */
 const XiUnlockedDelta = DeltaBase.extend({ type: z.literal("xiUnlocked"), id: ParticipantId });
-/** The last Lot is done. */
 /** A league match was revealed to everyone, in match order. */
 const MatchRevealedDelta = DeltaBase.extend({
   type: z.literal("matchRevealed"),
   match: LeagueMatchView,
 });
 
+/** The last Lot is done. */
 const AuctionFinishedDelta = DeltaBase.extend({ type: z.literal("auctionFinished") });
 
 /** What the Auction does to the Lobby: the four kinds of change, without their number and time. */

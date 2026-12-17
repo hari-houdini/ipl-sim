@@ -55,10 +55,11 @@ export function leagueTable(
     }
   }
   for (const [code, row] of rows) {
-    const sum = totals.get(code);
-    if (!sum || sum.faced === 0 || sum.bowled === 0) continue;
+    const tally = totals.get(code);
+    if (!tally || tally.faced === 0 || tally.bowled === 0) continue;
     row.nrr =
-      sum.scored / (sum.faced / BALLS_PER_OVER) - sum.conceded / (sum.bowled / BALLS_PER_OVER);
+      tally.scored / (tally.faced / BALLS_PER_OVER) -
+      tally.conceded / (tally.bowled / BALLS_PER_OVER);
   }
   return [...rows.values()].sort(
     (first, second) =>

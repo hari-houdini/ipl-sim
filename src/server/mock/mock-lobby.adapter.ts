@@ -267,7 +267,7 @@ export class MockLobby implements LobbyAdapter {
   }
 
   /**
-   * Starts the League Phase: every Franchise's team sheet (picking one for anyone without) goes to the League, whose
+   * Starts the League Phase: every Franchise's team list (picking one for anyone without) goes to the League, whose
    * clock starts now.
    */
   private startLeague() {

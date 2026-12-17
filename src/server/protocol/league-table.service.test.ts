@@ -75,6 +75,12 @@ describe("the League table", () => {
     const table = leagueTable(CODES, [
       match(1, "AAA", "BBB", "away", { first: [120, 10, 90], second: [121, 2, 90] }),
     ]);
+    /**
+     * Reads a Franchise's Net Run Rate from the table.
+     *
+     * @param code - The Franchise code.
+     * @returns Its Net Run Rate.
+     */
     const rate = (code: string) => table.find((row) => row.code === code)?.nrr ?? 0;
     expect(rate("BBB")).toBeCloseTo(121 / 15 - 120 / 20, 5);
     expect(rate("AAA")).toBeCloseTo(120 / 20 - 121 / 15, 5);

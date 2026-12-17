@@ -51,6 +51,18 @@ export const FallOfWicketSchema = z.object({
 /** One wicket falling. */
 export type FallOfWicket = z.infer<typeof FallOfWicketSchema>;
 
+/** One over of an innings: what it added, and the team score when it ended. */
+export const OverLineSchema = z.object({
+  /** The over's number, counting from 1. */
+  over: z.number().int(),
+  runs: z.number().int(),
+  wickets: z.number().int(),
+  teamRuns: z.number().int(),
+  teamWickets: z.number().int(),
+});
+/** One over of an innings. */
+export type OverLine = z.infer<typeof OverLineSchema>;
+
 /** One innings of a scorecard. */
 export const InningsCardSchema = z.object({
   innings: z.number().int(),
@@ -62,6 +74,7 @@ export const InningsCardSchema = z.object({
   batters: z.array(BattingLineSchema),
   bowlers: z.array(BowlingLineSchema),
   fallOfWickets: z.array(FallOfWicketSchema),
+  overs: z.array(OverLineSchema),
 });
 /** One innings of a scorecard. */
 export type InningsCard = z.infer<typeof InningsCardSchema>;

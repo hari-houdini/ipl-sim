@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { leagueTable } from "../server/protocol/league-table.service";
 import type { LeagueMatchView, LeagueView, Snapshot } from "../server/protocol/protocol.schema";
 import { formatNrr, resultSentence, scoreLine, tossSentence } from "./league-text.service";
+import Scorecard from "./scorecard.component";
 
 /** The inputs the League screen accepts. */
 interface LeagueProps {
@@ -101,13 +103,14 @@ interface ResultCardItemProps {
 
 /**
  * One result card: the match number and teams, the ground and pitch hint, the toss, the scores, the result and the Man of
- * the Match.
+ * the Match, and a button that opens the full scorecard.
  *
  * @param props - The match, the viewer's Franchise and the naming function.
  * @returns The card as a list item.
  */
 function ResultCardItem({ match, myFranchise, label }: ResultCardItemProps) {
   const mine = match.home === myFranchise || match.away === myFranchise;
+  const [open, setOpen] = useState(false);
   return (
     <li className={mine ? "result-card own-match" : "result-card"}>
       <h3>
@@ -126,6 +129,15 @@ function ResultCardItem({ match, myFranchise, label }: ResultCardItemProps) {
       <p>
         <strong>{resultSentence(match)}</strong> Man of the Match: {match.manOfTheMatch}
       </p>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label={`${open ? "Hide" : "Show"} scorecard for match ${match.number}`}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? "Hide" : "Show"} scorecard
+      </button>
+      {open ? <Scorecard match={match} /> : null}
     </li>
   );
 }

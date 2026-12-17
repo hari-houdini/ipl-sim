@@ -45,6 +45,7 @@ function match(
     superOverRounds: 0,
     decidedByCoin: false,
     manOfTheMatch: "Someone",
+    scorecard: { innings: [] },
   };
 }
 

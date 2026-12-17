@@ -5,9 +5,41 @@ import { revealedCount, revealTimes } from "../game/tournament-clock.engine";
 import { PITCH_HINTS, VENUES } from "../game/venue.const";
 import { deriveMatchSeed, simulateMatch } from "../match/match.engine";
 import type { MatchSide } from "../match/match.types";
-import { deriveResultCard } from "../match/match-derived.engine";
-import type { LeagueMatchView, LeagueView } from "../protocol/protocol.schema";
+import { deriveResultCard, deriveScorecard } from "../match/match-derived.engine";
+import type { Scorecard } from "../match/match-stats.schema";
+import type { LeagueMatchView, LeagueView, ScorecardView } from "../protocol/protocol.schema";
 import { cricketerNameOf, matchPlayerOf } from "./mock-pool.const";
+
+/**
+ * Swaps every Cricketer id on a scorecard for their name, so it can be shown to everyone.
+ *
+ * @param scorecard - The scorecard derived from a match log.
+ * @returns The same figures with names instead of ids.
+ */
+function scorecardView(scorecard: Scorecard): ScorecardView {
+  return {
+    innings: scorecard.innings.map((innings) => ({
+      ...innings,
+      batters: innings.batters.map(({ playerId, out, ...line }) => ({
+        ...line,
+        name: cricketerNameOf(playerId),
+        out: out && {
+          kind: out.kind,
+          bowler: out.bowlerId && cricketerNameOf(out.bowlerId),
+          fielder: out.fielderId && cricketerNameOf(out.fielderId),
+        },
+      })),
+      bowlers: innings.bowlers.map(({ playerId, ...line }) => ({
+        ...line,
+        name: cricketerNameOf(playerId),
+      })),
+      fallOfWickets: innings.fallOfWickets.map(({ playerId, ...line }) => ({
+        ...line,
+        name: cricketerNameOf(playerId),
+      })),
+    })),
+  };
+}
 
 /**
  * The mock's League Phase: it plays all seventy matches when the phase starts and then reveals one result card at a time
@@ -63,6 +95,7 @@ export class MockLeague {
         venue: venue.ground,
         pitchHint: PITCH_HINTS[venue.pitch],
         manOfTheMatch: cricketerNameOf(card.manOfTheMatch),
+        scorecard: scorecardView(deriveScorecard(log)),
       };
     });
     this.times = revealTimes(LEAGUE_MATCHES, code);

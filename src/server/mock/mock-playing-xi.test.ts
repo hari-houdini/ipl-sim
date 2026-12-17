@@ -1,63 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { autoPickXi } from "../game/xi-rules.engine";
 import { BOWLING_OPTION_MIN } from "../match/match.const";
-import type { Snapshot } from "../protocol/protocol.schema";
 import { FakeClock, MockLobby } from "./mock-lobby.adapter";
+import {
+  inLeague,
+  inPlayingXi,
+  pass,
+  seen,
+  VISIT_MS,
+  WHOLE_LEAGUE_MS,
+  XI_DEADLINE_MS,
+} from "./mock-lobby.harness";
 import { hiddenRatingsOf } from "./mock-pool.const";
-
-/** How often the test visits the Lobby while time passes, in milliseconds. */
-const VISIT_MS = 5000;
-/** The Playing XI Deadline on Standard timing, in milliseconds. */
-const XI_DEADLINE_MS = 180_000;
-
-/**
- * Reads what a viewer would see.
- *
- * @param lobby - The Lobby.
- * @param viewer - The session ID.
- * @returns The snapshot.
- */
-function seen(lobby: MockLobby, viewer = "a"): Snapshot {
-  const view = lobby.connect(viewer);
-  if (view.kind !== "snapshot") throw new Error(`expected snapshot, got ${view.kind}`);
-  return view.snapshot;
-}
-
-/**
- * Lets time pass in small steps, with both humans still present.
- *
- * @param clock - The clock.
- * @param lobby - The Lobby.
- * @param ms - How long.
- */
-function pass(clock: FakeClock, lobby: MockLobby, ms: number) {
-  for (let spent = 0; spent < ms; spent += VISIT_MS) {
-    clock.advance(VISIT_MS);
-    lobby.connect("a");
-    lobby.connect("b");
-  }
-}
-
-/**
- * Plays an Auction with nobody bidding until it ends (so everyone's Squad is auto-filled), then moves to the Playing XI.
- *
- * @returns The clock and the Lobby at the start of the Playing XI.
- */
-function inPlayingXi() {
-  const clock = new FakeClock();
-  const lobby = new MockLobby(clock, "ABC234", "standard", () => 0);
-  lobby.send("a", { type: "join", name: "Hari" });
-  lobby.send("b", { type: "join", name: "Ann" });
-  lobby.send("a", { type: "advance" });
-  lobby.send("a", { type: "lock", franchise: "CSK" });
-  lobby.send("b", { type: "lock", franchise: "MI" });
-  lobby.send("a", { type: "advance" });
-  expect(lobby.send("a", { type: "advance" })).toEqual({ ok: false, error: "not_ready" });
-  while (!seen(lobby).auction?.finished) pass(clock, lobby, 60_000);
-  expect(lobby.send("b", { type: "advance" })).toEqual({ ok: false, error: "not_admin" });
-  expect(lobby.send("a", { type: "advance" }).ok).toBe(true);
-  return { clock, lobby };
-}
 
 /**
  * Reads Ann's Squad ids and her auto-picked legal XI, to use as a starting point.
@@ -228,23 +182,6 @@ describe("the Playing XI Phase", () => {
     ).toEqual({ ok: false, error: "wrong_phase" });
   });
 });
-
-/** How long the whole league takes to reveal, at the slowest, in milliseconds. */
-const WHOLE_LEAGUE_MS = 70 * 3000 + VISIT_MS;
-
-/**
- * Lets everyone's XI be picked (the Deadline passes) and the Admin move on to the League Phase.
- *
- * @returns The clock and the Lobby at the start of the League Phase.
- */
-function inLeague() {
-  const { clock, lobby } = inPlayingXi();
-  expect(lobby.send("a", { type: "advance" })).toEqual({ ok: false, error: "not_ready" });
-  pass(clock, lobby, XI_DEADLINE_MS + VISIT_MS);
-  expect(lobby.send("b", { type: "advance" })).toEqual({ ok: false, error: "not_admin" });
-  expect(lobby.send("a", { type: "advance" }).ok).toBe(true);
-  return { clock, lobby };
-}
 
 describe("the League Phase", () => {
   it("starts with nothing revealed and no Deadline, for seventy matches", () => {

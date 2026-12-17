@@ -54,6 +54,25 @@ function namedScorecard(scorecard: Scorecard): ScorecardView {
 }
 
 /**
+ * Turns every Franchise's team list into the team sheet the match engine plays with.
+ *
+ * @param entries - Every Franchise's team list.
+ * @returns The team sheets, by Franchise code.
+ */
+export function matchSidesOf(entries: readonly LeagueEntry[]): Map<string, MatchSide> {
+  return new Map(
+    entries.map((entry) => [
+      entry.franchise,
+      {
+        franchiseId: entry.franchise,
+        xi: entry.xi.map(matchPlayerOf),
+        impact: matchPlayerOf(entry.impactPlayer),
+      },
+    ]),
+  );
+}
+
+/**
  * The mock's League Phase: it plays all seventy matches when the phase starts and then reveals one result card at a time
  * on the tournament clock, so everyone (including someone who reconnects) sees the same cards at the same moments. The
  * mock has no timer, so it catches up whenever it is asked.
@@ -78,16 +97,7 @@ export class MockLeague {
    * @throws RangeError when a team list is illegal or there are not exactly ten Franchises.
    */
   constructor(code: string, entries: readonly LeagueEntry[]) {
-    const sides = new Map<string, MatchSide>(
-      entries.map((entry) => [
-        entry.franchise,
-        {
-          franchiseId: entry.franchise,
-          xi: entry.xi.map(matchPlayerOf),
-          impact: matchPlayerOf(entry.impactPlayer),
-        },
-      ]),
-    );
+    const sides = matchSidesOf(entries);
     const secretSeed = `mock-secret-seed|${code}`;
     this.cards = leagueSchedule([...sides.keys()], code).map((fixture, index) => {
       const home = sides.get(fixture.home) as MatchSide;

@@ -6,11 +6,11 @@
 - 06: Match engine
 - 15: League simulation
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Parent:** the spec in the same folder.
 
-- [ ] Condensed events play in sync for everyone over about twenty seconds
-- [ ] A match with two human Franchises is skipped only when both agree; a lone human can skip alone
-- [ ] Skipping collapses only the current match to its result for everyone
-- [ ] When the last human Franchise is knocked out the live sim ends and the rest of the bracket is resolved silently
+- [x] Condensed events play in sync for everyone over about twenty seconds
+- [x] A match with two human Franchises is skipped only when both agree; a lone human can skip alone
+- [x] Skipping collapses only the current match to its result for everyone
+- [x] When the last human Franchise is knocked out the live sim ends and the rest of the bracket is resolved silently

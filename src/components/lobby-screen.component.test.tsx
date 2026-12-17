@@ -605,41 +605,41 @@ describe("the Playing XI", () => {
   });
 });
 
-describe("the League Phase", () => {
+/**
+ * Gets a Lobby to the League Phase (Auction played out, Playing XIs auto-picked) and shows it to one person.
+ *
+ * @param viewer - Who is looking.
+ * @returns The hub and its clock.
+ */
+function inLeague(viewer: string) {
+  const { hub, clock } = hubWithClock("ABC234");
+  hub.create("host", { name: "Hari", timing: "standard" });
+  hub.send("ABC234", "ann", { type: "join", name: "Ann" });
+  hub.send("ABC234", "host", { type: "advance" });
+  hub.send("ABC234", "host", { type: "lock", franchise: "CSK" });
+  hub.send("ABC234", "ann", { type: "lock", franchise: "MI" });
+  hub.send("ABC234", "host", { type: "advance" });
   /**
-   * Gets a Lobby to the League Phase (Auction played out, Playing XIs auto-picked) and shows it to one person.
+   * Lets time pass with both people present.
    *
-   * @param viewer - Who is looking.
-   * @returns The hub and its clock.
+   * @param steps - How many five-second steps.
    */
-  function inLeague(viewer: string) {
-    const { hub, clock } = hubWithClock("ABC234");
-    hub.create("host", { name: "Hari", timing: "standard" });
-    hub.send("ABC234", "ann", { type: "join", name: "Ann" });
-    hub.send("ABC234", "host", { type: "advance" });
-    hub.send("ABC234", "host", { type: "lock", franchise: "CSK" });
-    hub.send("ABC234", "ann", { type: "lock", franchise: "MI" });
-    hub.send("ABC234", "host", { type: "advance" });
-    /**
-     * Lets time pass with both people present.
-     *
-     * @param steps - How many five-second steps.
-     */
-    const pass = (steps: number) => {
-      for (let step = 0; step < steps; step += 1) {
-        clock.advance(5000);
-        hub.connect("ABC234", "host");
-        hub.connect("ABC234", "ann");
-      }
-    };
-    pass(300);
-    hub.send("ABC234", "host", { type: "advance" });
-    pass(40);
-    hub.send("ABC234", "host", { type: "advance" });
-    show(hub, viewer);
-    return { hub, pass };
-  }
+  const pass = (steps: number) => {
+    for (let step = 0; step < steps; step += 1) {
+      clock.advance(5000);
+      hub.connect("ABC234", "host");
+      hub.connect("ABC234", "ann");
+    }
+  };
+  pass(300);
+  hub.send("ABC234", "host", { type: "advance" });
+  pass(40);
+  hub.send("ABC234", "host", { type: "advance" });
+  show(hub, viewer);
+  return { hub, pass };
+}
 
+describe("the League Phase", () => {
   it("reveals result cards and a League table on the shared clock, the same for both people", async () => {
     const { hub, pass } = inLeague("ann");
     expect(await screen.findByRole("heading", { name: "League Phase" })).toBeTruthy();
@@ -747,5 +747,42 @@ describe("a flaky connection", () => {
     hub.send("ABC234", "cy", { type: "join", name: "Cy" });
     await screen.findByText("Cy");
     await screen.findByText("Bo");
+  });
+});
+
+describe("the Eliminators", () => {
+  /**
+   * Plays the League to its end and has the Admin start the Eliminators, then shows them to one person.
+   *
+   * @param viewer - Who is looking.
+   * @returns The hub and a way to let time pass.
+   */
+  function inEliminators(viewer: string) {
+    const { hub, pass } = inLeague(viewer);
+    cleanup();
+    pass(45);
+    expect(hub.send("ABC234", "host", { type: "advance" }).ok).toBe(true);
+    show(hub, viewer);
+    return { hub, pass };
+  }
+
+  it("shows Qualifier 1 live to everyone once the Admin starts them", async () => {
+    inEliminators("ann");
+    expect(await screen.findByRole("heading", { name: "Eliminators" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /^Qualifier 1: / })).toBeTruthy();
+    expect(screen.getByText("Live now.")).toBeTruthy();
+  });
+
+  it("lets a human whose Franchise is in the match skip it for everyone", async () => {
+    const { hub } = inEliminators("ann");
+    fireEvent.click(await screen.findByRole("button", { name: "Vote to skip this match" }));
+    await screen.findByRole("heading", { name: /^Eliminator: / });
+    const host = hub.connect("ABC234", "host");
+    expect(host.kind === "snapshot" && host.snapshot.eliminators?.matches[0].result).not.toBeNull();
+  });
+
+  it("tells a human who is not playing that they are watching", async () => {
+    inEliminators("host");
+    expect(await screen.findByText("You are watching this one.")).toBeTruthy();
   });
 });

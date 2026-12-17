@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SQUAD_SIZE } from "../server/protocol/auction-rules.const";
 import { FRANCHISE_CODES } from "../server/protocol/franchise.const";
-import { leagueIsOver } from "../server/protocol/league-table.service";
 import { NAME_MAX } from "../server/protocol/lobby-limits.const";
 import { PHASE_BLURBS, PHASE_LABELS } from "../server/protocol/phase-flow.const";
 import { nextPhase } from "../server/protocol/phase-flow.service";
@@ -12,6 +11,7 @@ import Alert from "./alert.component";
 import AuctionLot from "./auction-lot.component";
 import { useCountdown } from "./countdown.service";
 import DeadlineCountdown from "./deadline-countdown.component";
+import Eliminators from "./eliminators.component";
 import FranchisePicker from "./franchise-picker.component";
 import { useHydrated } from "./hydration.service";
 import League from "./league.component";
@@ -352,8 +352,7 @@ function StageSection({
   tickMs,
 }: StageSectionProps) {
   const upcoming = nextPhase(snapshot.phase);
-  const { yourXi, league } = snapshot;
-  const leagueOver = league !== null && leagueIsOver(league);
+  const { yourXi } = snapshot;
   const stageOver = stageIsOver(snapshot, remainingMs === 0);
   const me = snapshot.participants.find((person) => person.id === snapshot.you);
   const inLobby = snapshot.phase === "lobby";
@@ -408,13 +407,19 @@ function StageSection({
           onVoteSkip={onVoteSkip}
         />
       ) : null}
+      {snapshot.phase === "eliminators" && snapshot.eliminators && snapshot.you ? (
+        <Eliminators
+          eliminators={snapshot.eliminators}
+          participants={snapshot.participants}
+          youId={snapshot.you}
+          onVoteSkip={onVoteSkip}
+        />
+      ) : null}
       {upcoming === null ? (
-        leagueOver ? null : (
-          <p>
-            The {PHASE_LABELS[snapshot.phase]} is under way. The stages after it arrive in later
-            releases.
-          </p>
-        )
+        <p>
+          The {PHASE_LABELS[snapshot.phase]} is under way. The stages after it arrive in later
+          releases.
+        </p>
       ) : isAdmin ? (
         <AdvanceControl
           label={inLobby ? "Start game" : undefined}

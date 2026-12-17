@@ -15,6 +15,7 @@ const base: Snapshot = {
   yourXi: null,
   league: null,
   eliminators: null,
+  awards: null,
   you: "ann",
   phase: "lobby",
   participants: [
@@ -483,5 +484,11 @@ describe("the Eliminators", () => {
         delta(3, { type: "eliminatorEnded", number: 1, result, silent: false }),
       ]),
     ).toBe("");
+  });
+
+  it("asks for a fresh snapshot when the Awards start, because they come with it", () => {
+    expect(
+      applyDeltas(inEliminators, [delta(3, { type: "phase", phase: "awards", deadlineAt: 1 })]),
+    ).toBeNull();
   });
 });

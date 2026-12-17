@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EliminatorMatchView } from "../server/protocol/protocol.schema";
-import { bracketOf } from "./bracket.service";
+import { bracketOf, championOf } from "./bracket.service";
 
 const SEEDS = ["MI", "RR", "RCB", "SRH"];
 
@@ -93,5 +93,13 @@ describe("the bracket as matches end", () => {
       match(4, "final", "MI", "RR", "RR"),
     ];
     expect(bracketOf(SEEDS, silent).champion).toBe("RR");
+  });
+});
+
+describe("naming the champion from the matches alone", () => {
+  it("is the winner of the Final once it is over, and nobody before", () => {
+    expect(championOf([])).toBeNull();
+    expect(championOf([match(4, "final", "RR", "MI", null)])).toBeNull();
+    expect(championOf([match(4, "final", "RR", "MI", "MI")])).toBe("MI");
   });
 });

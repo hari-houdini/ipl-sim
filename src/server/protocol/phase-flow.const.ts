@@ -14,6 +14,7 @@ export const PHASES = [
   "playing-xi",
   "league",
   "eliminators",
+  "awards",
 ] as const;
 
 /** One stage of a Lobby, such as "auction". */
@@ -27,6 +28,7 @@ export const PHASE_LABELS: Record<PhaseName, string> = {
   "playing-xi": "Playing XI",
   league: "League Phase",
   eliminators: "Eliminators",
+  awards: "Awards",
 };
 
 /** A short line saying what happens in each stage, shown to people waiting for the Admin to move on. */
@@ -40,6 +42,8 @@ export const PHASE_BLURBS: Record<PhaseName, string> = {
     "Every Franchise plays fourteen matches, revealed one result card at a time for everyone at once.",
   eliminators:
     "The top four Franchises play Qualifier 1, the Eliminator, Qualifier 2 and the Final, each over about twenty seconds.",
+  awards:
+    "The champion, the caps and the other Awards for the season, which stay readable for thirty minutes.",
 };
 
 /** How many seconds a stage's Deadline lasts on Standard timing; stages without a Deadline are left out. */

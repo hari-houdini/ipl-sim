@@ -17,10 +17,22 @@ const gz = (data: string | Buffer) => gzipSync(data, { level: 9 }).length;
 
 describe("initial JavaScript budget", () => {
   it("stays under 150 KB gzipped for the Lobby page", async () => {
-    // Upper bound: every client script the build emitted, plus the inline scripts.
+    // Every client script loaded at the start (lazy chunks excluded), plus the inline scripts.
     const dir = ".cloudflare/output/v1/workers/default/assets/_astro";
-    const emitted = readdirSync(dir)
-      .filter((f) => f.endsWith(".js"))
+    const files = readdirSync(dir).filter((f) => f.endsWith(".js"));
+    // The Home page island is a different page, so it is not part of the Lobby page load either.
+    // Chunks that another script loads with import("./x.js") (such as the Awards screen) are not part of the initial load.
+    const lazy = new Set(
+      files.flatMap((f) =>
+        [
+          ...readFileSync(join(dir, f), "utf8").matchAll(
+            /import\(\s*["'`]\.\/([^"'`]+\.js)["'`]\s*\)/g,
+          ),
+        ].map((m) => m[1]),
+      ),
+    );
+    const emitted = files
+      .filter((f) => !lazy.has(f) && !f.startsWith("home-page."))
       .map((f) => gz(readFileSync(join(dir, f))));
     const html = await (await fetch(`${BASE}/`)).text();
     const inline = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(

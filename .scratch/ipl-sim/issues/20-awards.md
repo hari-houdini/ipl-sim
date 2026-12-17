@@ -7,11 +7,11 @@
 - 17: League skip, catch-up and end screens
 - 19: Bracket and Eliminators ended
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Parent:** the spec in the same folder.
 
-- [ ] Every Award is shown with its supporting figures and is identical for all Participants
-- [ ] Reached both via the Eliminators and via the 'nobody qualified' path
-- [ ] Save-as-image produces a shareable image without sending data to a server
-- [ ] After thirty minutes the Lobby shows an ended message
+- [x] Every Award is shown with its supporting figures and is identical for all Participants
+- [x] Reached both via the Eliminators and via the 'nobody qualified' path
+- [x] Save-as-image produces a shareable image without sending data to a server
+- [x] After thirty minutes the Lobby shows an ended message

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { SQUAD_SIZE } from "../server/protocol/auction-rules.const";
 import { FRANCHISE_CODES } from "../server/protocol/franchise.const";
 import { leagueTable, qualifiersOf } from "../server/protocol/league-table.service";
@@ -10,7 +10,7 @@ import AdvanceControl from "./advance-control.component";
 import { advanceBlockReason, stageIsOver } from "./advance-rule.service";
 import Alert from "./alert.component";
 import AuctionLot from "./auction-lot.component";
-import { bracketOf } from "./bracket.service";
+import { championOf } from "./bracket.service";
 import { useCountdown } from "./countdown.service";
 import DeadlineCountdown from "./deadline-countdown.component";
 import Eliminators from "./eliminators.component";
@@ -24,6 +24,9 @@ import { formatLakh } from "./money.service";
 import PlayingXi from "./playing-xi.component";
 import SquadView from "./squad-view.component";
 import WaitingForAdmin from "./waiting-for-admin.component";
+
+/** The Awards screen, loaded only when the Awards start so it does not count towards the initial JavaScript. */
+const Awards = lazy(() => import("./awards.component"));
 
 /** How often the screen asks the game for news, in milliseconds. The real game core will stream instead. */
 export const POLL_MS = 1500;
@@ -356,7 +359,7 @@ function StageSection({
   const upcoming = nextPhase(snapshot.phase);
   const { yourXi } = snapshot;
   const seeds = qualifiersOf(leagueTable(FRANCHISE_CODES, snapshot.league?.revealed ?? []));
-  const finalWon = bracketOf(seeds, snapshot.eliminators?.matches ?? []).champion !== null;
+  const finalWon = championOf(snapshot.eliminators?.matches ?? []) !== null;
   const stageOver = stageIsOver(snapshot, remainingMs === 0);
   const me = snapshot.participants.find((person) => person.id === snapshot.you);
   const inLobby = snapshot.phase === "lobby";
@@ -402,14 +405,27 @@ function StageSection({
           onUnlock={onUnlock}
         />
       ) : null}
-      {snapshot.phase === "league" && snapshot.league && snapshot.you ? (
+      {(snapshot.phase === "league" || snapshot.phase === "awards") &&
+      snapshot.league &&
+      snapshot.you ? (
         <League
+          readOnly={snapshot.phase === "awards"}
           league={snapshot.league}
           participants={snapshot.participants}
           youId={snapshot.you}
           franchiseCodes={FRANCHISE_CODES}
           onVoteSkip={onVoteSkip}
         />
+      ) : null}
+      {snapshot.phase === "awards" && snapshot.awards && snapshot.you ? (
+        <Suspense fallback={<p role="status">Loading the Awards…</p>}>
+          <Awards
+            awards={snapshot.awards}
+            participants={snapshot.participants}
+            youId={snapshot.you}
+            code={snapshot.code}
+          />
+        </Suspense>
       ) : null}
       {snapshot.phase === "eliminators" && snapshot.eliminators && snapshot.you ? (
         <Eliminators
@@ -421,7 +437,7 @@ function StageSection({
         />
       ) : null}
       {upcoming === null ? (
-        finalWon ? null : (
+        finalWon || snapshot.phase === "awards" ? null : (
           <p>
             The {PHASE_LABELS[snapshot.phase]} is under way. The stages after it arrive in later
             releases.

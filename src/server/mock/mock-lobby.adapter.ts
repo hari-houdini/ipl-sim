@@ -1,6 +1,9 @@
 import type { z } from "zod";
+import { awardsViewOf } from "../game/awards-view.engine";
+import type { RosterEntry } from "../game/awards-view.schema";
 import type { LeagueEntry } from "../game/league.schema";
 import { autoPickXi, checkXi } from "../game/xi-rules.engine";
+import { computeAwards } from "../match/award-stats.engine";
 import { PURSE_LAKH } from "../protocol/auction-rules.const";
 import { isNameAllowed } from "../protocol/display-name.service";
 import { humansInMatch } from "../protocol/eliminators.service";
@@ -8,6 +11,7 @@ import { FRANCHISE_CODES } from "../protocol/franchise.const";
 import { isMajority, leagueTable, qualifiersOf } from "../protocol/league-table.service";
 import type { LobbyAdapter } from "../protocol/lobby.adapter";
 import {
+  AWARDS_READ_ONLY_MS,
   MAX_PARTICIPANTS,
   PRESENT_WITHIN_MS,
   RECONNECT_GRACE_MS,
@@ -16,6 +20,7 @@ import { MS_PER_SECOND } from "../protocol/phase-flow.const";
 import { deadlineSeconds, nextPhase } from "../protocol/phase-flow.service";
 import {
   type AuctionEvent,
+  type AwardsView,
   Command,
   type CommandResult,
   type Delta,
@@ -27,6 +32,7 @@ import {
   type Timing,
   type YourXi,
 } from "../protocol/protocol.schema";
+import { HOME_COUNTRY } from "../protocol/squad-rules.const";
 import { MockAuction } from "./mock-auction.adapter";
 import { MockEliminators } from "./mock-eliminators.adapter";
 import { MockLeague } from "./mock-league.adapter";
@@ -117,6 +123,8 @@ export class MockLobby implements LobbyAdapter {
   private league: MockLeague | null = null;
   /** The Eliminators, once they have started. */
   private eliminators: MockEliminators | null = null;
+  /** The Awards, once the Admin has moved the Lobby to them. */
+  private awards: AwardsView | null = null;
   /** Each Participant's own Playing XI, private to them (only whether it is Locked is public). */
   private readonly xis = new Map<string, YourXi>();
   /** True once the Franchises have been handed out to everyone (the Deadline passed, or the Admin moved on early). */
@@ -323,6 +331,40 @@ export class MockLobby implements LobbyAdapter {
   }
 
   /**
+   * Works out the Awards from every match of the season.
+   *
+   * @returns The Awards as everyone sees them.
+   */
+  private buildAwards(): AwardsView {
+    const squadMembers = this.people.flatMap((person) =>
+      person.franchise
+        ? person.squad.map((entry) => ({ franchiseId: person.franchise as string, entry }))
+        : [],
+    );
+    const roster: RosterEntry[] = squadMembers.map(({ franchiseId, entry }) => ({
+      id: entry.cricketer.id,
+      name: entry.cricketer.name,
+      franchiseId,
+      pricePaidLakh: entry.priceLakh,
+    }));
+    const players = squadMembers.map(({ franchiseId, entry }) => ({
+      id: entry.cricketer.id,
+      franchiseId,
+      uncapped: !entry.cricketer.capped && entry.cricketer.country === HOME_COUNTRY,
+      pricePaidLakh: entry.priceLakh,
+    }));
+    const matches = [
+      ...(this.league?.seasonMatches() ?? []),
+      ...(this.eliminators?.seasonMatches() ?? []),
+    ];
+    return awardsViewOf(
+      computeAwards(matches, players),
+      roster,
+      this.eliminators?.champion() ?? "",
+    );
+  }
+
+  /**
    * Records what happened in the Eliminators.
    *
    * @param happenings - What happened, oldest first, each with the moment it was due.
@@ -407,6 +449,7 @@ export class MockLobby implements LobbyAdapter {
     }
     this.recordEliminators(this.eliminators?.advanceTo(this.clock.now()) ?? []);
     this.recordEliminators(this.eliminators?.settleIfNoHumans(this.clock.now()) ?? []);
+    if (this.phase === "awards" && this.deadlinePassed()) this.ended = true;
     if (this.replacedViewers.has(viewer)) return "replaced";
     if (this.ended) return "ended";
     this.touch(viewer);
@@ -609,14 +652,19 @@ export class MockLobby implements LobbyAdapter {
           return { ok: false, error: "not_ready" };
         if (this.phase === "league" && !this.league?.finished)
           return { ok: false, error: "not_ready" };
+        if (this.phase === "eliminators" && !this.eliminators?.champion())
+          return { ok: false, error: "not_ready" };
         if (this.phase === "franchise-selection" && !this.settled) this.botsClaimTheRest();
         this.phase = next;
         const seconds = deadlineSeconds(next, this.timing);
         this.deadlineAt = seconds === null ? null : this.clock.now() + seconds * MS_PER_SECOND;
+        // The read-only period after the Awards does not stretch with Relaxed timing: it is always thirty minutes.
+        if (next === "awards") this.deadlineAt = this.clock.now() + AWARDS_READ_ONLY_MS;
         this.emit({ type: "phase", phase: next, deadlineAt: this.deadlineAt });
         if (next === "playing-xi") this.settleXis();
         if (next === "league") this.startLeague();
         if (next === "eliminators") this.startEliminators();
+        if (next === "awards") this.awards = this.buildAwards();
         if (next === "auction") {
           this.auction = new MockAuction(
             this.code,
@@ -710,6 +758,7 @@ export class MockLobby implements LobbyAdapter {
       participants: this.people.map((person) => ({ ...person })),
       league: this.league?.view() ?? null,
       eliminators: this.eliminators?.view() ?? null,
+      awards: this.awards,
       yourXi: this.xis.get(this.publicIds.get(viewer) ?? "") ?? null,
     };
     return { kind: "snapshot", snapshot };

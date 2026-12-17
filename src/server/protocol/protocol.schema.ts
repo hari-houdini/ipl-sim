@@ -237,6 +237,34 @@ export const EliminatorMatchView = z.object({
 /** The Eliminators so far: the matches started, in order. */
 export const EliminatorsView = z.object({ matches: z.array(EliminatorMatchView) });
 
+/** One Cricketer Award as everyone sees it: who won it, for which Franchise, the number that won it and the figures behind it. */
+export const AwardWinnerView = z.object({
+  name: z.string().min(1),
+  franchise: FranchiseCode,
+  /** The number the Award is about (runs for the Orange Cap, wickets for the Purple Cap, points or value for the rest). */
+  value: z.number(),
+  runs: z.number().int().nonnegative(),
+  wickets: z.number().int().nonnegative(),
+  strikeRate: z.number(),
+  economy: z.number(),
+  /** Award points under the published formula. */
+  points: z.number(),
+  /** What the Franchise paid for them at the Auction, in lakh. */
+  pricePaidLakh: z.number().int().nonnegative(),
+});
+
+/** Every Award of the season, the same for everyone. A Cricketer Award is null when nobody qualifies. */
+export const AwardsView = z.object({
+  champion: FranchiseCode,
+  orangeCap: AwardWinnerView.nullable(),
+  purpleCap: AwardWinnerView.nullable(),
+  mostValuable: AwardWinnerView.nullable(),
+  emerging: AwardWinnerView.nullable(),
+  bestBuy: AwardWinnerView.nullable(),
+  /** The Franchise whose Squad gave the most value for its Purse, and that value. */
+  squadValue: z.object({ franchise: FranchiseCode, value: z.number() }).nullable(),
+});
+
 /** How a Squad stands against the rules: how many of each Role, how many Overseas and Uncapped Indian Cricketers, and the total. */
 export const SquadTally = z.object({
   roles: z.record(CricketerRole, z.number().int().nonnegative()),
@@ -320,6 +348,8 @@ export const Snapshot = z.object({
   league: LeagueView.nullable(),
   /** The Eliminators so far, or null before they start. */
   eliminators: EliminatorsView.nullable(),
+  /** The Awards, or null before the Admin moves the Lobby to them. */
+  awards: AwardsView.nullable(),
 });
 
 /** Fields every Delta carries: its sequence number and the time it happened. */
@@ -532,6 +562,10 @@ export type XiRefusal = z.infer<typeof XiRefusal>;
 export type YourXi = z.infer<typeof YourXi>;
 /** One line of the League table, as a TypeScript type. */
 export type StandingRow = z.infer<typeof StandingRow>;
+/** One Cricketer Award, as a TypeScript type. */
+export type AwardWinnerView = z.infer<typeof AwardWinnerView>;
+/** Every Award of the season, as a TypeScript type. */
+export type AwardsView = z.infer<typeof AwardsView>;
 /** The four Eliminators stages, as a TypeScript type. */
 export type EliminatorStage = z.infer<typeof EliminatorStage>;
 /** Who won an Eliminators match, as a TypeScript type. */

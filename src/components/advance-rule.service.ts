@@ -1,5 +1,6 @@
 import { leagueIsOver } from "../server/protocol/league-table.service";
 import type { Snapshot } from "../server/protocol/protocol.schema";
+import { championOf } from "./bracket.service";
 
 /**
  * Joins names in plain words: "Ann", "Ann and Bo", "Ann, Bo and Cy".
@@ -22,6 +23,8 @@ export function joinNames(names: readonly string[]): string {
 export function stageIsOver(snapshot: Snapshot, deadlinePassed: boolean): boolean {
   if (snapshot.phase === "auction") return snapshot.auction?.finished === true;
   if (snapshot.phase === "league") return snapshot.league !== null && leagueIsOver(snapshot.league);
+  if (snapshot.phase === "eliminators")
+    return championOf(snapshot.eliminators?.matches ?? []) !== null;
   if (snapshot.phase !== "playing-xi") return true;
   const me = snapshot.participants.find((person) => person.id === snapshot.you);
   return deadlinePassed || me?.xiLocked === true;
@@ -42,6 +45,9 @@ export function advanceBlockReason(snapshot: Snapshot, deadlinePassed: boolean):
   }
   if (snapshot.phase === "league" && !(snapshot.league && leagueIsOver(snapshot.league))) {
     return "The League Phase is still under way.";
+  }
+  if (snapshot.phase === "eliminators" && !championOf(snapshot.eliminators?.matches ?? [])) {
+    return "The Eliminators are still under way.";
   }
   if (snapshot.phase === "playing-xi" && !deadlinePassed) {
     const waiting = snapshot.participants.filter((person) => !person.isBot && !person.xiLocked);

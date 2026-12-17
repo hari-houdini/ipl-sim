@@ -9,7 +9,7 @@ const SIZES = [
 
 for (const size of SIZES) {
   for (const motion of ["no-preference", "reduce"] as const) {
-    for (const path of ["/", "/design"]) {
+    for (const path of ["/", "/design", "/takedown"]) {
       test(`${path} has no WCAG 2.1 AA violations on ${size.name} (motion: ${motion})`, async ({
         page,
       }) => {

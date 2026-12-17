@@ -1,0 +1,48 @@
+---
+import Shell from "../layouts/shell.layout.astro";
+import {
+  TAKEDOWN_CONTACT_TEXT,
+  TAKEDOWN_CONTACT_URL,
+  TAKEDOWN_REPLY_DAYS,
+  TAKEDOWN_REQUEST_DETAILS,
+} from "../legal/unofficial-notice.const";
+/** Render this page on each request (server-side) instead of at build time. */
+export const prerender = false;
+---
+<Shell title="Takedown and data">
+  <p>
+    IPL Sim is a free, unofficial fan project. It uses real Franchise and Cricketer names as plain
+    text only: there are no logos, photos or likenesses of anyone. It is free to play and has no ads, sales or merchandise.
+  </p>
+  <section aria-labelledby="swap-title">
+    <h2 id="swap-title">Swapping the names</h2>
+    <p>
+      The game works on neutral ids, and the real names live in a separate data pack. If a request
+      or legal advice calls for it, the real names can be swapped for another data pack with made-up
+      names, without changing how the game plays.
+    </p>
+  </section>
+  <section aria-labelledby="data-title">
+    <h2 id="data-title">Where the data comes from</h2>
+    <p>
+      Contains data from <a href="https://cricsheet.org">Cricsheet</a>, made available under the
+      <a href="https://opendatacommons.org/licenses/by/1-0/">Open Data Commons Attribution License v1.0</a>.
+      Roles, ratings and prices are worked out by this project and are not official.
+    </p>
+  </section>
+  <section aria-labelledby="raise-title">
+    <h2 id="raise-title">Raise a concern</h2>
+    <p><a href={TAKEDOWN_CONTACT_URL}>{TAKEDOWN_CONTACT_TEXT}</a>. This opens a public page, so please do not put private details in it.</p>
+    <h3>What to include</h3>
+    <ul>
+      {TAKEDOWN_REQUEST_DETAILS.map((detail) => <li>{detail}</li>)}
+    </ul>
+    <h3>What happens next</h3>
+    <p>
+      We aim to reply within {TAKEDOWN_REPLY_DAYS} days. Where a request is reasonable, we will remove
+      or replace the name concerned, or switch to another data pack.
+    </p>
+  </section>
+  <p class="muted">Nothing here waives anyone's rights.</p>
+  <p><a href="/">Back to Home</a></p>
+</Shell>

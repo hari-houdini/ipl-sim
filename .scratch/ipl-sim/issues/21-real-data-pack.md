@@ -5,12 +5,12 @@
 **Blocked by:**
 - 03: Data pack schema, validator and dev fixture pack
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Parent:** the spec in the same folder.
 
-- [ ] The pack passes the validator with 220 or more Cricketers and at least thirty Marquee
-- [ ] Every source has a licence entry showing reuse is permitted; any source whose licence cannot be confirmed is excluded and listed
-- [ ] Ratings and Base Price tiers are reproducible from the script
-- [ ] The pack contains names and stats only: no logos, photos or likenesses
-- [ ] A recommendation to review the pack with an Indian IP lawyer is recorded in the manifest notes
+- [x] The pack passes the validator with 220 or more Cricketers and at least thirty Marquee
+- [x] Every source has a licence entry showing reuse is permitted; any source whose licence cannot be confirmed is excluded and listed
+- [x] Ratings and Base Price tiers are reproducible from the script
+- [x] The pack contains names and stats only: no logos, photos or likenesses
+- [x] A recommendation to review the pack with an Indian IP lawyer is recorded in the manifest notes

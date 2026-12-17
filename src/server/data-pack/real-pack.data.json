@@ -1,0 +1,4732 @@
+{
+  "meta": {
+    "name": "IPL Sim real data pack",
+    "version": 1,
+    "sources": [
+      {
+        "id": "cricsheet-ipl",
+        "name": "Cricsheet: Indian Premier League matches, ball by ball (JSON)",
+        "url": "https://cricsheet.org/downloads/ipl_json.zip",
+        "licence": "Open Data Commons Attribution License v1.0 (ODC-By 1.0), https://opendatacommons.org/licenses/by/1-0/"
+      },
+      {
+        "id": "cricsheet-intl",
+        "name": "Cricsheet: men's Test, ODI and T20I matches, ball by ball (JSON), used only to tell who is capped and for which country",
+        "url": "https://cricsheet.org/downloads/",
+        "licence": "Open Data Commons Attribution License v1.0 (ODC-By 1.0), https://opendatacommons.org/licenses/by/1-0/"
+      }
+    ],
+    "notes": [
+      "Contains data from Cricsheet (https://cricsheet.org), made available under the Open Data Commons Attribution License v1.0.",
+      "Roles, capped status, countries, ratings and Base Price tiers are worked out by this project's build script from those matches; Cricsheet does not publish them, and they are not official ratings.",
+      "Capped means the player appears in a men's Test, ODI or T20I match in Cricsheet's data. A player with no international is treated as an Uncapped Indian, which would be wrong for a rare overseas player who never played an international.",
+      "Only the newest 10 IPL seasons in the data count. A Wicketkeeper is a player credited with at least 2 stumpings in them, because Cricsheet has no wicketkeeper flag.",
+      "Names are real people's names, used as text only. The pack holds no logos, photos or likenesses of anyone.",
+      "Nothing is fetched at runtime. Rebuild the pack offline with the data-pack build script; the same input files always give the same pack.",
+      "Before any public launch, have an Indian IP lawyer review this pack (real names, Franchise names and the not-affiliated notice), as ADR 0001 advises."
+    ],
+    "excluded": [
+      {
+        "name": "ESPNcricinfo statistics",
+        "url": "https://www.espncricinfo.com/",
+        "reason": "No open licence found; its terms are not confirmed to allow reuse of its data."
+      },
+      {
+        "name": "Cricbuzz statistics",
+        "url": "https://www.cricbuzz.com/",
+        "reason": "No open licence found; its terms are not confirmed to allow reuse of its data."
+      },
+      {
+        "name": "CricketArchive",
+        "url": "https://cricketarchive.com/",
+        "reason": "A paid, proprietary database; reuse is not permitted."
+      },
+      {
+        "name": "Wikipedia text and tables",
+        "url": "https://en.wikipedia.org/",
+        "reason": "Share-alike licence (CC BY-SA); not used so the pack does not take on that condition."
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "reason": "CC0 and would be permitted, but not needed: country and capped status come from Cricsheet's international matches."
+      }
+    ]
+  },
+  "franchises": [
+    {
+      "id": "f-01",
+      "code": "CSK",
+      "name": "Chennai Super Kings"
+    },
+    {
+      "id": "f-02",
+      "code": "MI",
+      "name": "Mumbai Indians"
+    },
+    {
+      "id": "f-03",
+      "code": "RCB",
+      "name": "Royal Challengers Bengaluru"
+    },
+    {
+      "id": "f-04",
+      "code": "KKR",
+      "name": "Kolkata Knight Riders"
+    },
+    {
+      "id": "f-05",
+      "code": "DC",
+      "name": "Delhi Capitals"
+    },
+    {
+      "id": "f-06",
+      "code": "PBKS",
+      "name": "Punjab Kings"
+    },
+    {
+      "id": "f-07",
+      "code": "RR",
+      "name": "Rajasthan Royals"
+    },
+    {
+      "id": "f-08",
+      "code": "SRH",
+      "name": "Sunrisers Hyderabad"
+    },
+    {
+      "id": "f-09",
+      "code": "GT",
+      "name": "Gujarat Titans"
+    },
+    {
+      "id": "f-10",
+      "code": "LSG",
+      "name": "Lucknow Super Giants"
+    }
+  ],
+  "cricketers": [
+    {
+      "id": "c-001",
+      "name": "B Sai Sudharsan",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 200,
+        "overall": 99
+      },
+      "hidden": {
+        "batting": 80,
+        "bowling": 5,
+        "fielding": 28,
+        "consistency": 75,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-002",
+      "name": "H Klaasen",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "South Africa",
+        "capped": true,
+        "basePriceLakh": 200,
+        "overall": 98
+      },
+      "hidden": {
+        "batting": 79,
+        "bowling": 5,
+        "fielding": 78,
+        "consistency": 70,
+        "clutch": 91
+      }
+    },
+    {
+      "id": "c-003",
+      "name": "Imran Tahir",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "South Africa",
+        "capped": true,
+        "basePriceLakh": 200,
+        "overall": 95
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 75,
+        "fielding": 13,
+        "consistency": 77,
+        "clutch": 83
+      }
+    },
+    {
+      "id": "c-004",
+      "name": "KL Rahul",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 200,
+        "overall": 95
+      },
+      "hidden": {
+        "batting": 77,
+        "bowling": 5,
+        "fielding": 67,
+        "consistency": 67,
+        "clutch": 78
+      }
+    },
+    {
+      "id": "c-005",
+      "name": "JJ Bumrah",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 200,
+        "overall": 94
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 74,
+        "fielding": 14,
+        "consistency": 69,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-006",
+      "name": "JC Buttler",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "England",
+        "capped": true,
+        "basePriceLakh": 200,
+        "overall": 94
+      },
+      "hidden": {
+        "batting": 74,
+        "bowling": 5,
+        "fielding": 74,
+        "consistency": 64,
+        "clutch": 87
+      }
+    },
+    {
+      "id": "c-007",
+      "name": "RM Patidar",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 200,
+        "overall": 92
+      },
+      "hidden": {
+        "batting": 71,
+        "bowling": 5,
+        "fielding": 35,
+        "consistency": 58,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-008",
+      "name": "DA Warner",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 200,
+        "overall": 91
+      },
+      "hidden": {
+        "batting": 71,
+        "bowling": 5,
+        "fielding": 54,
+        "consistency": 64,
+        "clutch": 49
+      }
+    },
+    {
+      "id": "c-009",
+      "name": "L Ngidi",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "South Africa",
+        "capped": true,
+        "basePriceLakh": 200,
+        "overall": 91
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 71,
+        "fielding": 7,
+        "consistency": 81,
+        "clutch": 81
+      }
+    },
+    {
+      "id": "c-010",
+      "name": "Shubman Gill",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 200,
+        "overall": 91
+      },
+      "hidden": {
+        "batting": 70,
+        "bowling": 5,
+        "fielding": 44,
+        "consistency": 58,
+        "clutch": 45
+      }
+    },
+    {
+      "id": "c-011",
+      "name": "V Kohli",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 200,
+        "overall": 90
+      },
+      "hidden": {
+        "batting": 70,
+        "bowling": 5,
+        "fielding": 53,
+        "consistency": 66,
+        "clutch": 75
+      }
+    },
+    {
+      "id": "c-012",
+      "name": "AB de Villiers",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "South Africa",
+        "capped": true,
+        "basePriceLakh": 200,
+        "overall": 90
+      },
+      "hidden": {
+        "batting": 69,
+        "bowling": 5,
+        "fielding": 69,
+        "consistency": 50,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-013",
+      "name": "YBK Jaiswal",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 200,
+        "overall": 90
+      },
+      "hidden": {
+        "batting": 69,
+        "bowling": 5,
+        "fielding": 43,
+        "consistency": 61,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-014",
+      "name": "SA Yadav",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 89
+      },
+      "hidden": {
+        "batting": 68,
+        "bowling": 5,
+        "fielding": 43,
+        "consistency": 62,
+        "clutch": 83
+      }
+    },
+    {
+      "id": "c-015",
+      "name": "RR Pant",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 89
+      },
+      "hidden": {
+        "batting": 62,
+        "bowling": 5,
+        "fielding": 91,
+        "consistency": 55,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-016",
+      "name": "M Pathirana",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Sri Lanka",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 89
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 68,
+        "fielding": 27,
+        "consistency": 73,
+        "clutch": 81
+      }
+    },
+    {
+      "id": "c-017",
+      "name": "A Mishra",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 89
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 68,
+        "fielding": 16,
+        "consistency": 64,
+        "clutch": 84
+      }
+    },
+    {
+      "id": "c-018",
+      "name": "JM Bairstow",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "England",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 89
+      },
+      "hidden": {
+        "batting": 67,
+        "bowling": 5,
+        "fielding": 69,
+        "consistency": 58,
+        "clutch": 20
+      }
+    },
+    {
+      "id": "c-019",
+      "name": "YS Chahal",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 88
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 67,
+        "fielding": 16,
+        "consistency": 73,
+        "clutch": 74
+      }
+    },
+    {
+      "id": "c-020",
+      "name": "CV Varun",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 88
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 67,
+        "fielding": 20,
+        "consistency": 68,
+        "clutch": 88
+      }
+    },
+    {
+      "id": "c-021",
+      "name": "F du Plessis",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "South Africa",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 88
+      },
+      "hidden": {
+        "batting": 67,
+        "bowling": 5,
+        "fielding": 55,
+        "consistency": 64,
+        "clutch": 96
+      }
+    },
+    {
+      "id": "c-022",
+      "name": "TM Head",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 87
+      },
+      "hidden": {
+        "batting": 65,
+        "bowling": 5,
+        "fielding": 12,
+        "consistency": 55,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-023",
+      "name": "AJ Tye",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 87
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 65,
+        "fielding": 23,
+        "consistency": 63,
+        "clutch": 77
+      }
+    },
+    {
+      "id": "c-024",
+      "name": "Noor Ahmad",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 150,
+        "overall": 87
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 65,
+        "fielding": 25,
+        "consistency": 67,
+        "clutch": 96
+      }
+    },
+    {
+      "id": "c-025",
+      "name": "Q de Kock",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "South Africa",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 87
+      },
+      "hidden": {
+        "batting": 58,
+        "bowling": 5,
+        "fielding": 93,
+        "consistency": 53,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-026",
+      "name": "RD Gaikwad",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 87
+      },
+      "hidden": {
+        "batting": 65,
+        "bowling": 5,
+        "fielding": 55,
+        "consistency": 56,
+        "clutch": 69
+      }
+    },
+    {
+      "id": "c-027",
+      "name": "JR Hazlewood",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 87
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 65,
+        "fielding": 15,
+        "consistency": 73,
+        "clutch": 64
+      }
+    },
+    {
+      "id": "c-028",
+      "name": "Mohsin Khan",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 150,
+        "overall": 86
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 65,
+        "fielding": 13,
+        "consistency": 77,
+        "clutch": 69
+      }
+    },
+    {
+      "id": "c-029",
+      "name": "SV Samson",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 86
+      },
+      "hidden": {
+        "batting": 65,
+        "bowling": 5,
+        "fielding": 64,
+        "consistency": 55,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-030",
+      "name": "PWH de Silva",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Sri Lanka",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 86
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 64,
+        "fielding": 16,
+        "consistency": 73,
+        "clutch": 96
+      }
+    },
+    {
+      "id": "c-031",
+      "name": "AD Russell",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "West Indies",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 85
+      },
+      "hidden": {
+        "batting": 64,
+        "bowling": 63,
+        "fielding": 30,
+        "consistency": 62,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-032",
+      "name": "Harbhajan Singh",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 85
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 64,
+        "fielding": 26,
+        "consistency": 51,
+        "clutch": 92
+      }
+    },
+    {
+      "id": "c-033",
+      "name": "MJ Santner",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "New Zealand",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 85
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 64,
+        "fielding": 49,
+        "consistency": 66,
+        "clutch": 75
+      }
+    },
+    {
+      "id": "c-034",
+      "name": "S Dhawan",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 85
+      },
+      "hidden": {
+        "batting": 63,
+        "bowling": 5,
+        "fielding": 50,
+        "consistency": 57,
+        "clutch": 48
+      }
+    },
+    {
+      "id": "c-035",
+      "name": "KV Sharma",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 85
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 63,
+        "fielding": 26,
+        "consistency": 68,
+        "clutch": 60
+      }
+    },
+    {
+      "id": "c-036",
+      "name": "Ishan Kishan",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 150,
+        "overall": 85
+      },
+      "hidden": {
+        "batting": 61,
+        "bowling": 5,
+        "fielding": 68,
+        "consistency": 57,
+        "clutch": 95
+      }
+    },
+    {
+      "id": "c-037",
+      "name": "S Gopal",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 150,
+        "overall": 85
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 63,
+        "fielding": 11,
+        "consistency": 58,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-038",
+      "name": "RD Chahar",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 84
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 62,
+        "fielding": 26,
+        "consistency": 58,
+        "clutch": 95
+      }
+    },
+    {
+      "id": "c-039",
+      "name": "CH Gayle",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "West Indies",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 84
+      },
+      "hidden": {
+        "batting": 62,
+        "bowling": 5,
+        "fielding": 16,
+        "consistency": 55,
+        "clutch": 72
+      }
+    },
+    {
+      "id": "c-040",
+      "name": "Tilak Varma",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 83
+      },
+      "hidden": {
+        "batting": 61,
+        "bowling": 5,
+        "fielding": 71,
+        "consistency": 68,
+        "clutch": 98
+      }
+    },
+    {
+      "id": "c-041",
+      "name": "SS Iyer",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 83
+      },
+      "hidden": {
+        "batting": 61,
+        "bowling": 5,
+        "fielding": 51,
+        "consistency": 56,
+        "clutch": 82
+      }
+    },
+    {
+      "id": "c-042",
+      "name": "N Pooran",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "West Indies",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 83
+      },
+      "hidden": {
+        "batting": 62,
+        "bowling": 5,
+        "fielding": 53,
+        "consistency": 48,
+        "clutch": 72
+      }
+    },
+    {
+      "id": "c-043",
+      "name": "Mohammed Shami",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 83
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 60,
+        "fielding": 24,
+        "consistency": 73,
+        "clutch": 55
+      }
+    },
+    {
+      "id": "c-044",
+      "name": "TA Boult",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "New Zealand",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 83
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 60,
+        "fielding": 26,
+        "consistency": 73,
+        "clutch": 58
+      }
+    },
+    {
+      "id": "c-045",
+      "name": "MJ McClenaghan",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "New Zealand",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 82
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 59,
+        "fielding": 5,
+        "consistency": 77,
+        "clutch": 63
+      }
+    },
+    {
+      "id": "c-046",
+      "name": "DL Chahar",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 82
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 59,
+        "fielding": 14,
+        "consistency": 59,
+        "clutch": 67
+      }
+    },
+    {
+      "id": "c-047",
+      "name": "S Kaul",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 82
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 59,
+        "fielding": 16,
+        "consistency": 68,
+        "clutch": 91
+      }
+    },
+    {
+      "id": "c-048",
+      "name": "SP Narine",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "West Indies",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 82
+      },
+      "hidden": {
+        "batting": 53,
+        "bowling": 65,
+        "fielding": 19,
+        "consistency": 63,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-049",
+      "name": "PP Chawla",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 81
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 59,
+        "fielding": 16,
+        "consistency": 71,
+        "clutch": 78
+      }
+    },
+    {
+      "id": "c-050",
+      "name": "CA Lynn",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 81
+      },
+      "hidden": {
+        "batting": 58,
+        "bowling": 5,
+        "fielding": 22,
+        "consistency": 65,
+        "clutch": 5
+      }
+    },
+    {
+      "id": "c-051",
+      "name": "KK Ahmed",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 81
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 58,
+        "fielding": 9,
+        "consistency": 70,
+        "clutch": 51
+      }
+    },
+    {
+      "id": "c-052",
+      "name": "M Ashwin",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 100,
+        "overall": 81
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 58,
+        "fielding": 21,
+        "consistency": 59,
+        "clutch": 81
+      }
+    },
+    {
+      "id": "c-053",
+      "name": "Ravi Bishnoi",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 81
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 58,
+        "fielding": 36,
+        "consistency": 60,
+        "clutch": 79
+      }
+    },
+    {
+      "id": "c-054",
+      "name": "UT Yadav",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 81
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 58,
+        "fielding": 26,
+        "consistency": 60,
+        "clutch": 16
+      }
+    },
+    {
+      "id": "c-055",
+      "name": "Harshit Rana",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 81
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 58,
+        "fielding": 33,
+        "consistency": 69,
+        "clutch": 72
+      }
+    },
+    {
+      "id": "c-056",
+      "name": "P Simran Singh",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 100,
+        "overall": 80
+      },
+      "hidden": {
+        "batting": 66,
+        "bowling": 5,
+        "fielding": 24,
+        "consistency": 51,
+        "clutch": 74
+      }
+    },
+    {
+      "id": "c-057",
+      "name": "VR Iyer",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 80
+      },
+      "hidden": {
+        "batting": 57,
+        "bowling": 5,
+        "fielding": 38,
+        "consistency": 47,
+        "clutch": 67
+      }
+    },
+    {
+      "id": "c-058",
+      "name": "Mustafizur Rahman",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Bangladesh",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 80
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 57,
+        "fielding": 7,
+        "consistency": 66,
+        "clutch": 71
+      }
+    },
+    {
+      "id": "c-059",
+      "name": "DP Conway",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "New Zealand",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 80
+      },
+      "hidden": {
+        "batting": 57,
+        "bowling": 5,
+        "fielding": 38,
+        "consistency": 57,
+        "clutch": 40
+      }
+    },
+    {
+      "id": "c-060",
+      "name": "GJ Maxwell",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 80
+      },
+      "hidden": {
+        "batting": 52,
+        "bowling": 62,
+        "fielding": 40,
+        "consistency": 50,
+        "clutch": 74
+      }
+    },
+    {
+      "id": "c-061",
+      "name": "A Nortje",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "South Africa",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 80
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 57,
+        "fielding": 22,
+        "consistency": 73,
+        "clutch": 64
+      }
+    },
+    {
+      "id": "c-062",
+      "name": "M Prasidh Krishna",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 79
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 56,
+        "fielding": 26,
+        "consistency": 69,
+        "clutch": 56
+      }
+    },
+    {
+      "id": "c-063",
+      "name": "Arshdeep Singh",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 79
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 56,
+        "fielding": 21,
+        "consistency": 68,
+        "clutch": 68
+      }
+    },
+    {
+      "id": "c-064",
+      "name": "Sandeep Sharma",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 79
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 56,
+        "fielding": 18,
+        "consistency": 65,
+        "clutch": 59
+      }
+    },
+    {
+      "id": "c-065",
+      "name": "M Theekshana",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Sri Lanka",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 79
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 56,
+        "fielding": 16,
+        "consistency": 58,
+        "clutch": 82
+      }
+    },
+    {
+      "id": "c-066",
+      "name": "Mohammed Siraj",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 79
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 56,
+        "fielding": 31,
+        "consistency": 65,
+        "clutch": 59
+      }
+    },
+    {
+      "id": "c-067",
+      "name": "PD Salt",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "England",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 79
+      },
+      "hidden": {
+        "batting": 55,
+        "bowling": 5,
+        "fielding": 95,
+        "consistency": 55,
+        "clutch": 80
+      }
+    },
+    {
+      "id": "c-068",
+      "name": "Shivam Mavi",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 78
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 55,
+        "fielding": 56,
+        "consistency": 72,
+        "clutch": 46
+      }
+    },
+    {
+      "id": "c-069",
+      "name": "KD Karthik",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 78
+      },
+      "hidden": {
+        "batting": 50,
+        "bowling": 5,
+        "fielding": 74,
+        "consistency": 42,
+        "clutch": 76
+      }
+    },
+    {
+      "id": "c-070",
+      "name": "PP Shaw",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 78
+      },
+      "hidden": {
+        "batting": 55,
+        "bowling": 5,
+        "fielding": 23,
+        "consistency": 39,
+        "clutch": 29
+      }
+    },
+    {
+      "id": "c-071",
+      "name": "MA Starc",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 78
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 54,
+        "fielding": 55,
+        "consistency": 60,
+        "clutch": 50
+      }
+    },
+    {
+      "id": "c-072",
+      "name": "Avesh Khan",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 100,
+        "overall": 78
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 54,
+        "fielding": 18,
+        "consistency": 67,
+        "clutch": 72
+      }
+    },
+    {
+      "id": "c-073",
+      "name": "KS Williamson",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "New Zealand",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 77
+      },
+      "hidden": {
+        "batting": 54,
+        "bowling": 5,
+        "fielding": 48,
+        "consistency": 57,
+        "clutch": 64
+      }
+    },
+    {
+      "id": "c-074",
+      "name": "NM Coulter-Nile",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 77
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 54,
+        "fielding": 24,
+        "consistency": 62,
+        "clutch": 85
+      }
+    },
+    {
+      "id": "c-075",
+      "name": "MM Ali",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "England",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 77
+      },
+      "hidden": {
+        "batting": 38,
+        "bowling": 69,
+        "fielding": 33,
+        "consistency": 49,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-076",
+      "name": "M Markande",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 77
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 53,
+        "fielding": 20,
+        "consistency": 55,
+        "clutch": 49
+      }
+    },
+    {
+      "id": "c-077",
+      "name": "MS Dhoni",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 77
+      },
+      "hidden": {
+        "batting": 43,
+        "bowling": 5,
+        "fielding": 94,
+        "consistency": 40,
+        "clutch": 64
+      }
+    },
+    {
+      "id": "c-078",
+      "name": "LH Ferguson",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "New Zealand",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 77
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 53,
+        "fielding": 25,
+        "consistency": 63,
+        "clutch": 53
+      }
+    },
+    {
+      "id": "c-079",
+      "name": "MM Sharma",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 76
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 53,
+        "fielding": 27,
+        "consistency": 60,
+        "clutch": 54
+      }
+    },
+    {
+      "id": "c-080",
+      "name": "R Sai Kishore",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 76
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 52,
+        "fielding": 29,
+        "consistency": 78,
+        "clutch": 57
+      }
+    },
+    {
+      "id": "c-081",
+      "name": "E Malinga",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Sri Lanka",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 76
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 52,
+        "fielding": 41,
+        "consistency": 82,
+        "clutch": 67
+      }
+    },
+    {
+      "id": "c-082",
+      "name": "MA Agarwal",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 76
+      },
+      "hidden": {
+        "batting": 52,
+        "bowling": 5,
+        "fielding": 52,
+        "consistency": 48,
+        "clutch": 95
+      }
+    },
+    {
+      "id": "c-083",
+      "name": "K Gowtham",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 75
+      },
+      "hidden": {
+        "batting": 6,
+        "bowling": 52,
+        "fielding": 58,
+        "consistency": 46,
+        "clutch": 83
+      }
+    },
+    {
+      "id": "c-084",
+      "name": "T Natarajan",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 75
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 52,
+        "fielding": 19,
+        "consistency": 63,
+        "clutch": 64
+      }
+    },
+    {
+      "id": "c-085",
+      "name": "D Padikkal",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 75
+      },
+      "hidden": {
+        "batting": 52,
+        "bowling": 5,
+        "fielding": 50,
+        "consistency": 56,
+        "clutch": 28
+      }
+    },
+    {
+      "id": "c-086",
+      "name": "TG Southee",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "New Zealand",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 75
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 51,
+        "fielding": 43,
+        "consistency": 54,
+        "clutch": 60
+      }
+    },
+    {
+      "id": "c-087",
+      "name": "WP Saha",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 75
+      },
+      "hidden": {
+        "batting": 42,
+        "bowling": 5,
+        "fielding": 91,
+        "consistency": 42,
+        "clutch": 16
+      }
+    },
+    {
+      "id": "c-088",
+      "name": "I Sharma",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 75
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 51,
+        "fielding": 13,
+        "consistency": 55,
+        "clutch": 45
+      }
+    },
+    {
+      "id": "c-089",
+      "name": "VG Arora",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 75,
+        "overall": 75
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 51,
+        "fielding": 33,
+        "consistency": 74,
+        "clutch": 58
+      }
+    },
+    {
+      "id": "c-090",
+      "name": "HH Pandya",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 75
+      },
+      "hidden": {
+        "batting": 50,
+        "bowling": 52,
+        "fielding": 43,
+        "consistency": 51,
+        "clutch": 60
+      }
+    },
+    {
+      "id": "c-091",
+      "name": "RA Jadeja",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 75
+      },
+      "hidden": {
+        "batting": 43,
+        "bowling": 59,
+        "fielding": 51,
+        "consistency": 51,
+        "clutch": 79
+      }
+    },
+    {
+      "id": "c-092",
+      "name": "RG Sharma",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 75
+      },
+      "hidden": {
+        "batting": 51,
+        "bowling": 5,
+        "fielding": 31,
+        "consistency": 46,
+        "clutch": 66
+      }
+    },
+    {
+      "id": "c-093",
+      "name": "MK Pandey",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 74
+      },
+      "hidden": {
+        "batting": 51,
+        "bowling": 5,
+        "fielding": 55,
+        "consistency": 56,
+        "clutch": 41
+      }
+    },
+    {
+      "id": "c-094",
+      "name": "SK Raina",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 74
+      },
+      "hidden": {
+        "batting": 50,
+        "bowling": 5,
+        "fielding": 48,
+        "consistency": 46,
+        "clutch": 53
+      }
+    },
+    {
+      "id": "c-095",
+      "name": "RA Tripathi",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 74
+      },
+      "hidden": {
+        "batting": 50,
+        "bowling": 5,
+        "fielding": 35,
+        "consistency": 46,
+        "clutch": 31
+      }
+    },
+    {
+      "id": "c-096",
+      "name": "RD Rickelton",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "South Africa",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 74
+      },
+      "hidden": {
+        "batting": 38,
+        "bowling": 5,
+        "fielding": 100,
+        "consistency": 54,
+        "clutch": 81
+      }
+    },
+    {
+      "id": "c-097",
+      "name": "AM Rahane",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 74
+      },
+      "hidden": {
+        "batting": 50,
+        "bowling": 5,
+        "fielding": 40,
+        "consistency": 51,
+        "clutch": 56
+      }
+    },
+    {
+      "id": "c-098",
+      "name": "AR Patel",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 74
+      },
+      "hidden": {
+        "batting": 39,
+        "bowling": 60,
+        "fielding": 51,
+        "consistency": 57,
+        "clutch": 95
+      }
+    },
+    {
+      "id": "c-099",
+      "name": "RK Singh",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 74
+      },
+      "hidden": {
+        "batting": 50,
+        "bowling": 5,
+        "fielding": 76,
+        "consistency": 44,
+        "clutch": 87
+      }
+    },
+    {
+      "id": "c-100",
+      "name": "MR Marsh",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 74
+      },
+      "hidden": {
+        "batting": 73,
+        "bowling": 26,
+        "fielding": 17,
+        "consistency": 56,
+        "clutch": 71
+      }
+    },
+    {
+      "id": "c-101",
+      "name": "SPD Smith",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 74
+      },
+      "hidden": {
+        "batting": 49,
+        "bowling": 5,
+        "fielding": 51,
+        "consistency": 59,
+        "clutch": 34
+      }
+    },
+    {
+      "id": "c-102",
+      "name": "JM Sharma",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 73
+      },
+      "hidden": {
+        "batting": 36,
+        "bowling": 5,
+        "fielding": 100,
+        "consistency": 46,
+        "clutch": 78
+      }
+    },
+    {
+      "id": "c-103",
+      "name": "RV Uthappa",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 73
+      },
+      "hidden": {
+        "batting": 48,
+        "bowling": 5,
+        "fielding": 50,
+        "consistency": 44,
+        "clutch": 46
+      }
+    },
+    {
+      "id": "c-104",
+      "name": "CR Woakes",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "England",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 73
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 49,
+        "fielding": 29,
+        "consistency": 81,
+        "clutch": 54
+      }
+    },
+    {
+      "id": "c-105",
+      "name": "Yash Dayal",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 75,
+        "overall": 73
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 48,
+        "fielding": 23,
+        "consistency": 67,
+        "clutch": 51
+      }
+    },
+    {
+      "id": "c-106",
+      "name": "SL Malinga",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Sri Lanka",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 73
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 48,
+        "fielding": 5,
+        "consistency": 58,
+        "clutch": 52
+      }
+    },
+    {
+      "id": "c-107",
+      "name": "KH Pandya",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 72
+      },
+      "hidden": {
+        "batting": 34,
+        "bowling": 61,
+        "fielding": 33,
+        "consistency": 46,
+        "clutch": 90
+      }
+    },
+    {
+      "id": "c-108",
+      "name": "Abhishek Sharma",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 72
+      },
+      "hidden": {
+        "batting": 69,
+        "bowling": 26,
+        "fielding": 39,
+        "consistency": 46,
+        "clutch": 43
+      }
+    },
+    {
+      "id": "c-109",
+      "name": "AT Rayudu",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 72
+      },
+      "hidden": {
+        "batting": 47,
+        "bowling": 5,
+        "fielding": 24,
+        "consistency": 49,
+        "clutch": 60
+      }
+    },
+    {
+      "id": "c-110",
+      "name": "SO Hetmyer",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "West Indies",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 72
+      },
+      "hidden": {
+        "batting": 47,
+        "bowling": 5,
+        "fielding": 59,
+        "consistency": 36,
+        "clutch": 65
+      }
+    },
+    {
+      "id": "c-111",
+      "name": "DA Miller",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "South Africa",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 71
+      },
+      "hidden": {
+        "batting": 47,
+        "bowling": 5,
+        "fielding": 60,
+        "consistency": 49,
+        "clutch": 51
+      }
+    },
+    {
+      "id": "c-112",
+      "name": "Umran Malik",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 71
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 47,
+        "fielding": 23,
+        "consistency": 58,
+        "clutch": 61
+      }
+    },
+    {
+      "id": "c-113",
+      "name": "MP Stoinis",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 71
+      },
+      "hidden": {
+        "batting": 50,
+        "bowling": 44,
+        "fielding": 25,
+        "consistency": 43,
+        "clutch": 76
+      }
+    },
+    {
+      "id": "c-114",
+      "name": "Navdeep Saini",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 71
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 47,
+        "fielding": 24,
+        "consistency": 48,
+        "clutch": 71
+      }
+    },
+    {
+      "id": "c-115",
+      "name": "Suyash Sharma",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 75,
+        "overall": 71
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 46,
+        "fielding": 8,
+        "consistency": 49,
+        "clutch": 80
+      }
+    },
+    {
+      "id": "c-116",
+      "name": "TU Deshpande",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 70
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 46,
+        "fielding": 21,
+        "consistency": 58,
+        "clutch": 43
+      }
+    },
+    {
+      "id": "c-117",
+      "name": "R Tewatia",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 75,
+        "overall": 70
+      },
+      "hidden": {
+        "batting": 34,
+        "bowling": 56,
+        "fielding": 40,
+        "consistency": 40,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-118",
+      "name": "V Suryavanshi",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 70
+      },
+      "hidden": {
+        "batting": 45,
+        "bowling": 5,
+        "fielding": 9,
+        "consistency": 70,
+        "clutch": 50
+      }
+    },
+    {
+      "id": "c-119",
+      "name": "A Kamboj",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 75,
+        "overall": 70
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 45,
+        "fielding": 28,
+        "consistency": 76,
+        "clutch": 52
+      }
+    },
+    {
+      "id": "c-120",
+      "name": "Dhruv Jurel",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 69
+      },
+      "hidden": {
+        "batting": 44,
+        "bowling": 5,
+        "fielding": 75,
+        "consistency": 47,
+        "clutch": 67
+      }
+    },
+    {
+      "id": "c-121",
+      "name": "Kartik Tyagi",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 50,
+        "overall": 69
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 44,
+        "fielding": 21,
+        "consistency": 70,
+        "clutch": 56
+      }
+    },
+    {
+      "id": "c-122",
+      "name": "Mujeeb Ur Rahman",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 50,
+        "overall": 68
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 43,
+        "fielding": 10,
+        "consistency": 60,
+        "clutch": 36
+      }
+    },
+    {
+      "id": "c-123",
+      "name": "Rasikh Salam",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 50,
+        "overall": 68
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 43,
+        "fielding": 20,
+        "consistency": 60,
+        "clutch": 59
+      }
+    },
+    {
+      "id": "c-124",
+      "name": "BA Stokes",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "England",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 68
+      },
+      "hidden": {
+        "batting": 32,
+        "bowling": 52,
+        "fielding": 56,
+        "consistency": 42,
+        "clutch": 73
+      }
+    },
+    {
+      "id": "c-125",
+      "name": "Mukesh Kumar",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 68
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 42,
+        "fielding": 26,
+        "consistency": 64,
+        "clutch": 24
+      }
+    },
+    {
+      "id": "c-126",
+      "name": "Rashid Khan",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 50,
+        "overall": 67
+      },
+      "hidden": {
+        "batting": 15,
+        "bowling": 70,
+        "fielding": 37,
+        "consistency": 73,
+        "clutch": 87
+      }
+    },
+    {
+      "id": "c-127",
+      "name": "DT Christian",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 67
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 41,
+        "fielding": 65,
+        "consistency": 58,
+        "clutch": 91
+      }
+    },
+    {
+      "id": "c-128",
+      "name": "Mukesh Choudhary",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 50,
+        "overall": 67
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 41,
+        "fielding": 25,
+        "consistency": 63,
+        "clutch": 25
+      }
+    },
+    {
+      "id": "c-129",
+      "name": "DS Rathi",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 50,
+        "overall": 67
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 41,
+        "fielding": 30,
+        "consistency": 61,
+        "clutch": 58
+      }
+    },
+    {
+      "id": "c-130",
+      "name": "C Green",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 67
+      },
+      "hidden": {
+        "batting": 39,
+        "bowling": 43,
+        "fielding": 49,
+        "consistency": 50,
+        "clutch": 78
+      }
+    },
+    {
+      "id": "c-131",
+      "name": "C Sakariya",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 66
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 41,
+        "fielding": 30,
+        "consistency": 65,
+        "clutch": 47
+      }
+    },
+    {
+      "id": "c-132",
+      "name": "PA Patel",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 66
+      },
+      "hidden": {
+        "batting": 36,
+        "bowling": 5,
+        "fielding": 58,
+        "consistency": 58,
+        "clutch": 12
+      }
+    },
+    {
+      "id": "c-133",
+      "name": "Naveen-ul-Haq",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 50,
+        "overall": 66
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 40,
+        "fielding": 39,
+        "consistency": 71,
+        "clutch": 72
+      }
+    },
+    {
+      "id": "c-134",
+      "name": "A Badoni",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 50,
+        "overall": 66
+      },
+      "hidden": {
+        "batting": 40,
+        "bowling": 5,
+        "fielding": 30,
+        "consistency": 45,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-135",
+      "name": "Washington Sundar",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 66
+      },
+      "hidden": {
+        "batting": 24,
+        "bowling": 56,
+        "fielding": 25,
+        "consistency": 41,
+        "clutch": 67
+      }
+    },
+    {
+      "id": "c-136",
+      "name": "SM Curran",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "England",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 65
+      },
+      "hidden": {
+        "batting": 31,
+        "bowling": 47,
+        "fielding": 39,
+        "consistency": 57,
+        "clutch": 77
+      }
+    },
+    {
+      "id": "c-137",
+      "name": "TH David",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 65
+      },
+      "hidden": {
+        "batting": 39,
+        "bowling": 5,
+        "fielding": 55,
+        "consistency": 42,
+        "clutch": 94
+      }
+    },
+    {
+      "id": "c-138",
+      "name": "SR Watson",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 64
+      },
+      "hidden": {
+        "batting": 53,
+        "bowling": 25,
+        "fielding": 25,
+        "consistency": 47,
+        "clutch": 64
+      }
+    },
+    {
+      "id": "c-139",
+      "name": "Basil Thampi",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 50,
+        "overall": 64
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 38,
+        "fielding": 20,
+        "consistency": 56,
+        "clutch": 43
+      }
+    },
+    {
+      "id": "c-140",
+      "name": "P Negi",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 64
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 38,
+        "fielding": 43,
+        "consistency": 72,
+        "clutch": 75
+      }
+    },
+    {
+      "id": "c-141",
+      "name": "Priyansh Arya",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 50,
+        "overall": 64
+      },
+      "hidden": {
+        "batting": 38,
+        "bowling": 5,
+        "fielding": 32,
+        "consistency": 58,
+        "clutch": 50
+      }
+    },
+    {
+      "id": "c-142",
+      "name": "A Raghuvanshi",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 50,
+        "overall": 64
+      },
+      "hidden": {
+        "batting": 38,
+        "bowling": 5,
+        "fielding": 37,
+        "consistency": 63,
+        "clutch": 54
+      }
+    },
+    {
+      "id": "c-143",
+      "name": "KA Pollard",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "West Indies",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 63
+      },
+      "hidden": {
+        "batting": 48,
+        "bowling": 26,
+        "fielding": 59,
+        "consistency": 37,
+        "clutch": 59
+      }
+    },
+    {
+      "id": "c-144",
+      "name": "Vijaykumar Vyshak",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 50,
+        "overall": 63
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 37,
+        "fielding": 31,
+        "consistency": 64,
+        "clutch": 27
+      }
+    },
+    {
+      "id": "c-145",
+      "name": "CH Morris",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "South Africa",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 63
+      },
+      "hidden": {
+        "batting": 8,
+        "bowling": 65,
+        "fielding": 48,
+        "consistency": 62,
+        "clutch": 87
+      }
+    },
+    {
+      "id": "c-146",
+      "name": "Prince Yadav",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 63
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 37,
+        "fielding": 35,
+        "consistency": 55,
+        "clutch": 54
+      }
+    },
+    {
+      "id": "c-147",
+      "name": "NT Ellis",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 63
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 37,
+        "fielding": 12,
+        "consistency": 71,
+        "clutch": 56
+      }
+    },
+    {
+      "id": "c-148",
+      "name": "AS Rajpoot",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 50,
+        "overall": 63
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 36,
+        "fielding": 13,
+        "consistency": 48,
+        "clutch": 34
+      }
+    },
+    {
+      "id": "c-149",
+      "name": "JO Holder",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "West Indies",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 63
+      },
+      "hidden": {
+        "batting": 6,
+        "bowling": 67,
+        "fielding": 43,
+        "consistency": 67,
+        "clutch": 74
+      }
+    },
+    {
+      "id": "c-150",
+      "name": "PJ Cummins",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 62
+      },
+      "hidden": {
+        "batting": 17,
+        "bowling": 56,
+        "fielding": 30,
+        "consistency": 67,
+        "clutch": 61
+      }
+    },
+    {
+      "id": "c-151",
+      "name": "S Nadeem",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 62
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 36,
+        "fielding": 21,
+        "consistency": 58,
+        "clutch": 5
+      }
+    },
+    {
+      "id": "c-152",
+      "name": "Yash Thakur",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 62
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 36,
+        "fielding": 14,
+        "consistency": 68,
+        "clutch": 38
+      }
+    },
+    {
+      "id": "c-153",
+      "name": "AS Joseph",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "West Indies",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 62
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 36,
+        "fielding": 23,
+        "consistency": 55,
+        "clutch": 75
+      }
+    },
+    {
+      "id": "c-154",
+      "name": "N Rana",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 62
+      },
+      "hidden": {
+        "batting": 53,
+        "bowling": 18,
+        "fielding": 25,
+        "consistency": 50,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-155",
+      "name": "T Stubbs",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "South Africa",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 62
+      },
+      "hidden": {
+        "batting": 35,
+        "bowling": 5,
+        "fielding": 55,
+        "consistency": 60,
+        "clutch": 98
+      }
+    },
+    {
+      "id": "c-156",
+      "name": "JC Archer",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "England",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 62
+      },
+      "hidden": {
+        "batting": 7,
+        "bowling": 63,
+        "fielding": 26,
+        "consistency": 74,
+        "clutch": 69
+      }
+    },
+    {
+      "id": "c-157",
+      "name": "A Zampa",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 61
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 35,
+        "fielding": 6,
+        "consistency": 82,
+        "clutch": 13
+      }
+    },
+    {
+      "id": "c-158",
+      "name": "K Rabada",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "South Africa",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 61
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 66,
+        "fielding": 34,
+        "consistency": 78,
+        "clutch": 70
+      }
+    },
+    {
+      "id": "c-159",
+      "name": "CJ Jordan",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "England",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 61
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 35,
+        "fielding": 52,
+        "consistency": 56,
+        "clutch": 43
+      }
+    },
+    {
+      "id": "c-160",
+      "name": "R Parag",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 61
+      },
+      "hidden": {
+        "batting": 50,
+        "bowling": 19,
+        "fielding": 54,
+        "consistency": 41,
+        "clutch": 50
+      }
+    },
+    {
+      "id": "c-161",
+      "name": "R Ashwin",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 61
+      },
+      "hidden": {
+        "batting": 13,
+        "bowling": 56,
+        "fielding": 22,
+        "consistency": 55,
+        "clutch": 86
+      }
+    },
+    {
+      "id": "c-162",
+      "name": "JP Behrendorff",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 61
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 34,
+        "fielding": 12,
+        "consistency": 71,
+        "clutch": 23
+      }
+    },
+    {
+      "id": "c-163",
+      "name": "DJ Bravo",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "West Indies",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 60
+      },
+      "hidden": {
+        "batting": 7,
+        "bowling": 60,
+        "fielding": 33,
+        "consistency": 67,
+        "clutch": 73
+      }
+    },
+    {
+      "id": "c-164",
+      "name": "HV Patel",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 60
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 63,
+        "fielding": 26,
+        "consistency": 73,
+        "clutch": 68
+      }
+    },
+    {
+      "id": "c-165",
+      "name": "N Burger",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "South Africa",
+        "capped": true,
+        "basePriceLakh": 50,
+        "overall": 60
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 33,
+        "fielding": 28,
+        "consistency": 78,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-166",
+      "name": "RP Meredith",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 59
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 33,
+        "fielding": 11,
+        "consistency": 78,
+        "clutch": 48
+      }
+    },
+    {
+      "id": "c-167",
+      "name": "Akash Madhwal",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 30,
+        "overall": 59
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 33,
+        "fielding": 12,
+        "consistency": 59,
+        "clutch": 46
+      }
+    },
+    {
+      "id": "c-168",
+      "name": "AK Markram",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "South Africa",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 59
+      },
+      "hidden": {
+        "batting": 52,
+        "bowling": 13,
+        "fielding": 57,
+        "consistency": 54,
+        "clutch": 76
+      }
+    },
+    {
+      "id": "c-169",
+      "name": "Shashank Singh",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 30,
+        "overall": 59
+      },
+      "hidden": {
+        "batting": 32,
+        "bowling": 8,
+        "fielding": 35,
+        "consistency": 50,
+        "clutch": 94
+      }
+    },
+    {
+      "id": "c-170",
+      "name": "Harpreet Brar",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 30,
+        "overall": 59
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 59,
+        "fielding": 29,
+        "consistency": 46,
+        "clutch": 55
+      }
+    },
+    {
+      "id": "c-171",
+      "name": "LS Livingstone",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "England",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 59
+      },
+      "hidden": {
+        "batting": 38,
+        "bowling": 26,
+        "fielding": 49,
+        "consistency": 37,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-172",
+      "name": "S Dube",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 59
+      },
+      "hidden": {
+        "batting": 55,
+        "bowling": 9,
+        "fielding": 29,
+        "consistency": 52,
+        "clutch": 60
+      }
+    },
+    {
+      "id": "c-173",
+      "name": "B Kumar",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 59
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 62,
+        "fielding": 20,
+        "consistency": 66,
+        "clutch": 72
+      }
+    },
+    {
+      "id": "c-174",
+      "name": "Kuldeep Yadav",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 58
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 60,
+        "fielding": 14,
+        "consistency": 61,
+        "clutch": 87
+      }
+    },
+    {
+      "id": "c-175",
+      "name": "DR Sams",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 58
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 30,
+        "fielding": 69,
+        "consistency": 56,
+        "clutch": 5
+      }
+    },
+    {
+      "id": "c-176",
+      "name": "V Shankar",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 57
+      },
+      "hidden": {
+        "batting": 39,
+        "bowling": 21,
+        "fielding": 48,
+        "consistency": 38,
+        "clutch": 87
+      }
+    },
+    {
+      "id": "c-177",
+      "name": "Shakib Al Hasan",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "Bangladesh",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 57
+      },
+      "hidden": {
+        "batting": 7,
+        "bowling": 53,
+        "fielding": 24,
+        "consistency": 52,
+        "clutch": 30
+      }
+    },
+    {
+      "id": "c-178",
+      "name": "DS Kulkarni",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 57
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 30,
+        "fielding": 23,
+        "consistency": 46,
+        "clutch": 13
+      }
+    },
+    {
+      "id": "c-179",
+      "name": "SN Thakur",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 57
+      },
+      "hidden": {
+        "batting": 7,
+        "bowling": 53,
+        "fielding": 33,
+        "consistency": 63,
+        "clutch": 55
+      }
+    },
+    {
+      "id": "c-180",
+      "name": "Shahbaz Ahmed",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 57
+      },
+      "hidden": {
+        "batting": 16,
+        "bowling": 43,
+        "fielding": 35,
+        "consistency": 36,
+        "clutch": 60
+      }
+    },
+    {
+      "id": "c-181",
+      "name": "AS Roy",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 30,
+        "overall": 56
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 29,
+        "fielding": 76,
+        "consistency": 55,
+        "clutch": 76
+      }
+    },
+    {
+      "id": "c-182",
+      "name": "JD Unadkat",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 56
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 53,
+        "fielding": 28,
+        "consistency": 63,
+        "clutch": 50
+      }
+    },
+    {
+      "id": "c-183",
+      "name": "Abishek Porel",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 30,
+        "overall": 56
+      },
+      "hidden": {
+        "batting": 28,
+        "bowling": 5,
+        "fielding": 33,
+        "consistency": 52,
+        "clutch": 65
+      }
+    },
+    {
+      "id": "c-184",
+      "name": "KK Nair",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 55
+      },
+      "hidden": {
+        "batting": 28,
+        "bowling": 5,
+        "fielding": 53,
+        "consistency": 44,
+        "clutch": 61
+      }
+    },
+    {
+      "id": "c-185",
+      "name": "N Wadhera",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 30,
+        "overall": 54
+      },
+      "hidden": {
+        "batting": 27,
+        "bowling": 5,
+        "fielding": 33,
+        "consistency": 38,
+        "clutch": 64
+      }
+    },
+    {
+      "id": "c-186",
+      "name": "Azmatullah Omarzai",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 30,
+        "overall": 54
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 27,
+        "fielding": 5,
+        "consistency": 56,
+        "clutch": 77
+      }
+    },
+    {
+      "id": "c-187",
+      "name": "JJ Roy",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "England",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 54
+      },
+      "hidden": {
+        "batting": 26,
+        "bowling": 5,
+        "fielding": 48,
+        "consistency": 52,
+        "clutch": 73
+      }
+    },
+    {
+      "id": "c-188",
+      "name": "AJ Finch",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 53
+      },
+      "hidden": {
+        "batting": 25,
+        "bowling": 5,
+        "fielding": 38,
+        "consistency": 38,
+        "clutch": 95
+      }
+    },
+    {
+      "id": "c-189",
+      "name": "JP Inglis",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 53
+      },
+      "hidden": {
+        "batting": 25,
+        "bowling": 5,
+        "fielding": 65,
+        "consistency": 63,
+        "clutch": 26
+      }
+    },
+    {
+      "id": "c-190",
+      "name": "K Kartikeya",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 30,
+        "overall": 53
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 25,
+        "fielding": 6,
+        "consistency": 56,
+        "clutch": 29
+      }
+    },
+    {
+      "id": "c-191",
+      "name": "E Lewis",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "West Indies",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 53
+      },
+      "hidden": {
+        "batting": 25,
+        "bowling": 5,
+        "fielding": 33,
+        "consistency": 50,
+        "clutch": 40
+      }
+    },
+    {
+      "id": "c-192",
+      "name": "Naman Dhir",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 53
+      },
+      "hidden": {
+        "batting": 25,
+        "bowling": 5,
+        "fielding": 68,
+        "consistency": 52,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-193",
+      "name": "PVD Chameera",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Sri Lanka",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 53
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 25,
+        "fielding": 19,
+        "consistency": 50,
+        "clutch": 40
+      }
+    },
+    {
+      "id": "c-194",
+      "name": "C Connolly",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 53
+      },
+      "hidden": {
+        "batting": 25,
+        "bowling": 5,
+        "fielding": 36,
+        "consistency": 62,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-195",
+      "name": "M Jansen",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "South Africa",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 53
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 46,
+        "fielding": 53,
+        "consistency": 64,
+        "clutch": 41
+      }
+    },
+    {
+      "id": "c-196",
+      "name": "G Gambhir",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 52
+      },
+      "hidden": {
+        "batting": 24,
+        "bowling": 5,
+        "fielding": 36,
+        "consistency": 43,
+        "clutch": 5
+      }
+    },
+    {
+      "id": "c-197",
+      "name": "Z Khan",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 52
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 24,
+        "fielding": 45,
+        "consistency": 45,
+        "clutch": 33
+      }
+    },
+    {
+      "id": "c-198",
+      "name": "Sakib Hussain",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 30,
+        "overall": 52
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 24,
+        "fielding": 9,
+        "consistency": 91,
+        "clutch": 85
+      }
+    },
+    {
+      "id": "c-199",
+      "name": "Abdul Samad",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 30,
+        "overall": 52
+      },
+      "hidden": {
+        "batting": 24,
+        "bowling": 5,
+        "fielding": 46,
+        "consistency": 34,
+        "clutch": 62
+      }
+    },
+    {
+      "id": "c-200",
+      "name": "KA Jamieson",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "New Zealand",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 52
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 24,
+        "fielding": 13,
+        "consistency": 73,
+        "clutch": 24
+      }
+    },
+    {
+      "id": "c-201",
+      "name": "S Lamichhane",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Nepal",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 52
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 24,
+        "fielding": 11,
+        "consistency": 89,
+        "clutch": 60
+      }
+    },
+    {
+      "id": "c-202",
+      "name": "Nithish Kumar Reddy",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 52
+      },
+      "hidden": {
+        "batting": 28,
+        "bowling": 19,
+        "fielding": 57,
+        "consistency": 49,
+        "clutch": 96
+      }
+    },
+    {
+      "id": "c-203",
+      "name": "D Brevis",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "South Africa",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 52
+      },
+      "hidden": {
+        "batting": 23,
+        "bowling": 5,
+        "fielding": 85,
+        "consistency": 100,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-204",
+      "name": "Mohammad Nabi",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 30,
+        "overall": 52
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 41,
+        "fielding": 83,
+        "consistency": 43,
+        "clutch": 67
+      }
+    },
+    {
+      "id": "c-205",
+      "name": "DJ Hooda",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 51
+      },
+      "hidden": {
+        "batting": 32,
+        "bowling": 14,
+        "fielding": 60,
+        "consistency": 29,
+        "clutch": 31
+      }
+    },
+    {
+      "id": "c-206",
+      "name": "Arshad Khan",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 30,
+        "overall": 51
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 23,
+        "fielding": 30,
+        "consistency": 52,
+        "clutch": 35
+      }
+    },
+    {
+      "id": "c-207",
+      "name": "VR Aaron",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 51
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 23,
+        "fielding": 6,
+        "consistency": 44,
+        "clutch": 80
+      }
+    },
+    {
+      "id": "c-208",
+      "name": "HM Amla",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "South Africa",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 51
+      },
+      "hidden": {
+        "batting": 23,
+        "bowling": 5,
+        "fielding": 5,
+        "consistency": 60,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-209",
+      "name": "IS Sodhi",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "New Zealand",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 51
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 22,
+        "fielding": 5,
+        "consistency": 88,
+        "clutch": 50
+      }
+    },
+    {
+      "id": "c-210",
+      "name": "Brijesh Sharma",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 30,
+        "overall": 50
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 22,
+        "fielding": 8,
+        "consistency": 62,
+        "clutch": 57
+      }
+    },
+    {
+      "id": "c-211",
+      "name": "V Nigam",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 30,
+        "overall": 50
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 22,
+        "fielding": 26,
+        "consistency": 44,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-212",
+      "name": "KR Sen",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 50
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 22,
+        "fielding": 25,
+        "consistency": 67,
+        "clutch": 10
+      }
+    },
+    {
+      "id": "c-213",
+      "name": "M Shahrukh Khan",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 30,
+        "overall": 50
+      },
+      "hidden": {
+        "batting": 22,
+        "bowling": 5,
+        "fielding": 45,
+        "consistency": 33,
+        "clutch": 57
+      }
+    },
+    {
+      "id": "c-214",
+      "name": "AM Ghazanfar",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 30,
+        "overall": 50
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 21,
+        "fielding": 9,
+        "consistency": 91,
+        "clutch": 22
+      }
+    },
+    {
+      "id": "c-215",
+      "name": "G Coetzee",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "South Africa",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 50
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 21,
+        "fielding": 21,
+        "consistency": 64,
+        "clutch": 56
+      }
+    },
+    {
+      "id": "c-216",
+      "name": "KM Jadhav",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 50
+      },
+      "hidden": {
+        "batting": 15,
+        "bowling": 5,
+        "fielding": 45,
+        "consistency": 30,
+        "clutch": 5
+      }
+    },
+    {
+      "id": "c-217",
+      "name": "Mandeep Singh",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 30,
+        "overall": 50
+      },
+      "hidden": {
+        "batting": 21,
+        "bowling": 5,
+        "fielding": 33,
+        "consistency": 31,
+        "clutch": 47
+      }
+    },
+    {
+      "id": "c-218",
+      "name": "J Yadav",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": true,
+        "basePriceLakh": 20,
+        "overall": 49
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 21,
+        "fielding": 33,
+        "consistency": 50,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-219",
+      "name": "J Little",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Ireland",
+        "capped": true,
+        "basePriceLakh": 20,
+        "overall": 49
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 21,
+        "fielding": 45,
+        "consistency": 64,
+        "clutch": 69
+      }
+    },
+    {
+      "id": "c-220",
+      "name": "SP Jackson",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 20,
+        "overall": 49
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 5,
+        "fielding": 100,
+        "consistency": 5,
+        "clutch": 5
+      }
+    },
+    {
+      "id": "c-221",
+      "name": "J Overton",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "England",
+        "capped": true,
+        "basePriceLakh": 20,
+        "overall": 49
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 20,
+        "fielding": 8,
+        "consistency": 54,
+        "clutch": 65
+      }
+    },
+    {
+      "id": "c-222",
+      "name": "Akash Singh",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 20,
+        "overall": 49
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 20,
+        "fielding": 17,
+        "consistency": 75,
+        "clutch": 8
+      }
+    },
+    {
+      "id": "c-223",
+      "name": "A Mhatre",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 20,
+        "overall": 49
+      },
+      "hidden": {
+        "batting": 20,
+        "bowling": 5,
+        "fielding": 31,
+        "consistency": 69,
+        "clutch": 50
+      }
+    },
+    {
+      "id": "c-224",
+      "name": "MG Johnson",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 20,
+        "overall": 49
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 20,
+        "fielding": 27,
+        "consistency": 55,
+        "clutch": 85
+      }
+    },
+    {
+      "id": "c-225",
+      "name": "Ashutosh Sharma",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 20,
+        "overall": 49
+      },
+      "hidden": {
+        "batting": 20,
+        "bowling": 5,
+        "fielding": 19,
+        "consistency": 38,
+        "clutch": 90
+      }
+    },
+    {
+      "id": "c-226",
+      "name": "JL Pattinson",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "Australia",
+        "capped": true,
+        "basePriceLakh": 20,
+        "overall": 49
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 20,
+        "fielding": 20,
+        "consistency": 60,
+        "clutch": 79
+      }
+    },
+    {
+      "id": "c-227",
+      "name": "DJ Willey",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "England",
+        "capped": true,
+        "basePriceLakh": 20,
+        "overall": 48
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 19,
+        "fielding": 36,
+        "consistency": 45,
+        "clutch": 58
+      }
+    },
+    {
+      "id": "c-228",
+      "name": "C Bosch",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "South Africa",
+        "capped": true,
+        "basePriceLakh": 20,
+        "overall": 48
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 19,
+        "fielding": 78,
+        "consistency": 88,
+        "clutch": 64
+      }
+    },
+    {
+      "id": "c-229",
+      "name": "WG Jacks",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "England",
+        "capped": true,
+        "basePriceLakh": 20,
+        "overall": 48
+      },
+      "hidden": {
+        "batting": 22,
+        "bowling": 16,
+        "fielding": 43,
+        "consistency": 46,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-230",
+      "name": "J Suchith",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 20,
+        "overall": 48
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 19,
+        "fielding": 100,
+        "consistency": 75,
+        "clutch": 50
+      }
+    },
+    {
+      "id": "c-231",
+      "name": "S Badree",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "West Indies",
+        "capped": true,
+        "basePriceLakh": 20,
+        "overall": 47
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 18,
+        "fielding": 29,
+        "consistency": 71,
+        "clutch": 5
+      }
+    },
+    {
+      "id": "c-232",
+      "name": "EJG Morgan",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "England",
+        "capped": true,
+        "basePriceLakh": 20,
+        "overall": 47
+      },
+      "hidden": {
+        "batting": 18,
+        "bowling": 5,
+        "fielding": 46,
+        "consistency": 38,
+        "clutch": 68
+      }
+    },
+    {
+      "id": "c-233",
+      "name": "Ashwani Kumar",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 20,
+        "overall": 47
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 18,
+        "fielding": 20,
+        "consistency": 80,
+        "clutch": 5
+      }
+    },
+    {
+      "id": "c-234",
+      "name": "AJ Hosein",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "West Indies",
+        "capped": true,
+        "basePriceLakh": 20,
+        "overall": 47
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 18,
+        "fielding": 25,
+        "consistency": 75,
+        "clutch": 52
+      }
+    },
+    {
+      "id": "c-235",
+      "name": "Harsh Dubey",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 20,
+        "overall": 47
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 18,
+        "fielding": 27,
+        "consistency": 73,
+        "clutch": 93
+      }
+    },
+    {
+      "id": "c-236",
+      "name": "Simarjeet Singh",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 20,
+        "overall": 47
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 18,
+        "fielding": 29,
+        "consistency": 43,
+        "clutch": 56
+      }
+    },
+    {
+      "id": "c-237",
+      "name": "R Powell",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "West Indies",
+        "capped": true,
+        "basePriceLakh": 20,
+        "overall": 47
+      },
+      "hidden": {
+        "batting": 17,
+        "bowling": 5,
+        "fielding": 67,
+        "consistency": 50,
+        "clutch": 86
+      }
+    },
+    {
+      "id": "c-238",
+      "name": "TS Mills",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "England",
+        "capped": true,
+        "basePriceLakh": 20,
+        "overall": 46
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 17,
+        "fielding": 10,
+        "consistency": 70,
+        "clutch": 66
+      }
+    },
+    {
+      "id": "c-239",
+      "name": "BB McCullum",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "New Zealand",
+        "capped": true,
+        "basePriceLakh": 20,
+        "overall": 46
+      },
+      "hidden": {
+        "batting": 17,
+        "bowling": 5,
+        "fielding": 65,
+        "consistency": 50,
+        "clutch": 50
+      }
+    },
+    {
+      "id": "c-240",
+      "name": "Vishnu Vinod",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Wicketkeeper",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 20,
+        "overall": 40
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 5,
+        "fielding": 43,
+        "consistency": 14,
+        "clutch": 28
+      }
+    }
+  ],
+  "venues": [
+    {
+      "id": "v-01",
+      "name": "MA Chidambaram Stadium",
+      "homeFranchiseId": "f-01",
+      "pitch": "spin"
+    },
+    {
+      "id": "v-02",
+      "name": "Wankhede Stadium",
+      "homeFranchiseId": "f-02",
+      "pitch": "pace"
+    },
+    {
+      "id": "v-03",
+      "name": "M Chinnaswamy Stadium",
+      "homeFranchiseId": "f-03",
+      "pitch": "flat"
+    },
+    {
+      "id": "v-04",
+      "name": "Eden Gardens",
+      "homeFranchiseId": "f-04",
+      "pitch": "spin"
+    },
+    {
+      "id": "v-05",
+      "name": "Arun Jaitley Stadium",
+      "homeFranchiseId": "f-05",
+      "pitch": "flat"
+    },
+    {
+      "id": "v-06",
+      "name": "Maharaja Yadavindra Singh Stadium",
+      "homeFranchiseId": "f-06",
+      "pitch": "pace"
+    },
+    {
+      "id": "v-07",
+      "name": "Sawai Mansingh Stadium",
+      "homeFranchiseId": "f-07",
+      "pitch": "spin"
+    },
+    {
+      "id": "v-08",
+      "name": "Rajiv Gandhi International Stadium",
+      "homeFranchiseId": "f-08",
+      "pitch": "flat"
+    },
+    {
+      "id": "v-09",
+      "name": "Narendra Modi Stadium",
+      "homeFranchiseId": "f-09",
+      "pitch": "pace"
+    },
+    {
+      "id": "v-10",
+      "name": "BRSABV Ekana Stadium",
+      "homeFranchiseId": "f-10",
+      "pitch": "spin"
+    }
+  ]
+}

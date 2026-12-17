@@ -23,6 +23,7 @@ const TYPES: Record<string, string> = {
   config: "ts|mjs",
   script: "mjs",
   test: "ts|tsx",
+  data: "json",
 };
 
 /** A lower-case word, optionally joined to more words with hyphens. */

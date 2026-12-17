@@ -70,6 +70,7 @@ describe("describing a league match in words", () => {
     expect(dismissalText({ kind: "lbw", bowler: "Ann", fielder: null })).toBe("lbw b Ann");
     expect(dismissalText({ kind: "caught", bowler: "Ann", fielder: "Bo" })).toBe("c Bo b Ann");
     expect(dismissalText({ kind: "caught", bowler: "Ann", fielder: null })).toBe("c b Ann");
+    expect(dismissalText({ kind: "caught", bowler: "Ann", fielder: "Ann" })).toBe("c & b Ann");
     expect(dismissalText({ kind: "stumped", bowler: "Ann", fielder: "Bo" })).toBe("st Bo b Ann");
     expect(dismissalText({ kind: "runOut", bowler: null, fielder: "Bo" })).toBe("run out (Bo)");
     expect(dismissalText({ kind: "runOut", bowler: null, fielder: null })).toBe("run out");

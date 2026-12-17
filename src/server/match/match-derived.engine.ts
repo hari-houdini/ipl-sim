@@ -72,15 +72,15 @@ function oversOf(deliveries: DeliveryEvent[]): OverLine[] {
     const wicket = ball.wicket ? 1 : 0;
     teamRuns += runs;
     teamWickets += wicket;
-    const number = ball.over + 1;
+    const overNumber = ball.over + 1;
     const current = overs.at(-1);
-    if (current?.over === number) {
+    if (current?.over === overNumber) {
       current.runs += runs;
       current.wickets += wicket;
       current.teamRuns = teamRuns;
       current.teamWickets = teamWickets;
     } else {
-      overs.push({ over: number, runs, wickets: wicket, teamRuns, teamWickets });
+      overs.push({ over: overNumber, runs, wickets: wicket, teamRuns, teamWickets });
     }
   }
   return overs;

@@ -55,9 +55,13 @@ export type FallOfWicket = z.infer<typeof FallOfWicketSchema>;
 export const OverLineSchema = z.object({
   /** The over's number, counting from 1. */
   over: z.number().int(),
+  /** Runs scored in this over, extras included. */
   runs: z.number().int(),
+  /** Wickets that fell in this over. */
   wickets: z.number().int(),
+  /** The innings total when the over ended. */
   teamRuns: z.number().int(),
+  /** The wickets down when the over ended. */
   teamWickets: z.number().int(),
 });
 /** One over of an innings. */

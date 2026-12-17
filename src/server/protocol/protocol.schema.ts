@@ -105,16 +105,17 @@ export const YourXi = z.object({
   locked: z.boolean(),
 });
 
+/** How a batter was dismissed, with the bowler's and fielder's names (null when no bowler or fielder was involved). */
+export const DismissalView = z.object({
+  kind: DismissalKindSchema,
+  bowler: z.string().nullable(),
+  fielder: z.string().nullable(),
+});
+
 /** One batter's line on a scorecard, by name (never by id), with who got them out. */
 const BattingLineView = BattingLineSchema.omit({ playerId: true, out: true }).extend({
   name: z.string().min(1),
-  out: z
-    .object({
-      kind: DismissalKindSchema,
-      bowler: z.string().nullable(),
-      fielder: z.string().nullable(),
-    })
-    .nullable(),
+  out: DismissalView.nullable(),
 });
 
 /** One bowler's line on a scorecard, by name. */
@@ -414,6 +415,8 @@ export type YourXi = z.infer<typeof YourXi>;
 export type StandingRow = z.infer<typeof StandingRow>;
 /** One finished league match, as a TypeScript type. */
 export type LeagueMatchView = z.infer<typeof LeagueMatchView>;
+/** How a batter was dismissed, as a TypeScript type. */
+export type DismissalView = z.infer<typeof DismissalView>;
 /** The full scorecard of a finished match, as a TypeScript type. */
 export type ScorecardView = z.infer<typeof ScorecardView>;
 /** The League Phase so far, as a TypeScript type. */

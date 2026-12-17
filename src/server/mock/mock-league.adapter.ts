@@ -7,17 +7,29 @@ import { deriveMatchSeed, simulateMatch } from "../match/match.engine";
 import type { MatchSide } from "../match/match.types";
 import { deriveResultCard, deriveScorecard } from "../match/match-derived.engine";
 import type { Scorecard } from "../match/match-stats.schema";
-import type { LeagueMatchView, LeagueView, ScorecardView } from "../protocol/protocol.schema";
+import type { LeagueMatchView, LeagueView } from "../protocol/protocol.schema";
+import { ScorecardView } from "../protocol/protocol.schema";
 import { cricketerNameOf, matchPlayerOf } from "./mock-pool.const";
 
 /**
- * Swaps every Cricketer id on a scorecard for their name, so it can be shown to everyone.
+ * Swaps a Cricketer's id for their name, leaving a missing id (no bowler, no fielder) as null.
+ *
+ * @param id - The Cricketer's id, or null.
+ * @returns Their name, or null.
+ */
+function nameOrNull(id: string | null): string | null {
+  return id && cricketerNameOf(id);
+}
+
+/**
+ * Swaps every Cricketer id on a scorecard for their name, so it can be shown to everyone. The result is parsed with the
+ * scorecard view schema, which drops anything it does not list, so nothing hidden can slip through.
  *
  * @param scorecard - The scorecard derived from a match log.
  * @returns The same figures with names instead of ids.
  */
-function scorecardView(scorecard: Scorecard): ScorecardView {
-  return {
+function namedScorecard(scorecard: Scorecard): ScorecardView {
+  return ScorecardView.parse({
     innings: scorecard.innings.map((innings) => ({
       ...innings,
       batters: innings.batters.map(({ playerId, out, ...line }) => ({
@@ -25,8 +37,8 @@ function scorecardView(scorecard: Scorecard): ScorecardView {
         name: cricketerNameOf(playerId),
         out: out && {
           kind: out.kind,
-          bowler: out.bowlerId && cricketerNameOf(out.bowlerId),
-          fielder: out.fielderId && cricketerNameOf(out.fielderId),
+          bowler: nameOrNull(out.bowlerId),
+          fielder: nameOrNull(out.fielderId),
         },
       })),
       bowlers: innings.bowlers.map(({ playerId, ...line }) => ({
@@ -38,7 +50,7 @@ function scorecardView(scorecard: Scorecard): ScorecardView {
         name: cricketerNameOf(playerId),
       })),
     })),
-  };
+  });
 }
 
 /**
@@ -95,7 +107,7 @@ export class MockLeague {
         venue: venue.ground,
         pitchHint: PITCH_HINTS[venue.pitch],
         manOfTheMatch: cricketerNameOf(card.manOfTheMatch),
-        scorecard: scorecardView(deriveScorecard(log)),
+        scorecard: namedScorecard(deriveScorecard(log)),
       };
     });
     this.times = revealTimes(LEAGUE_MATCHES, code);

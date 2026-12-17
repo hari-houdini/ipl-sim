@@ -1,5 +1,5 @@
 import { BALLS_PER_OVER } from "../server/match/match.const";
-import type { LeagueMatchView } from "../server/protocol/protocol.schema";
+import type { DismissalView, LeagueMatchView } from "../server/protocol/protocol.schema";
 
 /** How many decimal places Net Run Rate is shown with. */
 const NRR_DECIMALS = 3;
@@ -75,20 +75,17 @@ export function formatNrr(nrr: number): string {
   return nrr > 0 ? `+${text}` : text;
 }
 
-/** What a scorecard shows when a batter was dismissed, for each way of getting out. */
-type Dismissal = NonNullable<
-  LeagueMatchView["scorecard"]["innings"][number]["batters"][number]["out"]
->;
-
 /**
  * Writes how a batter was out the way a scorecard does, such as "c Bo b Ann".
  *
  * @param out - How the batter was dismissed, or null if they were not out.
  * @returns The dismissal in scorecard shorthand, or "not out".
  */
-export function dismissalText(out: Dismissal | null): string {
+export function dismissalText(out: DismissalView | null): string {
   if (!out) return "not out";
   if (out.kind === "runOut") return out.fielder ? `run out (${out.fielder})` : "run out";
+  if (out.kind === "caught" && out.fielder && out.fielder === out.bowler)
+    return `c & b ${out.bowler}`;
   const label = { bowled: "", lbw: "lbw", caught: "c", stumped: "st" }[out.kind];
   const parts = [label, out.kind === "bowled" ? null : out.fielder, "b", out.bowler];
   return parts.filter(Boolean).join(" ");

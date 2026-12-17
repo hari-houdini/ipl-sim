@@ -1,6 +1,17 @@
 import { ACCELERATED_ROUND } from "../server/protocol/auction-rules.const";
-import type { AuctionView, Delta, Snapshot, SquadEntry } from "../server/protocol/protocol.schema";
+import type {
+  AuctionView,
+  Delta,
+  EliminatorMatchView,
+  Snapshot,
+  SquadEntry,
+} from "../server/protocol/protocol.schema";
 import { ALL_LOTS_DONE_TEXT } from "./auction-text.const";
+import {
+  eliminatorEventSentence,
+  eliminatorResultSentence,
+  eliminatorStageName,
+} from "./eliminator-text.service";
 import { resultSentence } from "./league-text.service";
 import { formatLakh } from "./money.service";
 
@@ -173,6 +184,39 @@ function applyOne(snapshot: Snapshot, delta: Delta): Snapshot {
             },
           }
         : snapshot;
+    case "eliminatorStarted":
+      return {
+        ...snapshot,
+        eliminators: {
+          matches: [
+            ...(snapshot.eliminators?.matches ?? []),
+            {
+              number: delta.number,
+              stage: delta.stage,
+              home: delta.home,
+              away: delta.away,
+              events: [],
+              result: null,
+              skipVotes: [],
+            },
+          ],
+        },
+      };
+    case "eliminatorEvent":
+      return withEliminatorMatch(snapshot, delta.number, (match) => ({
+        ...match,
+        events: [...match.events, delta.event],
+      }));
+    case "eliminatorEnded":
+      return withEliminatorMatch(snapshot, delta.number, (match) => ({
+        ...match,
+        result: delta.result,
+      }));
+    case "eliminatorSkipVoted":
+      return withEliminatorMatch(snapshot, delta.number, (match) => ({
+        ...match,
+        skipVotes: [...match.skipVotes.filter((id) => id !== delta.id), delta.id],
+      }));
     case "auctionFinished":
       return {
         ...snapshot,
@@ -207,6 +251,30 @@ function applyOne(snapshot: Snapshot, delta: Delta): Snapshot {
   }
 }
 
+/**
+ * Changes one Eliminators match in a snapshot and leaves the rest alone.
+ *
+ * @param snapshot - The Lobby before the change.
+ * @param number - Which match (1 to 4).
+ * @param change - Makes the new version of that match from the old one.
+ * @returns The Lobby with the match changed.
+ */
+function withEliminatorMatch(
+  snapshot: Snapshot,
+  number: number,
+  change: (match: EliminatorMatchView) => EliminatorMatchView,
+): Snapshot {
+  if (!snapshot.eliminators) return snapshot;
+  return {
+    ...snapshot,
+    eliminators: {
+      matches: snapshot.eliminators.matches.map((match) =>
+        match.number === number ? change(match) : match,
+      ),
+    },
+  };
+}
+
 /** The most result cards read out one by one; a longer run (such as after a skip) is summed up in one sentence. */
 const MAX_CARDS_READ_OUT = 3;
 
@@ -221,6 +289,16 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
   const names = new Map(before.participants.map((person) => [person.id, person.name]));
   const sentences: string[] = [];
   const cardSentences: string[] = [];
+  const silentMatches = new Set(
+    deltas.flatMap((delta) =>
+      delta.type === "eliminatorEnded" && delta.silent ? [delta.number] : [],
+    ),
+  );
+  const resultsRead = new Set(
+    deltas.flatMap((delta) =>
+      delta.type === "eliminatorEvent" && delta.event.kind === "result" ? [delta.number] : [],
+    ),
+  );
   let botsJoined = 0;
   let autoFilled = 0;
   let autoPicked = 0;
@@ -248,6 +326,23 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
       cardSentences.push(
         `Match ${match.number}: ${resultSentence(match)} Man of the Match: ${match.manOfTheMatch}.`,
       );
+    } else if (delta.type === "eliminatorStarted") {
+      if (!silentMatches.has(delta.number)) {
+        sentences.push(
+          `${eliminatorStageName(delta.stage)} begins: ${delta.home} against ${delta.away}.`,
+        );
+      }
+    } else if (delta.type === "eliminatorEvent") {
+      sentences.push(eliminatorEventSentence(delta.event));
+    } else if (delta.type === "eliminatorEnded") {
+      // A skipped match has no result event, so its result is read out here instead.
+      const shown = before.eliminators?.matches.find((match) => match.number === delta.number);
+      const alreadyRead = shown?.events.at(-1)?.kind === "result";
+      if (!(delta.silent || alreadyRead || resultsRead.has(delta.number))) {
+        sentences.push(eliminatorResultSentence(delta.result));
+      }
+    } else if (delta.type === "eliminatorSkipVoted") {
+      sentences.push(`${names.get(delta.id) ?? "Someone"} voted to skip this match.`);
     } else if (delta.type === "skipVoted") {
       sentences.push(`${names.get(delta.id) ?? "Someone"} voted to skip to the final table.`);
     } else if (delta.type === "xiLocked") {
@@ -279,6 +374,11 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
       ? [`${cardSentences.length} matches were played.`]
       : cardSentences),
   );
+  if (silentMatches.size > 0) {
+    sentences.push(
+      `${silentMatches.size} ${silentMatches.size === 1 ? "match was" : "matches were"} settled without being shown.`,
+    );
+  }
   if (autoPicked > 0) {
     sentences.push(
       `${autoPicked} Playing ${autoPicked === 1 ? "XI was" : "XIs were"} picked automatically at the Deadline.`,

@@ -47,6 +47,10 @@ const MESSAGES: Record<ErrorCode, FriendlyMessage> = {
     problem: "Only the Admin can do that.",
     action: "Ask the Admin of this Lobby.",
   },
+  not_in_match: {
+    problem: "Your Franchise is not playing in this match.",
+    action: "Only the humans whose Franchises are in a match can skip it. Enjoy the show.",
+  },
   wrong_phase: {
     problem: "That is not possible at this stage of the game.",
     action: "Wait for the Admin to move the Lobby on.",

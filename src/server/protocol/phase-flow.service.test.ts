@@ -8,7 +8,8 @@ describe("phase flow", () => {
     expect(nextPhase("franchise-selection")).toBe("auction");
     expect(nextPhase("auction")).toBe("playing-xi");
     expect(nextPhase("playing-xi")).toBe("league");
-    expect(nextPhase("league")).toBeNull();
+    expect(nextPhase("league")).toBe("eliminators");
+    expect(nextPhase("eliminators")).toBeNull();
   });
 
   it("has a label and a blurb for every stage", () => {

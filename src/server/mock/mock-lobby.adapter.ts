@@ -1,9 +1,12 @@
 import type { z } from "zod";
+import { QUALIFIERS } from "../game/eliminators.const";
+import type { LeagueEntry } from "../game/league.schema";
 import { autoPickXi, checkXi } from "../game/xi-rules.engine";
 import { PURSE_LAKH } from "../protocol/auction-rules.const";
 import { isNameAllowed } from "../protocol/display-name.service";
+import { humansInMatch } from "../protocol/eliminators.service";
 import { FRANCHISE_CODES } from "../protocol/franchise.const";
-import { isMajority } from "../protocol/league-table.service";
+import { isMajority, leagueTable } from "../protocol/league-table.service";
 import type { LobbyAdapter } from "../protocol/lobby.adapter";
 import {
   MAX_PARTICIPANTS,
@@ -17,6 +20,7 @@ import {
   Command,
   type CommandResult,
   type Delta,
+  type EliminatorHappening,
   type ParticipantView,
   type Phase,
   type Resume,
@@ -25,6 +29,7 @@ import {
   type YourXi,
 } from "../protocol/protocol.schema";
 import { MockAuction } from "./mock-auction.adapter";
+import { MockEliminators } from "./mock-eliminators.adapter";
 import { MockLeague } from "./mock-league.adapter";
 import { hiddenRatingsOf } from "./mock-pool.const";
 
@@ -111,6 +116,8 @@ export class MockLobby implements LobbyAdapter {
   private auction: MockAuction | null = null;
   /** The League Phase, once it has started. */
   private league: MockLeague | null = null;
+  /** The Eliminators, once they have started. */
+  private eliminators: MockEliminators | null = null;
   /** Each Participant's own Playing XI, private to them (only whether it is Locked is public). */
   private readonly xis = new Map<string, YourXi>();
   /** True once the Franchises have been handed out to everyone (the Deadline passed, or the Admin moved on early). */
@@ -272,19 +279,59 @@ export class MockLobby implements LobbyAdapter {
   }
 
   /**
-   * Starts the League Phase: every Franchise's team list (picking one for anyone without) goes to the League, whose
-   * clock starts now.
+   * Every Franchise's team list, taken from the Playing XIs that were Locked.
+   *
+   * @returns One entry per Franchise that has a complete team list.
    */
-  private startLeague() {
-    this.settleXis();
-    const entries = this.people.flatMap((person) => {
+  private leagueEntries(): LeagueEntry[] {
+    return this.people.flatMap((person) => {
       const pick = this.xis.get(person.id);
       return person.franchise && pick?.impactPlayer
         ? [{ franchise: person.franchise, xi: pick.xi, impactPlayer: pick.impactPlayer }]
         : [];
     });
-    this.league = new MockLeague(this.code, entries);
+  }
+
+  /**
+   * Starts the League Phase: every Franchise's team list (picking one for anyone without) goes to the League, whose
+   * clock starts now.
+   */
+  private startLeague() {
+    this.settleXis();
+    this.league = new MockLeague(this.code, this.leagueEntries());
     this.league.start(this.clock.now());
+  }
+
+  /**
+   * Starts the Eliminators for the four Franchises at the top of the final League table.
+   */
+  private startEliminators() {
+    const league = this.league;
+    if (!league) return;
+    const seeds = leagueTable(FRANCHISE_CODES, league.view().revealed)
+      .slice(0, QUALIFIERS)
+      .map((row) => row.code);
+    this.eliminators = new MockEliminators(
+      this.code,
+      this.leagueEntries(),
+      seeds,
+      () =>
+        new Set(
+          this.people.flatMap((person) =>
+            !person.isBot && person.franchise ? [person.franchise] : [],
+          ),
+        ),
+    );
+    this.recordEliminators(this.eliminators.start(this.clock.now()));
+  }
+
+  /**
+   * Records what happened in the Eliminators.
+   *
+   * @param happenings - What happened, oldest first, each with the moment it was due.
+   */
+  private recordEliminators(happenings: EliminatorHappening[]) {
+    for (const { at, change } of happenings) this.emit(change, at);
   }
 
   /**
@@ -361,10 +408,13 @@ export class MockLobby implements LobbyAdapter {
     for (const { at, match } of this.league?.advanceTo(this.clock.now()) ?? []) {
       this.emit({ type: "matchRevealed", match }, at);
     }
+    this.recordEliminators(this.eliminators?.advanceTo(this.clock.now()) ?? []);
+    this.recordEliminators(this.eliminators?.settleIfNoHumans(this.clock.now()) ?? []);
     if (this.replacedViewers.has(viewer)) return "replaced";
     if (this.ended) return "ended";
     this.touch(viewer);
     this.checkSkip();
+    this.checkEliminatorSkip();
     return null;
   }
 
@@ -384,6 +434,19 @@ export class MockLobby implements LobbyAdapter {
     if (!isMajority(votes, present.length)) return;
     for (const { at, match } of league.skipToEnd(now))
       this.emit({ type: "matchRevealed", match }, at);
+  }
+
+  /**
+   * Skips the Eliminators match under way once every human Participant in it has voted for that. Bots do not vote, and a
+   * human whose place a Bot has taken no longer counts. A match with no humans in it cannot be skipped.
+   */
+  private checkEliminatorSkip() {
+    const match = this.eliminators?.current();
+    if (!match) return;
+    const voters = humansInMatch(match, this.people);
+    if (voters.length === 0 || !voters.every((person) => match.skipVotes.includes(person.id)))
+      return;
+    this.recordEliminators(this.eliminators?.skipNow(this.clock.now()) ?? []);
   }
 
   /**
@@ -547,6 +610,8 @@ export class MockLobby implements LobbyAdapter {
         }
         if (this.phase === "playing-xi" && !this.xisSettled())
           return { ok: false, error: "not_ready" };
+        if (this.phase === "league" && !this.league?.finished)
+          return { ok: false, error: "not_ready" };
         if (this.phase === "franchise-selection" && !this.settled) this.botsClaimTheRest();
         this.phase = next;
         const seconds = deadlineSeconds(next, this.timing);
@@ -554,6 +619,7 @@ export class MockLobby implements LobbyAdapter {
         this.emit({ type: "phase", phase: next, deadlineAt: this.deadlineAt });
         if (next === "playing-xi") this.settleXis();
         if (next === "league") this.startLeague();
+        if (next === "eliminators") this.startEliminators();
         if (next === "auction") {
           this.auction = new MockAuction(
             this.code,
@@ -589,6 +655,7 @@ export class MockLobby implements LobbyAdapter {
         return { ok: true, seq: this.seq };
       }
       case "voteSkip": {
+        if (this.phase === "eliminators") return this.voteToSkipEliminator(me);
         if (this.phase !== "league" || !this.league || this.league.finished)
           return { ok: false, error: "wrong_phase" };
         if (this.league.vote(me.id)) this.emit({ type: "skipVoted", id: me.id });
@@ -596,6 +663,23 @@ export class MockLobby implements LobbyAdapter {
         return { ok: true, seq: this.seq };
       }
     }
+  }
+
+  /**
+   * Handles a vote to skip the Eliminators match under way.
+   *
+   * @param me - Who is voting.
+   * @returns `ok`, or why the vote was refused.
+   */
+  private voteToSkipEliminator(me: Person): CommandResult {
+    const match = this.eliminators?.current();
+    if (!match) return { ok: false, error: "wrong_phase" };
+    if (me.franchise !== match.home && me.franchise !== match.away)
+      return { ok: false, error: "not_in_match" };
+    if (this.eliminators?.vote(me.id))
+      this.emit({ type: "eliminatorSkipVoted", number: match.number, id: me.id });
+    this.checkEliminatorSkip();
+    return { ok: true, seq: this.seq };
   }
 
   /**
@@ -628,6 +712,7 @@ export class MockLobby implements LobbyAdapter {
       auction: this.auction?.view() ?? null,
       participants: this.people.map((person) => ({ ...person })),
       league: this.league?.view() ?? null,
+      eliminators: this.eliminators?.view() ?? null,
       yourXi: this.xis.get(this.publicIds.get(viewer) ?? "") ?? null,
     };
     return { kind: "snapshot", snapshot };

@@ -14,6 +14,7 @@ const base: Snapshot = {
   auction: null,
   yourXi: null,
   league: null,
+  eliminators: null,
   you: "ann",
   phase: "lobby",
   participants: [
@@ -381,5 +382,106 @@ describe("the League Phase as cards are revealed", () => {
       delta(3 + index, { type: "matchRevealed", match: { ...card, number: index + 1 } }),
     );
     expect(describeChanges(inLeague, deltas)).toBe("20 matches were played.");
+  });
+});
+
+describe("the Eliminators", () => {
+  const inEliminators: Snapshot = { ...base, phase: "eliminators" };
+  const started = delta(3, {
+    type: "eliminatorStarted",
+    number: 1,
+    stage: "qualifier-1",
+    home: "MI",
+    away: "RR",
+  });
+
+  it("opens a match from the first start announcement and announces it", () => {
+    const next = applyDeltas(inEliminators, [started]);
+    expect(next?.eliminators?.matches).toEqual([
+      {
+        number: 1,
+        stage: "qualifier-1",
+        home: "MI",
+        away: "RR",
+        events: [],
+        result: null,
+        skipVotes: [],
+      },
+    ]);
+    expect(describeChanges(inEliminators, [started])).toBe("Qualifier 1 begins: MI against RR.");
+  });
+
+  it("adds each event to its match and reads it out", () => {
+    const event = {
+      kind: "milestone" as const,
+      innings: 1,
+      over: 8,
+      team: "MI",
+      name: "Ann Star",
+      runs: 50,
+      balls: 31,
+    };
+    const deltas = [started, delta(4, { type: "eliminatorEvent", number: 1, event })];
+    expect(applyDeltas(inEliminators, deltas)?.eliminators?.matches[0].events).toEqual([event]);
+    expect(describeChanges(inEliminators, deltas)).toContain(
+      "Ann Star (MI) reaches 50 off 31 balls.",
+    );
+  });
+
+  it("records the result and who voted to skip", () => {
+    const result = { winner: "MI", margin: { kind: "runs" as const, value: 12 } };
+    const deltas = [
+      started,
+      delta(4, { type: "eliminatorSkipVoted", number: 1, id: "ann" }),
+      delta(5, { type: "eliminatorEnded", number: 1, result, silent: false }),
+    ];
+    const [match] = applyDeltas(inEliminators, deltas)?.eliminators?.matches ?? [];
+    expect(match.skipVotes).toEqual(["ann"]);
+    expect(match.result).toEqual(result);
+    expect(describeChanges(inEliminators, deltas)).toContain("Ann voted to skip this match.");
+  });
+
+  it("sums up matches settled without being shown in one sentence", () => {
+    const result = { winner: "MI", margin: { kind: "runs" as const, value: 12 } };
+    const deltas = [1, 2, 3].flatMap((number) => [
+      delta(number * 2 + 1, {
+        type: "eliminatorStarted",
+        number,
+        stage: ["qualifier-1", "eliminator", "qualifier-2"][number - 1] as "qualifier-1",
+        home: "MI",
+        away: "RR",
+      }),
+      delta(number * 2 + 2, { type: "eliminatorEnded", number, result, silent: true }),
+    ]);
+    expect(describeChanges(inEliminators, deltas)).toBe(
+      "3 matches were settled without being shown.",
+    );
+  });
+
+  it("does not read a result out twice when the result event came in an earlier batch", () => {
+    const result = { winner: "MI", margin: { kind: "runs" as const, value: 12 } };
+    const earlier: Snapshot = {
+      ...inEliminators,
+      eliminators: {
+        matches: [
+          {
+            number: 1,
+            stage: "qualifier-1",
+            home: "MI",
+            away: "RR",
+            events: [
+              { kind: "result", winner: "MI", margin: result.margin, manOfTheMatch: "Ann Star" },
+            ],
+            result: null,
+            skipVotes: [],
+          },
+        ],
+      },
+    };
+    expect(
+      describeChanges(earlier, [
+        delta(3, { type: "eliminatorEnded", number: 1, result, silent: false }),
+      ]),
+    ).toBe("");
   });
 });

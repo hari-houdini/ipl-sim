@@ -1,3 +1,4 @@
+import { leagueIsOver } from "../server/protocol/league-table.service";
 import type { Snapshot } from "../server/protocol/protocol.schema";
 
 /**
@@ -12,7 +13,7 @@ export function joinNames(names: readonly string[]): string {
 
 /**
  * Says whether the current stage has finished for this viewer, so the waiting screen can show: the Auction is over when
- * its last Lot is done, and the Playing XI is over when this person has Locked, everyone has, or time is up.
+ * its last Lot is done, the League Phase is over when its last match is revealed, and the Playing XI is over when this person has Locked, everyone has, or time is up.
  *
  * @param snapshot - The Lobby as this person sees it.
  * @param deadlinePassed - Whether the stage's Deadline has run out.
@@ -20,6 +21,7 @@ export function joinNames(names: readonly string[]): string {
  */
 export function stageIsOver(snapshot: Snapshot, deadlinePassed: boolean): boolean {
   if (snapshot.phase === "auction") return snapshot.auction?.finished === true;
+  if (snapshot.phase === "league") return snapshot.league !== null && leagueIsOver(snapshot.league);
   if (snapshot.phase !== "playing-xi") return true;
   const me = snapshot.participants.find((person) => person.id === snapshot.you);
   return deadlinePassed || me?.xiLocked === true;
@@ -37,6 +39,9 @@ export function stageIsOver(snapshot: Snapshot, deadlinePassed: boolean): boolea
 export function advanceBlockReason(snapshot: Snapshot, deadlinePassed: boolean): string | null {
   if (snapshot.phase === "auction" && snapshot.auction?.finished === false) {
     return "The Auction is still under way.";
+  }
+  if (snapshot.phase === "league" && !(snapshot.league && leagueIsOver(snapshot.league))) {
+    return "The League Phase is still under way.";
   }
   if (snapshot.phase === "playing-xi" && !deadlinePassed) {
     const waiting = snapshot.participants.filter((person) => !person.isBot && !person.xiLocked);

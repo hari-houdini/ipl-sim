@@ -1,7 +1,5 @@
+import { QUALIFIERS } from "../server/game/eliminators.const";
 import type { Snapshot, StandingRow } from "../server/protocol/protocol.schema";
-
-/** How many Franchises reach the Eliminators. */
-export const QUALIFIERS = 4;
 
 /** Who goes through to the Eliminators when the League is over. */
 export interface LeagueOutcome {

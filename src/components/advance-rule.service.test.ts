@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Snapshot } from "../server/protocol/protocol.schema";
+import type { LeagueMatchView, Snapshot } from "../server/protocol/protocol.schema";
 import { advanceBlockReason, stageIsOver } from "./advance-rule.service";
 
 /**
@@ -21,6 +21,7 @@ function lobby(phase: Snapshot["phase"], locked: string[]): Snapshot {
     auction: null,
     yourXi: null,
     league: null,
+    eliminators: null,
     you: "p1",
     phase,
     participants: ["Hari", "Ann", "Bo"].map((name, index) => ({
@@ -129,5 +130,37 @@ describe("when the Admin must wait for Playing XIs", () => {
       participants: everyone.participants.map((person) => ({ ...person, xiLocked: true })),
     };
     expect(advanceBlockReason(locked, false)).toBeNull();
+  });
+});
+
+describe("when the Admin must wait for the League", () => {
+  /**
+   * A Lobby in the League Phase with some matches played.
+   *
+   * @param revealed - How many matches have been revealed.
+   * @param total - How many there are.
+   * @returns The snapshot.
+   */
+  function inLeague(revealed: number, total: number): Snapshot {
+    return {
+      ...lobby("league", []),
+      league: {
+        matchesTotal: total,
+        revealed: Array.from({ length: revealed }) as LeagueMatchView[],
+        skipVotes: [],
+      },
+    };
+  }
+
+  it("says the League is still under way until its last match is revealed", () => {
+    expect(advanceBlockReason(inLeague(69, 70), false)).toBe(
+      "The League Phase is still under way.",
+    );
+    expect(advanceBlockReason(inLeague(70, 70), false)).toBeNull();
+  });
+
+  it("is over for everyone once the last match is revealed", () => {
+    expect(stageIsOver(inLeague(69, 70), false)).toBe(false);
+    expect(stageIsOver(inLeague(70, 70), false)).toBe(true);
   });
 });

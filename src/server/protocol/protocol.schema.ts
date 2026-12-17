@@ -169,6 +169,74 @@ export const LeagueView = z.object({
   skipVotes: z.array(ParticipantId),
 });
 
+/** The four matches of the Eliminators, in the order they are played. */
+export const EliminatorStage = z.enum(["qualifier-1", "eliminator", "qualifier-2", "final"]);
+
+/** How a match was won: by how much, in runs, wickets or a super over. */
+const MarginView = z.object({
+  kind: z.enum(["runs", "wickets", "superOver"]),
+  value: z.number().int(),
+});
+
+/** Who won an Eliminators match and by how much. */
+export const EliminatorResult = z.object({ winner: FranchiseCode, margin: MarginView });
+
+/** One condensed event of an Eliminators match as everyone sees it: names and Franchise codes, never ids or ratings. */
+export const EliminatorEventView = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("milestone"),
+    innings: z.number().int(),
+    over: z.number().int(),
+    team: FranchiseCode,
+    name: z.string().min(1),
+    runs: z.number().int(),
+    balls: z.number().int(),
+  }),
+  z.object({
+    kind: z.literal("wicket"),
+    innings: z.number().int(),
+    over: z.number().int(),
+    team: FranchiseCode,
+    name: z.string().min(1),
+    dismissal: DismissalKindSchema,
+    bowler: z.string().nullable(),
+    teamRuns: z.number().int(),
+    teamWickets: z.number().int(),
+  }),
+  z.object({
+    kind: z.literal("overSummary"),
+    innings: z.number().int(),
+    over: z.number().int(),
+    team: FranchiseCode,
+    runs: z.number().int(),
+    wickets: z.number().int(),
+    teamRuns: z.number().int(),
+    teamWickets: z.number().int(),
+  }),
+  z.object({
+    kind: z.literal("result"),
+    winner: FranchiseCode,
+    margin: MarginView,
+    manOfTheMatch: z.string().min(1),
+  }),
+]);
+
+/** One Eliminators match so far: who plays, the events shown to everyone, the result once it is over and who has voted to skip it. */
+export const EliminatorMatchView = z.object({
+  number: z.number().int().min(1).max(4),
+  stage: EliminatorStage,
+  home: FranchiseCode,
+  away: FranchiseCode,
+  events: z.array(EliminatorEventView),
+  /** Null while the match is live. */
+  result: EliminatorResult.nullable(),
+  /** Who has voted to skip this match (it is skipped when every human Participant in it has voted). */
+  skipVotes: z.array(ParticipantId),
+});
+
+/** The Eliminators so far: the matches started, in order. */
+export const EliminatorsView = z.object({ matches: z.array(EliminatorMatchView) });
+
 /** How a Squad stands against the rules: how many of each Role, how many Overseas and Uncapped Indian Cricketers, and the total. */
 export const SquadTally = z.object({
   roles: z.record(CricketerRole, z.number().int().nonnegative()),
@@ -250,6 +318,8 @@ export const Snapshot = z.object({
   yourXi: YourXi.nullable(),
   /** The League Phase so far, or null before it starts. */
   league: LeagueView.nullable(),
+  /** The Eliminators so far, or null before they start. */
+  eliminators: EliminatorsView.nullable(),
 });
 
 /** Fields every Delta carries: its sequence number and the time it happened. */
@@ -294,6 +364,45 @@ const MatchRevealedDelta = DeltaBase.extend({
   type: z.literal("matchRevealed"),
   match: LeagueMatchView,
 });
+
+/** An Eliminators match started. */
+const EliminatorStartedDelta = DeltaBase.extend({
+  type: z.literal("eliminatorStarted"),
+  number: EliminatorMatchView.shape.number,
+  stage: EliminatorStage,
+  home: FranchiseCode,
+  away: FranchiseCode,
+});
+/** The next condensed event of the Eliminators match that is under way. */
+const EliminatorEventDelta = DeltaBase.extend({
+  type: z.literal("eliminatorEvent"),
+  number: EliminatorMatchView.shape.number,
+  event: EliminatorEventView,
+});
+/** An Eliminators match is over; `silent` means it was resolved without being shown. */
+const EliminatorEndedDelta = DeltaBase.extend({
+  type: z.literal("eliminatorEnded"),
+  number: EliminatorMatchView.shape.number,
+  result: EliminatorResult,
+  silent: z.boolean(),
+});
+/** Someone voted to skip the Eliminators match that is under way. */
+const EliminatorSkipVotedDelta = DeltaBase.extend({
+  type: z.literal("eliminatorSkipVoted"),
+  number: EliminatorMatchView.shape.number,
+  id: ParticipantId,
+});
+
+/** What the Eliminators do to the Lobby: the four kinds of change, without their number and time. */
+export const EliminatorChange = z.discriminatedUnion("type", [
+  EliminatorStartedDelta.omit({ seq: true, at: true }),
+  EliminatorEventDelta.omit({ seq: true, at: true }),
+  EliminatorEndedDelta.omit({ seq: true, at: true }),
+  EliminatorSkipVotedDelta.omit({ seq: true, at: true }),
+]);
+
+/** Something that happened in the Eliminators, with the moment it was due on the server's clock. */
+export const EliminatorHappening = z.object({ at: z.number(), change: EliminatorChange });
 
 /** The last Lot is done. */
 const AuctionFinishedDelta = DeltaBase.extend({ type: z.literal("auctionFinished") });
@@ -342,6 +451,10 @@ export const Delta = z.discriminatedUnion("type", [
   XiUnlockedDelta,
   MatchRevealedDelta,
   SkipVotedDelta,
+  EliminatorStartedDelta,
+  EliminatorEventDelta,
+  EliminatorEndedDelta,
+  EliminatorSkipVotedDelta,
   DeltaBase.extend({
     type: z.literal("botTookOver"),
     id: ParticipantId,
@@ -373,6 +486,7 @@ export const ErrorCode = z.enum([
   "lobby_not_found",
   "name_not_allowed",
   "no_such_participant",
+  "not_in_match",
   "removed",
   "not_ready",
   "replaced",
@@ -418,6 +532,20 @@ export type XiRefusal = z.infer<typeof XiRefusal>;
 export type YourXi = z.infer<typeof YourXi>;
 /** One line of the League table, as a TypeScript type. */
 export type StandingRow = z.infer<typeof StandingRow>;
+/** The four Eliminators stages, as a TypeScript type. */
+export type EliminatorStage = z.infer<typeof EliminatorStage>;
+/** Who won an Eliminators match, as a TypeScript type. */
+export type EliminatorResult = z.infer<typeof EliminatorResult>;
+/** One condensed event of an Eliminators match, as a TypeScript type. */
+export type EliminatorEventView = z.infer<typeof EliminatorEventView>;
+/** One Eliminators match so far, as a TypeScript type. */
+export type EliminatorMatchView = z.infer<typeof EliminatorMatchView>;
+/** The Eliminators so far, as a TypeScript type. */
+export type EliminatorsView = z.infer<typeof EliminatorsView>;
+/** What the Eliminators do to the Lobby, as a TypeScript type. */
+export type EliminatorChange = z.infer<typeof EliminatorChange>;
+/** Something that happened in the Eliminators, as a TypeScript type. */
+export type EliminatorHappening = z.infer<typeof EliminatorHappening>;
 /** One finished league match, as a TypeScript type. */
 export type LeagueMatchView = z.infer<typeof LeagueMatchView>;
 /** How a batter was dismissed, as a TypeScript type. */

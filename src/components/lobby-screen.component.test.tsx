@@ -796,3 +796,60 @@ describe("the Eliminators", () => {
     expect(screen.queryByText(/is under way/)).toBeNull();
   });
 });
+
+describe("the Awards", () => {
+  /**
+   * Plays through the Eliminators, has the Admin move to the Awards and shows them to one person.
+   *
+   * @param viewer - Who is looking.
+   * @returns The hub.
+   */
+  function inAwards(viewer: string) {
+    const { hub, pass } = inLeague(viewer);
+    cleanup();
+    pass(45);
+    hub.send("ABC234", "host", { type: "advance" });
+    pass(17);
+    expect(hub.send("ABC234", "host", { type: "advance" }).ok).toBe(true);
+    show(hub, viewer);
+    return { hub };
+  }
+
+  it("shows every Award, the same list to everyone, with a way to save them", async () => {
+    inAwards("ann");
+    expect(await screen.findByRole("heading", { name: "Awards" })).toBeTruthy();
+    const list = await screen.findByRole("list", { name: "Awards" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(7);
+    expect(screen.getByRole("button", { name: "Save results as image" })).toBeTruthy();
+    expect(screen.queryByText(/is under way/)).toBeNull();
+  });
+
+  it("counts down the thirty minutes the Lobby stays readable", async () => {
+    inAwards("ann");
+    expect(await screen.findByText(/Time left in Awards/)).toBeTruthy();
+  });
+
+  it("keeps the League scorecards open to browse", async () => {
+    inAwards("ann");
+    expect(await screen.findByRole("list", { name: "Result cards" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Vote to skip/ })).toBeNull();
+  });
+
+  it("keeps the bracket and every Eliminators result open to browse, without the move-on panel", async () => {
+    inAwards("ann");
+    expect(await screen.findByRole("list", { name: "Bracket" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Matches" })).toBeTruthy();
+    expect(screen.queryByText("The Eliminators are over")).toBeNull();
+  });
+
+  it("lets the Admin move on to the Awards from the Eliminators", async () => {
+    const { hub, pass } = inLeague("host");
+    cleanup();
+    pass(45);
+    hub.send("ABC234", "host", { type: "advance" });
+    pass(17);
+    show(hub, "host");
+    fireEvent.click(await screen.findByRole("button", { name: "Advance to Awards" }));
+    expect(await screen.findByRole("list", { name: "Awards" })).toBeTruthy();
+  });
+});

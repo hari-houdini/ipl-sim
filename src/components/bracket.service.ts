@@ -50,6 +50,16 @@ function outcomeOf(match: EliminatorMatchView | undefined): Outcome | null {
 }
 
 /**
+ * Says who won the Final.
+ *
+ * @param matches - The Eliminators matches started so far.
+ * @returns The champion's Franchise code, or null until the Final is over.
+ */
+export function championOf(matches: readonly EliminatorMatchView[]): string | null {
+  return matches.find((match) => match.stage === "final")?.result?.winner ?? null;
+}
+
+/**
  * Builds the bracket from the League table's top four and the matches played so far. The first two matches are known
  * from the table; the others fill in as their feeder matches end. A bracket that was settled silently looks the same,
  * because it is built only from results.
@@ -85,6 +95,6 @@ export function bracketOf(
   return {
     slots,
     alive: seeds.filter((franchise) => !out.has(franchise)),
-    champion: final?.winner ?? null,
+    champion: championOf(matches),
   };
 }

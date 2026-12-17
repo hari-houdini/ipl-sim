@@ -22,6 +22,7 @@ function lobby(phase: Snapshot["phase"], locked: string[]): Snapshot {
     yourXi: null,
     league: null,
     eliminators: null,
+    awards: null,
     you: "p1",
     phase,
     participants: ["Hari", "Ann", "Bo"].map((name, index) => ({
@@ -162,5 +163,44 @@ describe("when the Admin must wait for the League", () => {
   it("is over for everyone once the last match is revealed", () => {
     expect(stageIsOver(inLeague(69, 70), false)).toBe(false);
     expect(stageIsOver(inLeague(70, 70), false)).toBe(true);
+  });
+});
+
+describe("when the Admin must wait for the Eliminators", () => {
+  /**
+   * A Lobby in the Eliminators with the Final either won or still to play.
+   *
+   * @param finalWon - Whether the Final has a result.
+   * @returns The snapshot.
+   */
+  function inEliminators(finalWon: boolean): Snapshot {
+    return {
+      ...lobby("eliminators", []),
+      eliminators: {
+        matches: [
+          {
+            number: 4,
+            stage: "final",
+            home: "MI",
+            away: "RR",
+            events: [],
+            result: finalWon ? { winner: "MI", margin: { kind: "runs", value: 3 } } : null,
+            skipVotes: [],
+          },
+        ],
+      },
+    };
+  }
+
+  it("says the Eliminators are still under way until the Final is won", () => {
+    expect(advanceBlockReason(inEliminators(false), false)).toBe(
+      "The Eliminators are still under way.",
+    );
+    expect(advanceBlockReason(inEliminators(true), false)).toBeNull();
+  });
+
+  it("is over for everyone once the Final is won", () => {
+    expect(stageIsOver(inEliminators(false), false)).toBe(false);
+    expect(stageIsOver(inEliminators(true), false)).toBe(true);
   });
 });

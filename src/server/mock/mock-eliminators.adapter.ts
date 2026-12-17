@@ -4,7 +4,7 @@ import { VENUES } from "../game/venue.const";
 import { deriveMatchSeed, simulateMatch } from "../match/match.engine";
 import type { MatchLog, MatchSide, Side } from "../match/match.types";
 import { deriveCondensedEvents } from "../match/match-derived.engine";
-import type { CondensedEvent } from "../match/match-stats.schema";
+import type { CondensedEvent, SeasonMatch } from "../match/match-stats.schema";
 import {
   EliminatorEventView,
   type EliminatorHappening,
@@ -104,6 +104,8 @@ export class MockEliminators {
   private readonly matches: EliminatorMatchView[] = [];
   /** The match being shown right now, or null between matches. */
   private live: LiveMatch | null = null;
+  /** Every match played so far with its log, for the Awards. */
+  private readonly played: SeasonMatch[] = [];
   /** The Franchises that can still win the Eliminators. */
   private readonly alive: Set<string>;
   /** Who won and who lost each match that is over, by stage. */
@@ -147,6 +149,10 @@ export class MockEliminators {
       away: this.sides.get(away) as MatchSide,
       venue: { pitch: VENUES[home].pitch },
       seed: deriveMatchSeed(`mock-secret-seed|${this.code}`, `eliminators-${number}`),
+    });
+    this.played.push({
+      stage: stage === "qualifier-1" || stage === "qualifier-2" ? "qualifier" : stage,
+      log,
     });
     const codeOf = (side: Side) => (side === "home" ? home : away);
     const battingSides = new Map<number, Side>(
@@ -304,6 +310,15 @@ export class MockEliminators {
   }
 
   /**
+   * The Franchise that won the Final.
+   *
+   * @returns Its code, or null until the Final is over.
+   */
+  champion(): string | null {
+    return this.outcomes.get("final")?.winner ?? null;
+  }
+
+  /**
    * The match under way, if any.
    *
    * @returns Its view, or null between matches and once the Eliminators are over.
@@ -351,6 +366,15 @@ export class MockEliminators {
     if (!live) return [];
     this.live = null;
     return [this.end(live, now, false), ...this.begin(now)];
+  }
+
+  /**
+   * Every Eliminators match played so far as the Awards count it.
+   *
+   * @returns The matches with their logs, in the order they were played.
+   */
+  seasonMatches(): SeasonMatch[] {
+    return [...this.played];
   }
 
   /**

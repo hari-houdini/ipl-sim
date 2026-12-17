@@ -66,7 +66,7 @@ const MESSAGES: Record<ErrorCode, FriendlyMessage> = {
   },
   lobby_ended: {
     problem: "This Lobby has ended.",
-    action: "Nobody is left in it. Go back to Home to start or join another.",
+    action: "The game is over or nobody is left in it. Go back to Home to start or join another.",
   },
   bid_closed: {
     problem: "Bidding is not open on this Lot right now.",

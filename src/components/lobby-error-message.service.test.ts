@@ -20,3 +20,9 @@ describe("refusal messages", () => {
     expect(problems.size).toBe(3);
   });
 });
+
+describe("the message for a Lobby that has ended", () => {
+  it("covers both the game being over and nobody being left", () => {
+    expect(messageFor("lobby_ended").action).toMatch(/game is over or nobody is left/);
+  });
+});

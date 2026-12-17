@@ -23,6 +23,8 @@ interface LeagueProps {
   franchiseCodes: readonly string[];
   /** Called when the viewer votes to skip to the final table. */
   onVoteSkip: () => void;
+  /** True once the League is over for good (after the Awards): only the table and the result cards are shown. */
+  readOnly?: boolean;
 }
 
 /**
@@ -38,6 +40,7 @@ export default function League({
   youId,
   franchiseCodes,
   onVoteSkip,
+  readOnly = false,
 }: LeagueProps) {
   const ownerOf = new Map(participants.map((person) => [person.franchise, person]));
   const myFranchise = participants.find((person) => person.id === youId)?.franchise ?? null;
@@ -60,7 +63,7 @@ export default function League({
       <p>
         {league.revealed.length} of {league.matchesTotal} matches played.
       </p>
-      {over ? (
+      {readOnly ? null : over ? (
         <LeagueEnded table={table} participants={participants} />
       ) : (
         <div className="skip-vote">

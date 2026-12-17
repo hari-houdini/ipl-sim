@@ -54,6 +54,8 @@ export function applyDeltas(snapshot: Snapshot, deltas: Delta[]): Snapshot | nul
     if (delta.seq !== current.seq + 1) return null;
     // Your own XI is private, so its Lock comes with a fresh snapshot instead of an event.
     if (delta.type === "xiLocked" && delta.id === current.you) return null;
+    // The Awards are worked out when the Lobby moves to them, so they come with a fresh snapshot.
+    if (delta.type === "phase" && delta.phase === "awards") return null;
     current = { ...applyOne(current, delta), seq: delta.seq };
   }
   return current;

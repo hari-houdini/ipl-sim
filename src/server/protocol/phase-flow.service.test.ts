@@ -9,7 +9,8 @@ describe("phase flow", () => {
     expect(nextPhase("auction")).toBe("playing-xi");
     expect(nextPhase("playing-xi")).toBe("league");
     expect(nextPhase("league")).toBe("eliminators");
-    expect(nextPhase("eliminators")).toBeNull();
+    expect(nextPhase("eliminators")).toBe("awards");
+    expect(nextPhase("awards")).toBeNull();
   });
 
   it("has a label and a blurb for every stage", () => {

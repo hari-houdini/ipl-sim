@@ -4,9 +4,9 @@ import { leagueSchedule } from "../game/league-schedule.engine";
 import { revealedCount, revealTimes } from "../game/tournament-clock.engine";
 import { PITCH_HINTS, VENUES } from "../game/venue.const";
 import { deriveMatchSeed, simulateMatch } from "../match/match.engine";
-import type { MatchSide } from "../match/match.types";
+import type { MatchLog, MatchSide } from "../match/match.types";
 import { deriveResultCard, deriveScorecard } from "../match/match-derived.engine";
-import type { Scorecard } from "../match/match-stats.schema";
+import type { Scorecard, SeasonMatch } from "../match/match-stats.schema";
 import type { LeagueMatchView, LeagueView } from "../protocol/protocol.schema";
 import { ScorecardView } from "../protocol/protocol.schema";
 import { cricketerNameOf, matchPlayerOf } from "./mock-pool.const";
@@ -80,6 +80,8 @@ export function matchSidesOf(entries: readonly LeagueEntry[]): Map<string, Match
 export class MockLeague {
   /** Every match's result card, in season order, ready to be revealed. */
   private readonly cards: LeagueMatchView[];
+  /** Every match's full log, in season order, for the Awards. */
+  private readonly logs: MatchLog[] = [];
   /** When each card is revealed, in milliseconds after the start. */
   private readonly times: number[];
   /** When the League Phase started on the server's clock. */
@@ -110,6 +112,7 @@ export class MockLeague {
         venue: { pitch: venue.pitch },
         seed: deriveMatchSeed(secretSeed, `league-${number}`),
       });
+      this.logs.push(log);
       const card = deriveResultCard(log);
       return {
         ...card,
@@ -123,6 +126,15 @@ export class MockLeague {
       };
     });
     this.times = revealTimes(LEAGUE_MATCHES, code);
+  }
+
+  /**
+   * Every League match as the Awards count it.
+   *
+   * @returns The finished matches with their logs, in season order.
+   */
+  seasonMatches(): SeasonMatch[] {
+    return this.logs.map((log) => ({ stage: "league", log }));
   }
 
   /**

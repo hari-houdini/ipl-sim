@@ -10,5 +10,7 @@ export const MAX_PARTICIPANTS = 10;
 export const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 /** How long, in milliseconds, someone may be away (a refresh or a dead zone) before a Bot takes over their place. */
 export const RECONNECT_GRACE_MS = 60_000;
+/** How long, in milliseconds, the Lobby stays readable after the Awards before it ends. */
+export const AWARDS_READ_ONLY_MS = 30 * 60_000;
 /** How recently, in milliseconds, someone must have been heard from to count as present (for a skip vote). Shorter than the grace period before a Bot takes over. */
 export const PRESENT_WITHIN_MS = 15_000;

@@ -305,6 +305,6 @@ describe("the League screen", () => {
       screen.getByRole("heading", { name: "Nobody qualified for the Eliminators" }),
     ).toBeTruthy();
     expect(screen.getByText(/resolved without you/)).toBeTruthy();
-    expect(screen.getByText(/Waiting for the Admin/)).toBeTruthy();
+    expect(screen.getByText(/The Admin moves everyone on/)).toBeTruthy();
   });
 });

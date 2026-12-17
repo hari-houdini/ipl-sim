@@ -3,6 +3,7 @@ import { autoPickXi, checkXi } from "../game/xi-rules.engine";
 import { PURSE_LAKH } from "../protocol/auction-rules.const";
 import { isNameAllowed } from "../protocol/display-name.service";
 import { FRANCHISE_CODES } from "../protocol/franchise.const";
+import { isMajority } from "../protocol/league-table.service";
 import type { LobbyAdapter } from "../protocol/lobby.adapter";
 import {
   MAX_PARTICIPANTS,
@@ -380,7 +381,7 @@ export class MockLobby implements LobbyAdapter {
         !person.isBot && now - (this.lastSeen.get(person.id) ?? -Infinity) <= PRESENT_WITHIN_MS,
     );
     const votes = present.filter((person) => league.hasVoted(person.id)).length;
-    if (votes * 2 <= present.length) return;
+    if (!isMajority(votes, present.length)) return;
     for (const { at, match } of league.skipToEnd(now))
       this.emit({ type: "matchRevealed", match }, at);
   }

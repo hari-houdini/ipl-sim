@@ -1,5 +1,5 @@
 import { BALLS_PER_OVER, MATCH_OVERS, MATCH_WICKETS } from "../match/match.const";
-import type { LeagueMatchView, StandingRow } from "./protocol.schema";
+import type { LeagueMatchView, LeagueView, StandingRow } from "./protocol.schema";
 
 /** Points for a win. */
 const WIN_POINTS = 2;
@@ -67,4 +67,25 @@ export function leagueTable(
       second.nrr - first.nrr ||
       first.code.localeCompare(second.code),
   );
+}
+
+/**
+ * Says whether every League match has been revealed.
+ *
+ * @param league - The League so far.
+ * @returns True when no match is left to reveal.
+ */
+export function leagueIsOver(league: Pick<LeagueView, "revealed" | "matchesTotal">): boolean {
+  return league.revealed.length >= league.matchesTotal;
+}
+
+/**
+ * Says whether more than half of a group agrees.
+ *
+ * @param agreeing - How many in the group agree.
+ * @param total - How many are in the group.
+ * @returns True when the agreeing people are strictly more than half of the group.
+ */
+export function isMajority(agreeing: number, total: number): boolean {
+  return agreeing > total / 2;
 }

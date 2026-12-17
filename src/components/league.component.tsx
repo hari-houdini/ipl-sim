@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { leagueTable } from "../server/protocol/league-table.service";
+import { leagueIsOver, leagueTable } from "../server/protocol/league-table.service";
 import type {
   LeagueMatchView,
   LeagueView,
@@ -43,7 +43,7 @@ export default function League({
   const myFranchise = participants.find((person) => person.id === youId)?.franchise ?? null;
   const table = leagueTable(franchiseCodes, league.revealed);
   const newestFirst = [...league.revealed].reverse();
-  const over = league.revealed.length >= league.matchesTotal;
+  const over = leagueIsOver(league);
   const iVoted = league.skipVotes.includes(youId);
   /**
    * Names a Franchise with its owner.

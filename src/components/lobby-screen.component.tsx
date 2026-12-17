@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SQUAD_SIZE } from "../server/protocol/auction-rules.const";
 import { FRANCHISE_CODES } from "../server/protocol/franchise.const";
+import { leagueIsOver } from "../server/protocol/league-table.service";
 import { NAME_MAX } from "../server/protocol/lobby-limits.const";
 import { PHASE_BLURBS, PHASE_LABELS } from "../server/protocol/phase-flow.const";
 import { nextPhase } from "../server/protocol/phase-flow.service";
@@ -352,7 +353,7 @@ function StageSection({
 }: StageSectionProps) {
   const upcoming = nextPhase(snapshot.phase);
   const { yourXi, league } = snapshot;
-  const leagueOver = league !== null && league.revealed.length >= league.matchesTotal;
+  const leagueOver = league !== null && leagueIsOver(league);
   const stageOver = stageIsOver(snapshot, remainingMs === 0);
   const me = snapshot.participants.find((person) => person.id === snapshot.you);
   const inLobby = snapshot.phase === "lobby";

@@ -427,8 +427,11 @@ function StageSection({
           />
         </Suspense>
       ) : null}
-      {snapshot.phase === "eliminators" && snapshot.eliminators && snapshot.you ? (
+      {(snapshot.phase === "eliminators" || snapshot.phase === "awards") &&
+      snapshot.eliminators &&
+      snapshot.you ? (
         <Eliminators
+          readOnly={snapshot.phase === "awards"}
           eliminators={snapshot.eliminators}
           seeds={seeds}
           participants={snapshot.participants}

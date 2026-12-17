@@ -24,6 +24,8 @@ interface EliminatorsProps {
   youId: string;
   /** Called when the viewer votes to skip the match under way. */
   onVoteSkip: () => void;
+  /** True after the Awards start: the bracket and results stay to browse, without the "move on" panel. */
+  readOnly?: boolean;
 }
 
 /**
@@ -40,6 +42,7 @@ export default function Eliminators({
   participants,
   youId,
   onVoteSkip,
+  readOnly = false,
 }: EliminatorsProps) {
   const newestFirst = [...eliminators.matches].reverse();
   const bracket = bracketOf(seeds, eliminators.matches);
@@ -61,7 +64,7 @@ export default function Eliminators({
   return (
     <div className="eliminators">
       <BracketList bracket={bracket} label={label} />
-      {bracket.champion ? (
+      {bracket.champion && !readOnly ? (
         <section className="eliminators-ended" aria-labelledby="eliminators-ended-title">
           <h3 id="eliminators-ended-title">The Eliminators are over</h3>
           <p>{label(bracket.champion)} are the champions.</p>

@@ -37,12 +37,7 @@ export default function Awards({
    * @param franchise - The Franchise code.
    * @returns The note, or null.
    */
-  const noteFor = (franchise: string) => {
-    if (me?.franchise === franchise) return "You";
-    return (
-      participants.find((person) => person.franchise === franchise && !person.isBot)?.name ?? null
-    );
-  };
+  const noteFor = (franchise: string) => (me?.franchise === franchise ? "You" : ownerOf(franchise));
   /**
    * Says who runs a Franchise, for the shared image (no "You", because the image is for everyone).
    *

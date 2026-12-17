@@ -11,6 +11,8 @@ const HEADING_HEIGHT = 90;
 const ROW_HEIGHT = 64;
 /** Where the Award text sits below its title, in pixels. */
 const TEXT_OFFSET = 26;
+/** The heading text sits this fraction of its font size below the top margin. */
+const TITLE_BASELINE_RATIO = 0.5;
 /** Font sizes in pixels. */
 const FONT = { title: 30, award: 22, text: 18 } as const;
 /** The dark colours of the image, in the game's night-stadium look. */
@@ -57,7 +59,7 @@ export function awardsSvg(
       return `<text x="${MARGIN}" y="${top}" font-size="${FONT.award}" font-weight="bold" fill="${COLOURS.award}">${escapeXml(line.title)}</text><text x="${MARGIN}" y="${top + TEXT_OFFSET}" font-size="${FONT.text}" fill="${COLOURS.text}">${escapeXml(line.text)}</text>`;
     })
     .join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${IMAGE_WIDTH}" height="${height}" viewBox="0 0 ${IMAGE_WIDTH} ${height}" font-family="system-ui, sans-serif"><rect width="100%" height="100%" fill="${COLOURS.background}"/><text x="${MARGIN}" y="${MARGIN + FONT.title / 2}" font-size="${FONT.title}" font-weight="bold" fill="${COLOURS.heading}">IPL Sim Awards (Lobby ${escapeXml(code)})</text>${rows}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${IMAGE_WIDTH}" height="${height}" viewBox="0 0 ${IMAGE_WIDTH} ${height}" font-family="system-ui, sans-serif"><rect width="100%" height="100%" fill="${COLOURS.background}"/><text x="${MARGIN}" y="${MARGIN + FONT.title * TITLE_BASELINE_RATIO}" font-size="${FONT.title}" font-weight="bold" fill="${COLOURS.heading}">IPL Sim Awards (Lobby ${escapeXml(code)})</text>${rows}</svg>`;
 }
 
 /**

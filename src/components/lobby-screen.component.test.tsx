@@ -835,6 +835,13 @@ describe("the Awards", () => {
     expect(screen.queryByRole("button", { name: /Vote to skip/ })).toBeNull();
   });
 
+  it("keeps the bracket and every Eliminators result open to browse, without the move-on panel", async () => {
+    inAwards("ann");
+    expect(await screen.findByRole("list", { name: "Bracket" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Matches" })).toBeTruthy();
+    expect(screen.queryByText("The Eliminators are over")).toBeNull();
+  });
+
   it("lets the Admin move on to the Awards from the Eliminators", async () => {
     const { hub, pass } = inLeague("host");
     cleanup();

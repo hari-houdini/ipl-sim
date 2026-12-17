@@ -10,8 +10,8 @@ export interface AwardLine {
   text: string;
 }
 
-/** How many decimal places strike rate and points are shown with. */
-const ONE_DECIMAL = 10;
+/** Multiplying by this, rounding and dividing back keeps one decimal place. */
+const ONE_DECIMAL_FACTOR = 10;
 /** How many decimal places economy is shown with. */
 const ECONOMY_DECIMALS = 2;
 /** What to say when nobody qualified for an Award. */
@@ -24,7 +24,7 @@ const NOT_AWARDED = "Not awarded: nobody qualified.";
  * @returns For example "701.5" or "640".
  */
 function oneDecimal(value: number): string {
-  return `${Math.round(value * ONE_DECIMAL) / ONE_DECIMAL}`;
+  return `${Math.round(value * ONE_DECIMAL_FACTOR) / ONE_DECIMAL_FACTOR}`;
 }
 
 /**

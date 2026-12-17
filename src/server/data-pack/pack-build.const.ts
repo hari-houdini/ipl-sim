@@ -1,4 +1,5 @@
 // Plain data only. Every number the pack builder uses, with what it means, so the ratings are reproducible and reviewable.
+import type { CountryOverride } from "./pack-build.schema";
 
 /** How many of the most recent IPL seasons count towards ratings. */
 export const RECENT_SEASONS = 10;
@@ -93,6 +94,36 @@ export const BASE_PRICE_BY_RATING: readonly { minOverall: number; lakh: number }
   { minOverall: 50, lakh: 30 },
   { minOverall: 0, lakh: 20 },
 ];
+
+/** Extra Uncapped Indians to pick beyond the minimum, so the Auction has some choice and can still fill every Squad. */
+export const UNCAPPED_INDIAN_SPARE = 10;
+/** Digits in a Franchise or venue id such as f-01. */
+export const SHORT_ID_DIGITS = 2;
+/** Digits in a Cricketer id such as c-001. */
+export const CRICKETER_ID_DIGITS = 3;
+/** Digits at the start of a season label such as "2020/21" that make the year. */
+export const YEAR_DIGITS = 4;
+/** An All-rounder's ranking is an even blend of batting and bowling. */
+export const ALLROUNDER_BATTING_SHARE = 0.5;
+
+/**
+ * Nationalities entered by hand, by Cricsheet registry id. Cricsheet's international downloads hold no Afghanistan
+ * matches, so these capped Afghan players would otherwise be mistaken for Uncapped Indians. This is a public fact about
+ * each person, not data from any source.
+ */
+export const COUNTRY_OVERRIDES: Readonly<Record<string, CountryOverride>> = {
+  "5f547c8b": { country: "Afghanistan", capped: true }, // Rashid Khan
+  "7d92277a": { country: "Afghanistan", capped: true }, // Mujeeb Ur Rahman
+  e9c7f0d0: { country: "Afghanistan", capped: true }, // Fazalhaq Farooqi
+  "62af8546": { country: "Afghanistan", capped: true }, // Mohammad Nabi
+  efc04be7: { country: "Afghanistan", capped: true }, // Noor Ahmad
+  "0bacade8": { country: "Afghanistan", capped: true }, // Rahmanullah Gurbaz
+  "8f6dd463": { country: "Afghanistan", capped: true }, // Azmatullah Omarzai
+  "9f77963a": { country: "Afghanistan", capped: true }, // Gulbadin Naib
+  "9ca68676": { country: "Afghanistan", capped: true }, // AM Ghazanfar
+  c0c411cb: { country: "Afghanistan", capped: true }, // Naveen-ul-Haq
+  "62175638": { country: "Afghanistan", capped: true }, // Karim Janat
+};
 
 /** The country given to a player who never played an international: IPL players without one are almost all Indian. */
 export const DEFAULT_COUNTRY = "India";

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import type { CricsheetDelivery, CricsheetMatch } from "./cricsheet.schema";
 import { type PackRules, validatePack } from "./data-pack.service";
+import { BALLS_PER_OVER } from "./pack-build.const";
 import { buildPack } from "./pack-build.engine";
 
 /** Small requirements so a hand-made league can pass. */
@@ -26,17 +28,19 @@ const BALLS_PER_INNINGS = 120;
 const idOf = (name: string) => `id-${name.replaceAll(" ", "")}`;
 
 /** How one side plays in a made-up innings. */
-type Side = {
-  team: string;
-  batters: string[];
-  bowlers: string[];
+const SideSchema = z.object({
+  team: z.string(),
+  batters: z.array(z.string()),
+  bowlers: z.array(z.string()),
   /** Runs the batter scores off each ball; missing means 1. */
-  runsPerBall?: Record<string, number>;
-  /** A wicket falls every this many balls (0 means never). */
-  wicketEvery?: number;
+  runsPerBall: z.record(z.string(), z.number()).optional(),
+  /** A wicket falls every this many balls (0 or missing means never). */
+  wicketEvery: z.number().optional(),
   /** Who stumps the batter when a wicket falls; missing means bowled. */
-  keeper?: string;
-};
+  keeper: z.string().optional(),
+});
+/** One made-up side, as a TypeScript type. */
+type Side = z.infer<typeof SideSchema>;
 
 /**
  * Plays one made-up innings: batters take turns, bowlers bowl an over each in turn.
@@ -49,7 +53,7 @@ function innings(batting: Side, bowling: Side) {
   const deliveries: CricsheetDelivery[] = [];
   for (let ball = 0; ball < BALLS_PER_INNINGS; ball++) {
     const batter = batting.batters[ball % batting.batters.length];
-    const bowler = bowling.bowlers[Math.floor(ball / 6) % bowling.bowlers.length];
+    const bowler = bowling.bowlers[Math.floor(ball / BALLS_PER_OVER) % bowling.bowlers.length];
     const runs = batting.runsPerBall?.[batter] ?? 1;
     const falls = bowling.wicketEvery ? (ball + 1) % bowling.wicketEvery === 0 : false;
     deliveries.push({
@@ -68,8 +72,8 @@ function innings(batting: Side, bowling: Side) {
     });
   }
   const overs = [];
-  for (let start = 0; start < deliveries.length; start += 6)
-    overs.push({ deliveries: deliveries.slice(start, start + 6) });
+  for (let start = 0; start < deliveries.length; start += BALLS_PER_OVER)
+    overs.push({ deliveries: deliveries.slice(start, start + BALLS_PER_OVER) });
   return { team: batting.team, overs };
 }
 
@@ -82,6 +86,7 @@ function innings(batting: Side, bowling: Side) {
  * @returns The match in Cricsheet's shape.
  */
 function match(season: number | string, home: Side, away: Side): CricsheetMatch {
+  /** Lists each player in a side once. */
   const everyone = (side: Side) => [
     ...new Set([...side.batters, ...side.bowlers, ...(side.keeper ? [side.keeper] : [])]),
   ];
@@ -95,7 +100,10 @@ function match(season: number | string, home: Side, away: Side): CricsheetMatch 
   };
 }
 
-/** Four sides' worth of made-up players in one league, repeated over several seasons. */
+/** Made-up matches played in each season of the made-up league. */
+const MATCHES_PER_SEASON = 3;
+
+/** The first made-up side: a star batter, a steady one, a keeper, an all-rounder and three bowlers. */
 const SIDE_A: Side = {
   team: "Team A",
   batters: ["Star Bat", "Steady Bat", "Keeper Kay", "Allround Al"],
@@ -104,6 +112,7 @@ const SIDE_A: Side = {
   wicketEvery: 24,
   keeper: "Keeper Kay",
 };
+/** The second made-up side: young and overseas players. */
 const SIDE_B: Side = {
   team: "Team B",
   batters: ["Young Gun", "Overseas Ollie", "Overseas Ozzy", "Tail Ender"],
@@ -112,9 +121,9 @@ const SIDE_B: Side = {
   wicketEvery: 30,
 };
 
-/** Every season's matches for the made-up league, newest and oldest. */
+/** Every season's matches for the made-up league, oldest and newest. */
 const IPL: CricsheetMatch[] = [2019, 2020, 2021, 2022, 2023, 2024, 2025].flatMap((season) =>
-  Array.from({ length: 3 }, () => match(season, SIDE_A, SIDE_B)),
+  Array.from({ length: MATCHES_PER_SEASON }, () => match(season, SIDE_A, SIDE_B)),
 );
 
 /** Internationals: Ollie and Ozzy play for Australia, Star Bat and Steady Bat for India. */
@@ -128,6 +137,7 @@ const INTERNATIONALS: CricsheetMatch[] = [
 
 describe("building the real pack from open data", () => {
   const pack = buildPack({ ipl: IPL, internationals: INTERNATIONALS }, SMALL_RULES);
+  /** Finds a Cricketer in the built pack by name, failing the test if absent. */
   const byName = (name: string) => {
     const found = pack.cricketers.find((cricketer) => cricketer.name === name);
     if (!found) throw new Error(`no ${name}`);
@@ -175,8 +185,9 @@ describe("building the real pack from open data", () => {
 
   it("puts better players in higher Base Price tiers", () => {
     const best = byName("Star Bat").visible;
-    const worst = [...pack.cricketers].sort((a, b) => a.visible.overall - b.visible.overall)[0]
-      .visible;
+    const worst = [...pack.cricketers].sort(
+      (first, second) => first.visible.overall - second.visible.overall,
+    )[0].visible;
     expect(best.basePriceLakh).toBeGreaterThan(worst.basePriceLakh);
   });
 
@@ -222,9 +233,39 @@ describe("building the real pack from open data", () => {
       { ipl: [...IPL, ...cameos], internationals: INTERNATIONALS },
       { ...SMALL_RULES, cricketers: 16 },
     );
+    /** Reads a Cricketer's overall rating by name. */
     const rating = (name: string) =>
       built.cricketers.find((cricketer) => cricketer.name === name)?.visible.overall ?? 0;
     expect(rating("Star Bat")).toBeGreaterThan(rating("Cameo Carl"));
+  });
+
+  it("lets a hand-entered nationality win over the match data", () => {
+    const youngGunId = idOf("Young Gun");
+    const built = buildPack({ ipl: IPL, internationals: INTERNATIONALS }, SMALL_RULES, {
+      [youngGunId]: { country: "Afghanistan", capped: true },
+    });
+    const youngGun = built.cricketers.find((cricketer) => cricketer.name === "Young Gun");
+    expect(youngGun?.visible).toMatchObject({ capped: true, country: "Afghanistan" });
+  });
+
+  it("reads season labels such as 2020/21 by their first year", () => {
+    const labelled = IPL.map((game) => ({
+      ...game,
+      info: { ...game.info, season: `${game.info.season}/${String(game.info.season).slice(2)}` },
+    }));
+    expect(buildPack({ ipl: labelled, internationals: INTERNATIONALS }, SMALL_RULES)).toEqual(pack);
+  });
+
+  it("notes how much data it was built from, so a rebuild can be checked", () => {
+    expect(pack.meta.notes[0]).toBe(
+      `Built from ${IPL.length} IPL matches and ${INTERNATIONALS.length} international matches (newest IPL season in the data: 2025).`,
+    );
+  });
+
+  it("asks for the Cricsheet credit and states the changes made", () => {
+    const notes = pack.meta.notes.join("\n");
+    expect(notes).toMatch(/Credit to show/);
+    expect(notes).toMatch(/Changes made/);
   });
 
   it("records each source with its licence, and the sources it left out", () => {

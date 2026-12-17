@@ -9,6 +9,7 @@ const raw: unknown = JSON.parse(
 );
 
 describe("the committed real data pack", () => {
+  /** The validator's verdict on the committed pack. */
   const result = validatePack(raw);
 
   it("passes the validator with the full rules (220 or more Cricketers, thirty Marquee)", () => {
@@ -35,6 +36,12 @@ describe("the committed real data pack", () => {
     const notes = result.pack.meta.notes.join("\n");
     expect(notes).toMatch(/Cricsheet/);
     expect(notes).toMatch(/Indian IP lawyer/);
+  });
+
+  it("does not call a capped Afghan player an Uncapped Indian", () => {
+    if (!result.ok) throw new Error("pack invalid");
+    const rashid = result.pack.cricketers.find((cricketer) => cricketer.name === "Rashid Khan");
+    expect(rashid?.visible).toMatchObject({ country: "Afghanistan", capped: true });
   });
 
   it("follows the Base Price table for every Cricketer", () => {

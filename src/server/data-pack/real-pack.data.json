@@ -10,14 +10,28 @@
         "licence": "Open Data Commons Attribution License v1.0 (ODC-By 1.0), https://opendatacommons.org/licenses/by/1-0/"
       },
       {
-        "id": "cricsheet-intl",
-        "name": "Cricsheet: men's Test, ODI and T20I matches, ball by ball (JSON), used only to tell who is capped and for which country",
-        "url": "https://cricsheet.org/downloads/",
+        "id": "cricsheet-tests",
+        "name": "Cricsheet: men's tests matches, ball by ball (JSON), used only for capped status and country",
+        "url": "https://cricsheet.org/downloads/tests_json.zip",
+        "licence": "Open Data Commons Attribution License v1.0 (ODC-By 1.0), https://opendatacommons.org/licenses/by/1-0/"
+      },
+      {
+        "id": "cricsheet-odis",
+        "name": "Cricsheet: men's odis matches, ball by ball (JSON), used only for capped status and country",
+        "url": "https://cricsheet.org/downloads/odis_json.zip",
+        "licence": "Open Data Commons Attribution License v1.0 (ODC-By 1.0), https://opendatacommons.org/licenses/by/1-0/"
+      },
+      {
+        "id": "cricsheet-t20s",
+        "name": "Cricsheet: men's t20s matches, ball by ball (JSON), used only for capped status and country",
+        "url": "https://cricsheet.org/downloads/t20s_json.zip",
         "licence": "Open Data Commons Attribution License v1.0 (ODC-By 1.0), https://opendatacommons.org/licenses/by/1-0/"
       }
     ],
     "notes": [
-      "Contains data from Cricsheet (https://cricsheet.org), made available under the Open Data Commons Attribution License v1.0.",
+      "Built from 1243 IPL matches and 10148 international matches (newest IPL season in the data: 2026).",
+      "Credit to show wherever these names and ratings appear: Contains data from Cricsheet (https://cricsheet.org), made available under the Open Data Commons Attribution License v1.0.",
+      "Changes made to Cricsheet's data: only the newest seasons were used, each player's totals were added up, and Roles, ratings and Base Price tiers were worked out from them; country and capped status come from the international matches, with a short hand-entered list for Afghan players because Cricsheet's international downloads hold no Afghanistan matches.",
       "Roles, capped status, countries, ratings and Base Price tiers are worked out by this project's build script from those matches; Cricsheet does not publish them, and they are not official ratings.",
       "Capped means the player appears in a men's Test, ODI or T20I match in Cricsheet's data. A player with no international is treated as an Uncapped Indian, which would be wrong for a rare overseas player who never played an international.",
       "Only the newest 10 IPL seasons in the data count. A Wicketkeeper is a player credited with at least 2 stumpings in them, because Cricsheet has no wicketkeeper flag.",
@@ -549,8 +563,8 @@
       "sourceId": "cricsheet-ipl",
       "visible": {
         "role": "Bowler",
-        "country": "India",
-        "capped": false,
+        "country": "Afghanistan",
+        "capped": true,
         "basePriceLakh": 150,
         "overall": 87
       },
@@ -2411,8 +2425,8 @@
       "sourceId": "cricsheet-ipl",
       "visible": {
         "role": "Bowler",
-        "country": "India",
-        "capped": false,
+        "country": "Afghanistan",
+        "capped": true,
         "basePriceLakh": 50,
         "overall": 68
       },
@@ -2487,8 +2501,8 @@
       "sourceId": "cricsheet-ipl",
       "visible": {
         "role": "All-rounder",
-        "country": "India",
-        "capped": false,
+        "country": "Afghanistan",
+        "capped": true,
         "basePriceLakh": 50,
         "overall": 67
       },
@@ -2620,8 +2634,8 @@
       "sourceId": "cricsheet-ipl",
       "visible": {
         "role": "Bowler",
-        "country": "India",
-        "capped": false,
+        "country": "Afghanistan",
+        "capped": true,
         "basePriceLakh": 50,
         "overall": 66
       },
@@ -3627,8 +3641,8 @@
       "sourceId": "cricsheet-ipl",
       "visible": {
         "role": "Bowler",
-        "country": "India",
-        "capped": false,
+        "country": "Afghanistan",
+        "capped": true,
         "basePriceLakh": 30,
         "overall": 54
       },
@@ -3969,8 +3983,8 @@
       "sourceId": "cricsheet-ipl",
       "visible": {
         "role": "All-rounder",
-        "country": "India",
-        "capped": false,
+        "country": "Afghanistan",
+        "capped": true,
         "basePriceLakh": 30,
         "overall": 52
       },
@@ -4159,8 +4173,8 @@
       "sourceId": "cricsheet-ipl",
       "visible": {
         "role": "Bowler",
-        "country": "India",
-        "capped": false,
+        "country": "Afghanistan",
+        "capped": true,
         "basePriceLakh": 30,
         "overall": 50
       },
@@ -4383,82 +4397,6 @@
     },
     {
       "id": "c-226",
-      "name": "JL Pattinson",
-      "sourceId": "cricsheet-ipl",
-      "visible": {
-        "role": "Bowler",
-        "country": "Australia",
-        "capped": true,
-        "basePriceLakh": 20,
-        "overall": 49
-      },
-      "hidden": {
-        "batting": 5,
-        "bowling": 20,
-        "fielding": 20,
-        "consistency": 60,
-        "clutch": 79
-      }
-    },
-    {
-      "id": "c-227",
-      "name": "DJ Willey",
-      "sourceId": "cricsheet-ipl",
-      "visible": {
-        "role": "Bowler",
-        "country": "England",
-        "capped": true,
-        "basePriceLakh": 20,
-        "overall": 48
-      },
-      "hidden": {
-        "batting": 5,
-        "bowling": 19,
-        "fielding": 36,
-        "consistency": 45,
-        "clutch": 58
-      }
-    },
-    {
-      "id": "c-228",
-      "name": "C Bosch",
-      "sourceId": "cricsheet-ipl",
-      "visible": {
-        "role": "Bowler",
-        "country": "South Africa",
-        "capped": true,
-        "basePriceLakh": 20,
-        "overall": 48
-      },
-      "hidden": {
-        "batting": 5,
-        "bowling": 19,
-        "fielding": 78,
-        "consistency": 88,
-        "clutch": 64
-      }
-    },
-    {
-      "id": "c-229",
-      "name": "WG Jacks",
-      "sourceId": "cricsheet-ipl",
-      "visible": {
-        "role": "All-rounder",
-        "country": "England",
-        "capped": true,
-        "basePriceLakh": 20,
-        "overall": 48
-      },
-      "hidden": {
-        "batting": 22,
-        "bowling": 16,
-        "fielding": 43,
-        "consistency": 46,
-        "clutch": 100
-      }
-    },
-    {
-      "id": "c-230",
       "name": "J Suchith",
       "sourceId": "cricsheet-ipl",
       "visible": {
@@ -4477,45 +4415,7 @@
       }
     },
     {
-      "id": "c-231",
-      "name": "S Badree",
-      "sourceId": "cricsheet-ipl",
-      "visible": {
-        "role": "Bowler",
-        "country": "West Indies",
-        "capped": true,
-        "basePriceLakh": 20,
-        "overall": 47
-      },
-      "hidden": {
-        "batting": 5,
-        "bowling": 18,
-        "fielding": 29,
-        "consistency": 71,
-        "clutch": 5
-      }
-    },
-    {
-      "id": "c-232",
-      "name": "EJG Morgan",
-      "sourceId": "cricsheet-ipl",
-      "visible": {
-        "role": "Batter",
-        "country": "England",
-        "capped": true,
-        "basePriceLakh": 20,
-        "overall": 47
-      },
-      "hidden": {
-        "batting": 18,
-        "bowling": 5,
-        "fielding": 46,
-        "consistency": 38,
-        "clutch": 68
-      }
-    },
-    {
-      "id": "c-233",
+      "id": "c-227",
       "name": "Ashwani Kumar",
       "sourceId": "cricsheet-ipl",
       "visible": {
@@ -4534,26 +4434,7 @@
       }
     },
     {
-      "id": "c-234",
-      "name": "AJ Hosein",
-      "sourceId": "cricsheet-ipl",
-      "visible": {
-        "role": "Bowler",
-        "country": "West Indies",
-        "capped": true,
-        "basePriceLakh": 20,
-        "overall": 47
-      },
-      "hidden": {
-        "batting": 5,
-        "bowling": 18,
-        "fielding": 25,
-        "consistency": 75,
-        "clutch": 52
-      }
-    },
-    {
-      "id": "c-235",
+      "id": "c-228",
       "name": "Harsh Dubey",
       "sourceId": "cricsheet-ipl",
       "visible": {
@@ -4572,7 +4453,7 @@
       }
     },
     {
-      "id": "c-236",
+      "id": "c-229",
       "name": "Simarjeet Singh",
       "sourceId": "cricsheet-ipl",
       "visible": {
@@ -4591,60 +4472,193 @@
       }
     },
     {
-      "id": "c-237",
-      "name": "R Powell",
-      "sourceId": "cricsheet-ipl",
-      "visible": {
-        "role": "Batter",
-        "country": "West Indies",
-        "capped": true,
-        "basePriceLakh": 20,
-        "overall": 47
-      },
-      "hidden": {
-        "batting": 17,
-        "bowling": 5,
-        "fielding": 67,
-        "consistency": 50,
-        "clutch": 86
-      }
-    },
-    {
-      "id": "c-238",
-      "name": "TS Mills",
+      "id": "c-230",
+      "name": "Shivang Kumar",
       "sourceId": "cricsheet-ipl",
       "visible": {
         "role": "Bowler",
-        "country": "England",
-        "capped": true,
+        "country": "India",
+        "capped": false,
         "basePriceLakh": 20,
         "overall": 46
       },
       "hidden": {
         "batting": 5,
         "bowling": 17,
-        "fielding": 10,
-        "consistency": 70,
-        "clutch": 66
+        "fielding": 15,
+        "consistency": 46,
+        "clutch": 27
       }
     },
     {
-      "id": "c-239",
-      "name": "BB McCullum",
+      "id": "c-231",
+      "name": "M Siddharth",
       "sourceId": "cricsheet-ipl",
       "visible": {
-        "role": "Batter",
-        "country": "New Zealand",
-        "capped": true,
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
         "basePriceLakh": 20,
         "overall": 46
       },
       "hidden": {
-        "batting": 17,
+        "batting": 5,
+        "bowling": 16,
+        "fielding": 33,
+        "consistency": 67,
+        "clutch": 54
+      }
+    },
+    {
+      "id": "c-232",
+      "name": "Yash Raj Punja",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 20,
+        "overall": 45
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 16,
+        "fielding": 5,
+        "consistency": 75,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-233",
+      "name": "Sameer Rizvi",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 20,
+        "overall": 45
+      },
+      "hidden": {
+        "batting": 16,
         "bowling": 5,
-        "fielding": 65,
-        "consistency": 50,
-        "clutch": 50
+        "fielding": 40,
+        "consistency": 44,
+        "clutch": 100
+      }
+    },
+    {
+      "id": "c-234",
+      "name": "PJ Sangwan",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 20,
+        "overall": 45
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 15,
+        "fielding": 11,
+        "consistency": 67,
+        "clutch": 42
+      }
+    },
+    {
+      "id": "c-235",
+      "name": "Lalit Yadav",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "All-rounder",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 20,
+        "overall": 44
+      },
+      "hidden": {
+        "batting": 7,
+        "bowling": 23,
+        "fielding": 74,
+        "consistency": 42,
+        "clutch": 42
+      }
+    },
+    {
+      "id": "c-236",
+      "name": "MK Lomror",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Batter",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 20,
+        "overall": 44
+      },
+      "hidden": {
+        "batting": 15,
+        "bowling": 5,
+        "fielding": 30,
+        "consistency": 26,
+        "clutch": 52
+      }
+    },
+    {
+      "id": "c-237",
+      "name": "PP Hinge",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 20,
+        "overall": 43
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 14,
+        "fielding": 29,
+        "consistency": 100,
+        "clutch": 57
+      }
+    },
+    {
+      "id": "c-238",
+      "name": "Swapnil Singh",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 20,
+        "overall": 43
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 13,
+        "fielding": 23,
+        "consistency": 38,
+        "clutch": 31
+      }
+    },
+    {
+      "id": "c-239",
+      "name": "HR Shokeen",
+      "sourceId": "cricsheet-ipl",
+      "visible": {
+        "role": "Bowler",
+        "country": "India",
+        "capped": false,
+        "basePriceLakh": 20,
+        "overall": 43
+      },
+      "hidden": {
+        "batting": 5,
+        "bowling": 13,
+        "fielding": 46,
+        "consistency": 23,
+        "clutch": 19
       }
     },
     {

@@ -7,6 +7,7 @@ import { join } from "node:path";
 
 // The project's imports leave out ".ts"; teach Node to add it so the script can use the real build code.
 registerHooks({
+  /** Tries the import as written, then with ".ts" added. */
   resolve(specifier, context, nextResolve) {
     try {
       return nextResolve(specifier, context);
@@ -31,10 +32,12 @@ const readMatches = (dir) =>
     .map((file) => JSON.parse(readFileSync(join(dir, file), "utf8")));
 
 const { buildPack } = await import("../src/server/data-pack/pack-build.engine.ts");
+/** The finished pack, already checked by the validator. */
 const pack = buildPack({
   ipl: readMatches(iplDir),
   internationals: internationalDirs.split(",").flatMap(readMatches),
 });
+/** Where the pack is written. */
 const out = new URL("../src/server/data-pack/real-pack.data.json", import.meta.url);
 writeFileSync(out, `${JSON.stringify(pack, null, 2)}\n`);
 console.log(`Wrote ${pack.cricketers.length} Cricketers to ${out.pathname}`);

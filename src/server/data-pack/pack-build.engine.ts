@@ -7,6 +7,7 @@ import { FULL_RULES, type PackRules, validatePack } from "./data-pack.service";
 import {
   ALLROUNDER_BALLS_BOWLED,
   ALLROUNDER_BALLS_FACED,
+  ALLROUNDER_BATTING_SHARE,
   BALLS_PER_OVER,
   BALLS_PER_SPELL,
   BASE_PRICE_BY_RATING,
@@ -14,6 +15,8 @@ import {
   BOWLER_WICKETS,
   BOWLING,
   CLUTCH,
+  COUNTRY_OVERRIDES,
+  CRICKETER_ID_DIGITS,
   DEATH_OVERS_START,
   DEFAULT_COUNTRY,
   FIELDING_DISMISSALS,
@@ -32,11 +35,15 @@ import {
   OVERALL_FLOOR,
   PERCENT,
   RECENT_SEASONS,
+  SHORT_ID_DIGITS,
   SOLID_INNINGS_RUNS,
   TARGET_POOL_SIZE,
   TOP_FIELDING_PER_MATCH,
+  UNCAPPED_INDIAN_SPARE,
+  YEAR_DIGITS,
 } from "./pack-build.const";
-import { cricsheetSources, EXCLUDED_SOURCES, PACK_NOTES } from "./pack-sources.const";
+import type { Candidate, CountryOverride } from "./pack-build.schema";
+import { CRICSHEET_SOURCES, EXCLUDED_SOURCES, PACK_NOTES } from "./pack-sources.const";
 
 /** The four Roles, as the pack names them. */
 type Role = CricketerRecord["visible"]["role"];
@@ -65,15 +72,16 @@ interface Tally {
   stumpings: number;
 }
 
-/** A player ready to be picked: who they are, their facts, hidden skills and the score used to rank them. */
-interface Candidate {
-  registryId: string;
-  name: string;
-  role: Role;
-  country: string;
-  capped: boolean;
-  hidden: CricketerRecord["hidden"];
-  composite: number;
+/**
+ * Writes a neutral id such as f-01 or c-001.
+ *
+ * @param prefix - The letter for the kind of record.
+ * @param index - The record's position in its list, counting from 0.
+ * @param digits - How many digits to pad the number to.
+ * @returns The id.
+ */
+function neutralId(prefix: string, index: number, digits: number): string {
+  return `${prefix}-${String(index + 1).padStart(digits, "0")}`;
 }
 
 /**
@@ -120,7 +128,7 @@ function emptyTally(name: string): Tally {
  * @returns The first four digits as a number.
  */
 function seasonYear(season: string | number): number {
-  return Number.parseInt(String(season).slice(0, 4), 10);
+  return Number(String(season).slice(0, YEAR_DIGITS));
 }
 
 /**
@@ -352,12 +360,14 @@ function hiddenSkill(score: number): number {
  * @param registryId - The player's registry id.
  * @param tally - Their totals.
  * @param countries - Which country each capped player played for.
+ * @param overrides - Hand-entered nationalities that win over the match data.
  * @returns The candidate with Role, country, capped status, hidden skills and a ranking score.
  */
 function candidateOf(
   registryId: string,
   tally: Tally,
   countries: ReadonlyMap<string, string>,
+  overrides: Readonly<Record<string, CountryOverride>>,
 ): Candidate {
   const role = roleOf(tally);
   const batting = battingScore(tally);
@@ -365,20 +375,20 @@ function candidateOf(
   const fielding = clamp01(
     tally.fieldingActions / Math.max(1, tally.matches.size) / TOP_FIELDING_PER_MATCH,
   );
-  const composite =
+  const rankingScore =
     role === "Wicketkeeper"
       ? KEEPER_BATTING_SHARE * batting + (1 - KEEPER_BATTING_SHARE) * fielding
       : role === "Bowler"
         ? bowling
         : role === "All-rounder"
-          ? (batting + bowling) / 2
+          ? ALLROUNDER_BATTING_SHARE * batting + (1 - ALLROUNDER_BATTING_SHARE) * bowling
           : batting;
   return {
     registryId,
     name: tally.name,
     role,
-    country: countries.get(registryId) ?? DEFAULT_COUNTRY,
-    capped: countries.has(registryId),
+    country: overrides[registryId]?.country ?? countries.get(registryId) ?? DEFAULT_COUNTRY,
+    capped: overrides[registryId]?.capped ?? countries.has(registryId),
     hidden: {
       batting: hiddenSkill(batting),
       bowling: hiddenSkill(bowling),
@@ -386,7 +396,7 @@ function candidateOf(
       consistency: hiddenSkill(consistencyScore(tally)),
       clutch: hiddenSkill(clutchScore(tally)),
     },
-    composite,
+    rankingScore,
   };
 }
 
@@ -399,7 +409,7 @@ function candidateOf(
 function bestFirst(candidates: readonly Candidate[]): Candidate[] {
   return [...candidates].sort(
     (first, second) =>
-      second.composite - first.composite || first.registryId.localeCompare(second.registryId),
+      second.rankingScore - first.rankingScore || first.registryId.localeCompare(second.registryId),
   );
 }
 
@@ -433,7 +443,7 @@ function selectPool(candidates: readonly Candidate[], rules: PackRules): Candida
     fill((candidate) => candidate.role === role, needed);
   fill(
     (candidate) => candidate.country === DEFAULT_COUNTRY && !candidate.capped,
-    rules.uncappedIndians,
+    rules.uncappedIndians + UNCAPPED_INDIAN_SPARE,
   );
   fill((candidate) => candidate.country !== DEFAULT_COUNTRY, rules.overseas);
   fill(() => true, Math.max(rules.cricketers, Math.min(TARGET_POOL_SIZE, ranked.length)));
@@ -463,13 +473,14 @@ function basePriceFor(overall: number): number {
  * @returns One overall rating per candidate, in the same order, never rising down the list.
  */
 function overallRatings(ranked: readonly Candidate[], marquee: number): number[] {
-  const top = ranked[0]?.composite ?? 0;
-  const bottom = ranked.at(-1)?.composite ?? 0;
+  const top = ranked[0]?.rankingScore ?? 0;
+  const bottom = ranked.at(-1)?.rankingScore ?? 0;
   const span = top - bottom || 1;
   const ratings: number[] = [];
   ranked.forEach((candidate, position) => {
     const scaled = Math.round(
-      OVERALL_FLOOR + ((OVERALL_CEILING - OVERALL_FLOOR) * (candidate.composite - bottom)) / span,
+      OVERALL_FLOOR +
+        ((OVERALL_CEILING - OVERALL_FLOOR) * (candidate.rankingScore - bottom)) / span,
     );
     const ceiling =
       position === 0 ? OVERALL_CEILING : ratings[position - 1] - (position === marquee ? 1 : 0);
@@ -484,19 +495,24 @@ function overallRatings(ranked: readonly Candidate[], marquee: number): number[]
  *
  * @param input - The IPL matches and the men's international matches.
  * @param rules - The size and balance the pack must reach. Defaults to the real pack's.
+ * @param overrides - Hand-entered nationalities that win over the match data. Defaults to the real list.
  * @returns The finished pack, already checked by the validator.
  * @throws Error naming every rule that failed when the data cannot fill the pack.
  */
-export function buildPack(input: PackBuildInput, rules: PackRules = FULL_RULES): Pack {
+export function buildPack(
+  input: PackBuildInput,
+  rules: PackRules = FULL_RULES,
+  overrides: Readonly<Record<string, CountryOverride>> = COUNTRY_OVERRIDES,
+): Pack {
   const tallies = tallyMatches(recentMatches(input.ipl));
   const countries = internationalCountries(input.internationals);
   const candidates = [...tallies]
     .filter(([, tally]) => tally.matches.size >= MIN_MATCHES)
-    .map(([registryId, tally]) => candidateOf(registryId, tally, countries));
+    .map(([registryId, tally]) => candidateOf(registryId, tally, countries, overrides));
   const pool = selectPool(candidates, rules);
   const overall = overallRatings(pool, rules.marquee);
   const franchises = FRANCHISES.map((franchise, index) => ({
-    id: `f-${String(index + 1).padStart(2, "0")}`,
+    id: neutralId("f", index, SHORT_ID_DIGITS),
     code: franchise.code,
     name: franchise.name,
   }));
@@ -504,13 +520,16 @@ export function buildPack(input: PackBuildInput, rules: PackRules = FULL_RULES):
     meta: {
       name: "IPL Sim real data pack",
       version: 1,
-      sources: cricsheetSources(),
-      notes: [...PACK_NOTES],
+      sources: CRICSHEET_SOURCES,
+      notes: [
+        `Built from ${input.ipl.length} IPL matches and ${input.internationals.length} international matches (newest IPL season in the data: ${Math.max(...input.ipl.map((game) => seasonYear(game.info.season)))}).`,
+        ...PACK_NOTES,
+      ],
       excluded: [...EXCLUDED_SOURCES],
     },
     franchises,
     cricketers: pool.map((candidate, index) => ({
-      id: `c-${String(index + 1).padStart(3, "0")}`,
+      id: neutralId("c", index, CRICKETER_ID_DIGITS),
       name: candidate.name,
       sourceId: "cricsheet-ipl",
       visible: {
@@ -523,7 +542,7 @@ export function buildPack(input: PackBuildInput, rules: PackRules = FULL_RULES):
       hidden: candidate.hidden,
     })),
     venues: FRANCHISES.map((franchise, index) => ({
-      id: `v-${String(index + 1).padStart(2, "0")}`,
+      id: neutralId("v", index, SHORT_ID_DIGITS),
       name: VENUES[franchise.code].ground,
       homeFranchiseId: franchises[index].id,
       pitch: VENUES[franchise.code].pitch,

@@ -1,3 +1,4 @@
+import { QUALIFIERS } from "../game/eliminators.const";
 import { BALLS_PER_OVER, MATCH_OVERS, MATCH_WICKETS } from "../match/match.const";
 import type { LeagueMatchView, LeagueView, StandingRow } from "./protocol.schema";
 
@@ -67,6 +68,16 @@ export function leagueTable(
       second.nrr - first.nrr ||
       first.code.localeCompare(second.code),
   );
+}
+
+/**
+ * Picks the Franchises that reach the Eliminators: the top of the League table.
+ *
+ * @param table - The League table, best first.
+ * @returns The codes of the top four, best first.
+ */
+export function qualifiersOf(table: readonly StandingRow[]): string[] {
+  return table.slice(0, QUALIFIERS).map((row) => row.code);
 }
 
 /**

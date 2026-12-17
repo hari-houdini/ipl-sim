@@ -65,7 +65,7 @@ export default function Eliminators({
         <section className="eliminators-ended" aria-labelledby="eliminators-ended-title">
           <h3 id="eliminators-ended-title">The Eliminators are over</h3>
           <p>{label(bracket.champion)} are the champions.</p>
-          <p>Waiting for the Admin to move on to the Awards.</p>
+          <p>The Admin moves everyone on to the Awards.</p>
         </section>
       ) : null}
       <ul className="eliminator-matches" aria-label="Matches">
@@ -83,13 +83,14 @@ export default function Eliminators({
   );
 }
 
-/** The words for a place in the bracket that depends on a match that is not over. */
-const WAITING_FOR: Record<BracketSlot["stage"], [string, string]> = {
-  "qualifier-1": ["", ""],
-  eliminator: ["", ""],
+/** The words for a place in the bracket that depends on a match that is not over (the first two matches never wait). */
+const WAITING_FOR: Partial<Record<BracketSlot["stage"], [string, string]>> = {
   "qualifier-2": ["loser of Qualifier 1", "winner of the Eliminator"],
   final: ["winner of Qualifier 1", "winner of Qualifier 2"],
 };
+
+/** What to say for a place in the bracket that is not decided and has no named feeder match. */
+const TO_BE_DECIDED = "to be decided";
 
 /** The inputs the bracket list accepts. */
 interface BracketListProps {
@@ -109,7 +110,7 @@ function BracketList({ bracket, label }: BracketListProps) {
   return (
     <ol className="bracket" aria-label="Bracket">
       {bracket.slots.map((slot) => {
-        const [homeWaits, awayWaits] = WAITING_FOR[slot.stage];
+        const [homeWaits, awayWaits] = WAITING_FOR[slot.stage] ?? [TO_BE_DECIDED, TO_BE_DECIDED];
         const home = slot.home ? label(slot.home) : homeWaits;
         const away = slot.away ? label(slot.away) : awayWaits;
         return (

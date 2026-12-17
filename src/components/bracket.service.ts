@@ -79,7 +79,9 @@ export function bracketOf(
     const status = started ? (started.result ? "done" : "live") : "to-play";
     return { stage, home, away, status, result: started?.result ?? null };
   });
-  const out = new Set([eliminator?.loser, qualifier2?.loser, final?.loser]);
+  const out = new Set(
+    [eliminator, qualifier2, final].flatMap((outcome) => (outcome ? [outcome.loser] : [])),
+  );
   return {
     slots,
     alive: seeds.filter((franchise) => !out.has(franchise)),

@@ -791,7 +791,7 @@ describe("the Eliminators", () => {
     expect(await screen.findByRole("list", { name: "Bracket" })).toBeTruthy();
     pass(17);
     expect(await screen.findByRole("heading", { name: "The Eliminators are over" })).toBeTruthy();
-    expect(screen.getByText("Waiting for the Admin to move on to the Awards.")).toBeTruthy();
+    expect(screen.getByText("The Admin moves everyone on to the Awards.")).toBeTruthy();
     expect(screen.getAllByText(/are the champions\./)).toHaveLength(1);
     expect(screen.queryByText(/is under way/)).toBeNull();
   });

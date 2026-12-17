@@ -240,6 +240,14 @@ describe("the bracket", () => {
     expect(items[2]).toContain("Qualifier 2: MI (Ann) against RCB");
   });
 
+  it("marks your own Franchise as out in words when you are knocked out", () => {
+    show([done(3, "qualifier-2", "CSK", "MI", "MI")]);
+    const items = within(screen.getByRole("list", { name: "Bracket" }))
+      .getAllByRole("listitem")
+      .map((item) => item.textContent ?? "");
+    expect(items[2]).toContain("CSK (You, out)");
+  });
+
   it("still shows every result when the bracket was settled without being shown", () => {
     show([
       done(1, "qualifier-1", "CSK", "MI", "CSK"),
@@ -267,6 +275,6 @@ describe("the Eliminators ended screen", () => {
     ]);
     expect(screen.getByRole("heading", { name: "The Eliminators are over" })).toBeTruthy();
     expect(screen.getByText(/MI \(Ann\) are the champions\./)).toBeTruthy();
-    expect(screen.getByText("Waiting for the Admin to move on to the Awards.")).toBeTruthy();
+    expect(screen.getByText("The Admin moves everyone on to the Awards.")).toBeTruthy();
   });
 });

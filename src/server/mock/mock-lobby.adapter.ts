@@ -1,12 +1,11 @@
 import type { z } from "zod";
-import { QUALIFIERS } from "../game/eliminators.const";
 import type { LeagueEntry } from "../game/league.schema";
 import { autoPickXi, checkXi } from "../game/xi-rules.engine";
 import { PURSE_LAKH } from "../protocol/auction-rules.const";
 import { isNameAllowed } from "../protocol/display-name.service";
 import { humansInMatch } from "../protocol/eliminators.service";
 import { FRANCHISE_CODES } from "../protocol/franchise.const";
-import { isMajority, leagueTable } from "../protocol/league-table.service";
+import { isMajority, leagueTable, qualifiersOf } from "../protocol/league-table.service";
 import type { LobbyAdapter } from "../protocol/lobby.adapter";
 import {
   MAX_PARTICIPANTS,
@@ -308,9 +307,7 @@ export class MockLobby implements LobbyAdapter {
   private startEliminators() {
     const league = this.league;
     if (!league) return;
-    const seeds = leagueTable(FRANCHISE_CODES, league.view().revealed)
-      .slice(0, QUALIFIERS)
-      .map((row) => row.code);
+    const seeds = qualifiersOf(leagueTable(FRANCHISE_CODES, league.view().revealed));
     this.eliminators = new MockEliminators(
       this.code,
       this.leagueEntries(),

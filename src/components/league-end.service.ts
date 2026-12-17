@@ -1,4 +1,4 @@
-import { QUALIFIERS } from "../server/game/eliminators.const";
+import { qualifiersOf } from "../server/protocol/league-table.service";
 import type { Snapshot, StandingRow } from "../server/protocol/protocol.schema";
 
 /** Who goes through to the Eliminators when the League is over. */
@@ -22,7 +22,7 @@ export function leagueOutcome(
   table: readonly StandingRow[],
   participants: Snapshot["participants"],
 ): LeagueOutcome {
-  const qualified = table.slice(0, QUALIFIERS).map((row) => row.code);
+  const qualified = qualifiersOf(table);
   const humansQualified = participants
     .filter((person) => !person.isBot && person.franchise && qualified.includes(person.franchise))
     .map((person) => person.name);

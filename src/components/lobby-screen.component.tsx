@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { QUALIFIERS } from "../server/game/eliminators.const";
 import { SQUAD_SIZE } from "../server/protocol/auction-rules.const";
 import { FRANCHISE_CODES } from "../server/protocol/franchise.const";
-import { leagueTable } from "../server/protocol/league-table.service";
+import { leagueTable, qualifiersOf } from "../server/protocol/league-table.service";
 import { NAME_MAX } from "../server/protocol/lobby-limits.const";
 import { PHASE_BLURBS, PHASE_LABELS } from "../server/protocol/phase-flow.const";
 import { nextPhase } from "../server/protocol/phase-flow.service";
@@ -11,6 +10,7 @@ import AdvanceControl from "./advance-control.component";
 import { advanceBlockReason, stageIsOver } from "./advance-rule.service";
 import Alert from "./alert.component";
 import AuctionLot from "./auction-lot.component";
+import { bracketOf } from "./bracket.service";
 import { useCountdown } from "./countdown.service";
 import DeadlineCountdown from "./deadline-countdown.component";
 import Eliminators from "./eliminators.component";
@@ -355,9 +355,8 @@ function StageSection({
 }: StageSectionProps) {
   const upcoming = nextPhase(snapshot.phase);
   const { yourXi } = snapshot;
-  const finalWon = snapshot.eliminators?.matches.some(
-    (match) => match.stage === "final" && match.result !== null,
-  );
+  const seeds = qualifiersOf(leagueTable(FRANCHISE_CODES, snapshot.league?.revealed ?? []));
+  const finalWon = bracketOf(seeds, snapshot.eliminators?.matches ?? []).champion !== null;
   const stageOver = stageIsOver(snapshot, remainingMs === 0);
   const me = snapshot.participants.find((person) => person.id === snapshot.you);
   const inLobby = snapshot.phase === "lobby";
@@ -415,9 +414,7 @@ function StageSection({
       {snapshot.phase === "eliminators" && snapshot.eliminators && snapshot.you ? (
         <Eliminators
           eliminators={snapshot.eliminators}
-          seeds={leagueTable(FRANCHISE_CODES, snapshot.league?.revealed ?? [])
-            .slice(0, QUALIFIERS)
-            .map((row) => row.code)}
+          seeds={seeds}
           participants={snapshot.participants}
           youId={snapshot.you}
           onVoteSkip={onVoteSkip}

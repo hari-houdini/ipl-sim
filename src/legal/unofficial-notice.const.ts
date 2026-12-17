@@ -1,11 +1,11 @@
-// Plain data only. The words of the unofficial-fan-project notice and the takedown page, in one place.
+// Plain data only. The notice shown on every screen and the takedown page's contact details, in one place. The page's explanatory prose lives in takedown.astro.
 
 /** The bold opening of the notice shown at the top of every screen. */
 export const NOTICE_HEADLINE = "Unofficial fan project.";
 
 /** The rest of the notice: who this game is not connected to. */
 export const NOTICE_BODY =
-  "Not affiliated with, endorsed by or connected to the IPL, the BCCI, any franchise or any player.";
+  "Not affiliated with, endorsed by or connected to the IPL, the BCCI, any franchise or any player. Names are used as text only.";
 
 /** The address of the takedown page. */
 export const TAKEDOWN_PATH = "/takedown";

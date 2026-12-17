@@ -326,6 +326,21 @@ export class MockEliminators {
   }
 
   /**
+   * Ends the match under way without showing the rest of it when no human Franchise is left alive (for example because
+   * the last human whose Franchise was still in the running has left), and settles the matches that remain.
+   *
+   * @param now - The server's clock, in milliseconds.
+   * @returns What happened, oldest first.
+   */
+  settleIfNoHumans(now: number): EliminatorHappening[] {
+    const live = this.live;
+    const humans = this.humanFranchises();
+    if (!live || [...this.alive].some((franchise) => humans.has(franchise))) return [];
+    this.live = null;
+    return [this.end(live, now, true), ...this.begin(now)];
+  }
+
+  /**
    * Collapses the match under way to its result straight away and starts the next one.
    *
    * @param now - The server's clock, in milliseconds.

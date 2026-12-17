@@ -246,4 +246,15 @@ describe("when no human Franchise is left alive", () => {
       expect(settled.result).not.toBeNull();
     }
   });
+
+  it("stops a live match as soon as the last human Franchise is gone, and settles the rest", () => {
+    const { lobby } = inEliminators(["CSK", "MI"], ONLY_HARI_IN_QUALIFIER_1);
+    lobby.send("a", { type: "leave" });
+    const matches = seen(lobby, "b").eliminators?.matches ?? [];
+    expect(matches).toHaveLength(4);
+    for (const match of matches) {
+      expect(match.events).toEqual([]);
+      expect(match.result).not.toBeNull();
+    }
+  });
 });

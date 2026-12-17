@@ -1,3 +1,4 @@
+import { humansInMatch } from "../server/protocol/eliminators.service";
 import type {
   EliminatorMatchView,
   EliminatorsView,
@@ -72,13 +73,10 @@ interface EliminatorMatchItemProps {
  * @returns One list item.
  */
 function EliminatorMatchItem({ match, participants, youId, onVoteSkip }: EliminatorMatchItemProps) {
-  const humansInMatch = participants.filter(
-    (person) =>
-      !person.isBot && (person.franchise === match.home || person.franchise === match.away),
-  );
-  const iAmIn = humansInMatch.some((person) => person.id === youId);
+  const humans = humansInMatch(match, participants);
+  const iAmIn = humans.some((person) => person.id === youId);
   const iVoted = match.skipVotes.includes(youId);
-  const stillToVote = humansInMatch.filter((person) => !match.skipVotes.includes(person.id));
+  const stillToVote = humans.filter((person) => !match.skipVotes.includes(person.id));
   const live = match.result === null;
   return (
     <li>

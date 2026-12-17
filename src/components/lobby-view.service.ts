@@ -336,7 +336,9 @@ export function describeChanges(before: Snapshot, deltas: Delta[]): string {
       sentences.push(eliminatorEventSentence(delta.event));
     } else if (delta.type === "eliminatorEnded") {
       // A skipped match has no result event, so its result is read out here instead.
-      if (!(delta.silent || resultsRead.has(delta.number))) {
+      const shown = before.eliminators?.matches.find((match) => match.number === delta.number);
+      const alreadyRead = shown?.events.at(-1)?.kind === "result";
+      if (!(delta.silent || alreadyRead || resultsRead.has(delta.number))) {
         sentences.push(eliminatorResultSentence(delta.result));
       }
     } else if (delta.type === "eliminatorSkipVoted") {

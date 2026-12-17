@@ -457,4 +457,31 @@ describe("the Eliminators", () => {
       "3 matches were settled without being shown.",
     );
   });
+
+  it("does not read a result out twice when the result event came in an earlier batch", () => {
+    const result = { winner: "MI", margin: { kind: "runs" as const, value: 12 } };
+    const earlier: Snapshot = {
+      ...inEliminators,
+      eliminators: {
+        matches: [
+          {
+            number: 1,
+            stage: "qualifier-1",
+            home: "MI",
+            away: "RR",
+            events: [
+              { kind: "result", winner: "MI", margin: result.margin, manOfTheMatch: "Ann Star" },
+            ],
+            result: null,
+            skipVotes: [],
+          },
+        ],
+      },
+    };
+    expect(
+      describeChanges(earlier, [
+        delta(3, { type: "eliminatorEnded", number: 1, result, silent: false }),
+      ]),
+    ).toBe("");
+  });
 });

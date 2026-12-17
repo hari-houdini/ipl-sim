@@ -4,6 +4,7 @@ import type { LeagueEntry } from "../game/league.schema";
 import { autoPickXi, checkXi } from "../game/xi-rules.engine";
 import { PURSE_LAKH } from "../protocol/auction-rules.const";
 import { isNameAllowed } from "../protocol/display-name.service";
+import { humansInMatch } from "../protocol/eliminators.service";
 import { FRANCHISE_CODES } from "../protocol/franchise.const";
 import { isMajority, leagueTable } from "../protocol/league-table.service";
 import type { LobbyAdapter } from "../protocol/lobby.adapter";
@@ -408,6 +409,7 @@ export class MockLobby implements LobbyAdapter {
       this.emit({ type: "matchRevealed", match }, at);
     }
     this.recordEliminators(this.eliminators?.advanceTo(this.clock.now()) ?? []);
+    this.recordEliminators(this.eliminators?.settleIfNoHumans(this.clock.now()) ?? []);
     if (this.replacedViewers.has(viewer)) return "replaced";
     if (this.ended) return "ended";
     this.touch(viewer);
@@ -441,10 +443,7 @@ export class MockLobby implements LobbyAdapter {
   private checkEliminatorSkip() {
     const match = this.eliminators?.current();
     if (!match) return;
-    const voters = this.people.filter(
-      (person) =>
-        !person.isBot && (person.franchise === match.home || person.franchise === match.away),
-    );
+    const voters = humansInMatch(match, this.people);
     if (voters.length === 0 || !voters.every((person) => match.skipVotes.includes(person.id)))
       return;
     this.recordEliminators(this.eliminators?.skipNow(this.clock.now()) ?? []);

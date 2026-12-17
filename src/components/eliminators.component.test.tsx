@@ -75,12 +75,15 @@ function show(matches: EliminatorMatchView[], onVoteSkip = () => {}, youId = "p1
   render(
     <Eliminators
       eliminators={eliminators}
+      seeds={SEEDS}
       participants={PEOPLE}
       youId={youId}
       onVoteSkip={onVoteSkip}
     />,
   );
 }
+
+const SEEDS = ["CSK", "MI", "RCB", "KKR"];
 
 const MILESTONE = {
   kind: "milestone" as const,
@@ -131,8 +134,9 @@ describe("a finished Eliminators match", () => {
         result: { winner: "KKR", margin: { kind: "wickets", value: 3 } },
       }),
     ]);
-    expect(screen.getByText(/CSK won by 12 runs\./)).toBeTruthy();
-    expect(screen.getAllByText(/Settled without being shown\./)).toHaveLength(2);
+    const matches = within(screen.getByRole("list", { name: "Matches" }));
+    expect(matches.getByText(/CSK won by 12 runs\./)).toBeTruthy();
+    expect(matches.getAllByText(/Settled without being shown\./)).toHaveLength(2);
   });
 
   it("shows the newest match first", () => {
@@ -181,5 +185,88 @@ describe("the whole list", () => {
   it("lists every match, with a heading for each", () => {
     show([match(), match({ number: 2, stage: "eliminator", home: "RCB", away: "KKR" })]);
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(2);
+  });
+});
+
+/**
+ * Builds a finished match for tests.
+ *
+ * @param number - Which match (1 to 4).
+ * @param stage - Its stage.
+ * @param home - The home Franchise.
+ * @param away - The away Franchise.
+ * @param winner - Who won.
+ * @returns The match.
+ */
+function done(
+  number: EliminatorMatchView["number"],
+  stage: EliminatorMatchView["stage"],
+  home: string,
+  away: string,
+  winner: string,
+): EliminatorMatchView {
+  return match({
+    number,
+    stage,
+    home,
+    away,
+    result: { winner, margin: { kind: "runs", value: 5 } },
+  });
+}
+
+describe("the bracket", () => {
+  it("lists the four matches and says who is still to be decided", () => {
+    show([match()]);
+    const bracket = within(screen.getByRole("list", { name: "Bracket" }));
+    const items = bracket.getAllByRole("listitem").map((item) => item.textContent ?? "");
+    expect(items).toHaveLength(4);
+    expect(items[0]).toContain("Qualifier 1: CSK (You) against MI (Ann)");
+    expect(items[0]).toContain("Live now.");
+    expect(items[1]).toContain("Eliminator: RCB against KKR");
+    expect(items[1]).toContain("Still to play.");
+    expect(items[2]).toContain(
+      "Qualifier 2: loser of Qualifier 1 against winner of the Eliminator",
+    );
+    expect(items[3]).toContain("Final: winner of Qualifier 1 against winner of Qualifier 2");
+  });
+
+  it("shows results and marks Franchises that are out in words", () => {
+    show([done(1, "qualifier-1", "CSK", "MI", "CSK"), done(2, "eliminator", "RCB", "KKR", "RCB")]);
+    const items = within(screen.getByRole("list", { name: "Bracket" }))
+      .getAllByRole("listitem")
+      .map((item) => item.textContent ?? "");
+    expect(items[0]).toContain("CSK won by 5 runs.");
+    expect(items[1]).toContain("KKR (out)");
+    expect(items[2]).toContain("Qualifier 2: MI (Ann) against RCB");
+  });
+
+  it("still shows every result when the bracket was settled without being shown", () => {
+    show([
+      done(1, "qualifier-1", "CSK", "MI", "CSK"),
+      done(2, "eliminator", "RCB", "KKR", "RCB"),
+      done(3, "qualifier-2", "MI", "RCB", "MI"),
+      done(4, "final", "CSK", "MI", "MI"),
+    ]);
+    const bracket = screen.getByRole("list", { name: "Bracket" });
+    expect(within(bracket).getAllByText(/won by 5 runs\./)).toHaveLength(4);
+  });
+});
+
+describe("the Eliminators ended screen", () => {
+  it("is not shown while a match is still to be played", () => {
+    show([done(1, "qualifier-1", "CSK", "MI", "CSK")]);
+    expect(screen.queryByRole("heading", { name: "The Eliminators are over" })).toBeNull();
+  });
+
+  it("names the champion and says the Admin moves on to the Awards", () => {
+    show([
+      done(1, "qualifier-1", "CSK", "MI", "CSK"),
+      done(2, "eliminator", "RCB", "KKR", "RCB"),
+      done(3, "qualifier-2", "MI", "RCB", "MI"),
+      done(4, "final", "CSK", "MI", "MI"),
+    ]);
+    expect(screen.getByRole("heading", { name: "The Eliminators are over" })).toBeTruthy();
+    expect(screen.getByText(/MI \(Ann\) are the champions\./)).toBeTruthy();
+    expect(screen.getByText("Waiting for the Admin to move on to the Awards.")).toBeTruthy();
   });
 });

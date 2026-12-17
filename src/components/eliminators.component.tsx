@@ -5,6 +5,7 @@ import type {
   Snapshot,
 } from "../server/protocol/protocol.schema";
 import { joinNames } from "./advance-rule.service";
+import { type Bracket, type BracketSlot, bracketOf } from "./bracket.service";
 import {
   eliminatorEventSentence,
   eliminatorResultSentence,
@@ -15,6 +16,8 @@ import {
 interface EliminatorsProps {
   /** The Eliminators so far. */
   eliminators: EliminatorsView;
+  /** The four Franchises that qualified, best first (the top of the final League table). */
+  seeds: readonly string[];
   /** Everyone in the Lobby, to tell humans from Bots and find who is still to vote. */
   participants: Snapshot["participants"];
   /** The viewer's public id. */
@@ -24,22 +27,48 @@ interface EliminatorsProps {
 }
 
 /**
- * Shows the Eliminators: every match so far, newest first, with the condensed events of the one under way and a button
- * to vote to skip it for the humans whose Franchises are playing.
+ * Shows the Eliminators: the bracket, every match so far (newest first) with the condensed events of the one under way
+ * and a button to vote to skip it for the humans whose Franchises are playing, and the Eliminators-ended panel once the
+ * Final is won.
  *
- * @param props - The Eliminators so far, the Participants, the viewer and what to do on a skip vote.
+ * @param props - The Eliminators so far, the qualifiers, the Participants, the viewer and what to do on a skip vote.
  * @returns The Eliminators screen.
  */
 export default function Eliminators({
   eliminators,
+  seeds,
   participants,
   youId,
   onVoteSkip,
 }: EliminatorsProps) {
   const newestFirst = [...eliminators.matches].reverse();
+  const bracket = bracketOf(seeds, eliminators.matches);
+  const myFranchise = participants.find((person) => person.id === youId)?.franchise ?? null;
+  /**
+   * Names a Franchise with who runs it and whether it is out, in words (not just colour).
+   *
+   * @param code - The Franchise code.
+   * @returns For example "MI (Ann)", "CSK (You)", "KKR (out)" or "CSK (You, out)".
+   */
+  const label = (code: string) => {
+    const owner = participants.find((person) => person.franchise === code && !person.isBot);
+    const notes = [
+      code === myFranchise ? "You" : owner?.name,
+      bracket.alive.includes(code) ? undefined : "out",
+    ].filter(Boolean);
+    return notes.length > 0 ? `${code} (${notes.join(", ")})` : code;
+  };
   return (
     <div className="eliminators">
-      <ul className="eliminator-matches">
+      <BracketList bracket={bracket} label={label} />
+      {bracket.champion ? (
+        <section className="eliminators-ended" aria-labelledby="eliminators-ended-title">
+          <h3 id="eliminators-ended-title">The Eliminators are over</h3>
+          <p>{label(bracket.champion)} are the champions.</p>
+          <p>Waiting for the Admin to move on to the Awards.</p>
+        </section>
+      ) : null}
+      <ul className="eliminator-matches" aria-label="Matches">
         {newestFirst.map((match) => (
           <EliminatorMatchItem
             key={match.number}
@@ -51,6 +80,50 @@ export default function Eliminators({
         ))}
       </ul>
     </div>
+  );
+}
+
+/** The words for a place in the bracket that depends on a match that is not over. */
+const WAITING_FOR: Record<BracketSlot["stage"], [string, string]> = {
+  "qualifier-1": ["", ""],
+  eliminator: ["", ""],
+  "qualifier-2": ["loser of Qualifier 1", "winner of the Eliminator"],
+  final: ["winner of Qualifier 1", "winner of Qualifier 2"],
+};
+
+/** The inputs the bracket list accepts. */
+interface BracketListProps {
+  /** The bracket. */
+  bracket: Bracket;
+  /** Names a Franchise with who runs it and whether it is out. */
+  label: (code: string) => string;
+}
+
+/**
+ * The four matches of the bracket in order, each with who plays (or what decides it), where it stands and its result.
+ *
+ * @param props - The bracket and how to name a Franchise.
+ * @returns The bracket list.
+ */
+function BracketList({ bracket, label }: BracketListProps) {
+  return (
+    <ol className="bracket" aria-label="Bracket">
+      {bracket.slots.map((slot) => {
+        const [homeWaits, awayWaits] = WAITING_FOR[slot.stage];
+        const home = slot.home ? label(slot.home) : homeWaits;
+        const away = slot.away ? label(slot.away) : awayWaits;
+        return (
+          <li key={slot.stage}>
+            {eliminatorStageName(slot.stage)}: {home} against {away}.{" "}
+            {slot.result
+              ? eliminatorResultSentence(slot.result)
+              : slot.status === "live"
+                ? "Live now."
+                : "Still to play."}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

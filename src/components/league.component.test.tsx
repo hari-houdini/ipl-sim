@@ -281,7 +281,9 @@ describe("the League screen", () => {
     show([match(1, "CSK", "MI")], { total: 1 });
     expect(screen.queryByRole("button", { name: /skip/i })).toBeNull();
     expect(screen.getByRole("heading", { name: "The League Phase is over" })).toBeTruthy();
-    expect(screen.getByText(/Waiting for the Admin to start the Eliminators/)).toBeTruthy();
+    expect(
+      screen.getByText(/The Admin starts the Eliminators when everyone is ready/),
+    ).toBeTruthy();
   });
 
   it("tells a qualified human their Franchise is through, naming the four", () => {
@@ -303,6 +305,6 @@ describe("the League screen", () => {
       screen.getByRole("heading", { name: "Nobody qualified for the Eliminators" }),
     ).toBeTruthy();
     expect(screen.getByText(/resolved without you/)).toBeTruthy();
-    expect(screen.getByText(/Waiting for the Admin/)).toBeTruthy();
+    expect(screen.getByText(/The Admin moves everyone on/)).toBeTruthy();
   });
 });

@@ -201,14 +201,14 @@ function LeagueEnded({ table, participants }: LeagueEndedProps) {
             {joinNames(outcome.qualified)} reach the Eliminators. None of the Franchises run by
             humans finished in the top four, so the Eliminators are resolved without you.
           </p>
-          <p>Waiting for the Admin to move on.</p>
+          <p>The Admin moves everyone on when they are ready.</p>
         </>
       ) : (
         <>
           <h3 id="league-ended-title">The League Phase is over</h3>
           <p>{joinNames(outcome.qualified)} reach the Eliminators.</p>
           <p>Through to the Eliminators: {joinNames(outcome.humansQualified)}.</p>
-          <p>Waiting for the Admin to start the Eliminators.</p>
+          <p>The Admin starts the Eliminators when everyone is ready.</p>
         </>
       )}
     </section>

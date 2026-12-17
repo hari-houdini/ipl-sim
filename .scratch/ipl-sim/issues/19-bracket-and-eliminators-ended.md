@@ -5,10 +5,10 @@
 **Blocked by:**
 - 18: Eliminators match view
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Parent:** the spec in the same folder.
 
-- [ ] The bracket updates as each match ends and marks Participants' Franchises
-- [ ] A silently resolved bracket still shows its results
-- [ ] The waiting screen explains that the Admin advances to the Awards
+- [x] The bracket updates as each match ends and marks Participants' Franchises
+- [x] A silently resolved bracket still shows its results
+- [x] The waiting screen explains that the Admin advances to the Awards

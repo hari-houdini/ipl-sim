@@ -11,7 +11,7 @@ export default function HomePage() {
   return (
     <Home
       transport={fetchTransport()}
-      onEntered={(code) => window.location.assign(`/lobby/${code}`)}
+      onEntered={(code) => window.location.assign(`/lobby/${encodeURIComponent(code)}`)}
     />
   );
 }

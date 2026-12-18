@@ -61,3 +61,15 @@ export function startingMotion(saved: string | null, systemReducesMotion: boolea
 export function nextMotion(state: MotionState): MotionState {
   return state === "running" ? "paused" : "running";
 }
+
+/**
+ * Says whether motion should be left out right now: the visitor paused it, or never chose and the system asks for less.
+ * A visitor who pressed Resume motion wins over the system setting.
+ *
+ * @param choice - The page's `data-motion` value: "paused", "running" or nothing.
+ * @param systemReducesMotion - Whether the system asks for reduced motion.
+ * @returns True when animations and delays should be skipped.
+ */
+export function motionIsStill(choice: string | undefined, systemReducesMotion: boolean): boolean {
+  return startingMotion(choice ?? null, systemReducesMotion) === "paused";
+}

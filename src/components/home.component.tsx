@@ -1,28 +1,49 @@
-import { type FormEvent, useId, useState } from "react";
-import { CODE_ALPHABET, CODE_LENGTH, NAME_MAX } from "../server/protocol/lobby-limits.const";
+import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { motionIsStill } from "../design/motion-preference.service";
+import { CODE_LENGTH, NAME_MAX } from "../server/protocol/lobby-limits.const";
 import type { ErrorCode, Timing } from "../server/protocol/protocol.schema";
 import Alert from "./alert.component";
+import FieldError from "./field-error.component";
+import FieldMedal from "./field-medal.component";
+import { FIELD_CAPTION } from "./home-field.const";
+import {
+  checkCreate,
+  checkJoin,
+  cleanCode,
+  type FieldProblems,
+  firstToFix,
+} from "./home-form.service";
 import { useHydrated } from "./hydration.service";
 import { type FriendlyMessage, messageFor } from "./lobby-error-message.service";
 import type { LobbyTransport } from "./lobby-transport.types";
+import { tabForKey } from "./rocker.service";
 
-/** What a Lobby code looks like: the right number of characters, all from the code alphabet. */
-const CODE_PATTERN = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
+/** How long the success flare plays before the Lobby opens, in milliseconds. */
+const FLARE_MS = 400;
 /** What the screen says when the server cannot be reached. */
-const OFFLINE = {
+const OFFLINE: FriendlyMessage = {
   problem: "Could not reach the game.",
   action: "Check your connection and try again.",
 };
-/** What the screen says when no display name was typed. */
-const NAME_NEEDED = {
-  problem: "Enter a display name.",
-  action: `Use 1 to ${NAME_MAX} characters.`,
-};
-/** What the screen says when the typed code cannot be a Lobby code. */
-const CODE_BAD = {
-  problem: "That code does not look right.",
-  action: "A Lobby code is six letters and numbers, such as T3A9Z2.",
-};
+/** What a screen reader hears once the Lobby is made or joined. */
+const ENTERING = "Entering the Lobby.";
+/** The forms, in rocker order. */
+const FORMS = ["create", "join"] as const;
+/** The words on each rocker tab. */
+const TAB_LABEL = { create: "Create", join: "Join" } as const;
+/** The three steps of a season, in order. */
+const STEPS = ["Bid at the Auction", "Pick the Playing XI", "Watch the season"] as const;
+
+/** The two timing cards: the value sent, its title, and a plain note under it. */
+const TIMING_CHOICES = [
+  ["standard", "Standard", "Normal Deadlines"],
+  ["relaxed", "Relaxed", "Every Deadline doubled"],
+] as const satisfies readonly (readonly [Timing, string, string])[];
+
+/** Which form is showing. */
+type Form = (typeof FORMS)[number];
+/** The fields that can take focus. */
+type FocusTarget = "create-name" | "join-code" | "join-name";
 
 /** The inputs the Home screen accepts. */
 interface HomeProps {
@@ -32,28 +53,103 @@ interface HomeProps {
   onEntered: (code: string) => void;
 }
 
-/** A refusal to show, tied to the form it belongs to. */
+/** A refusal from the game to show as an alert, tied to the form it belongs to. */
 interface Notice extends FriendlyMessage {
   /** Which form it belongs to. */
-  form: "create" | "join";
+  form: Form;
+}
+
+/** A request to move focus to one field once the next render has put it on the page. */
+interface FocusRequest {
+  /** The field to focus. */
+  target: FocusTarget;
+  /** A running count, so asking for the same field twice still counts as a new request. */
+  count: number;
 }
 
 /**
- * The Home screen: one form to create a Lobby (name and timing) and one to join with a code and a name. Problems are
- * shown next to the form as an alert that names the problem and the next step.
+ * Says whether motion should be left out right now, by reading the Pause motion choice and the system setting.
+ *
+ * @returns True when there should be no flare and no wait.
+ */
+function motionIsStillNow(): boolean {
+  const system =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return motionIsStill(document.documentElement.dataset.motion, system);
+}
+
+/**
+ * The Home screen: a headline, one plain sentence, the three steps of a season, and a glass card with a rocker switch
+ * between Create (name and timing) and Join (code and name). The display name is shared, so it carries over when the
+ * rocker moves.
+ *
+ * Mistakes are shown under their field and tied to it with `aria-describedby` and `aria-invalid`; a failed submit moves
+ * focus to the first field to fix. Refusals from the game are shown as an alert. On success a short flare plays and a
+ * polite message is announced before the Lobby opens; with motion paused there is no flare and no wait.
  *
  * @param props - The transport and the callback for entering a Lobby.
- * @returns The two forms.
+ * @returns The Home screen.
  */
 export default function Home({ transport, onEntered }: HomeProps) {
   const ids = useId();
   const hydrated = useHydrated();
-  const [createName, setCreateName] = useState("");
+  const [mode, setMode] = useState<Form>("create");
+  const [name, setName] = useState("");
   const [timing, setTiming] = useState<Timing>("standard");
   const [code, setCode] = useState("");
-  const [joinName, setJoinName] = useState("");
+  const [problems, setProblems] = useState<FieldProblems>({});
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
+  const [entering, setEntering] = useState(false);
+  const [flaring, setFlaring] = useState(false);
+  const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
+  const tabs = useRef<Partial<Record<Form, HTMLButtonElement | null>>>({});
+  const fields = useRef<Partial<Record<FocusTarget, HTMLInputElement | null>>>({});
+  const requests = useRef(0);
+  const enterTimer = useRef(0);
+
+  useEffect(() => {
+    if (focusRequest) fields.current[focusRequest.target]?.focus();
+  }, [focusRequest]);
+  useEffect(() => () => window.clearTimeout(enterTimer.current), []);
+
+  /**
+   * Asks for focus to move to a field after the next render.
+   *
+   * @param target - The field to focus.
+   */
+  function focusField(target: FocusTarget) {
+    requests.current += 1;
+    setFocusRequest({ target, count: requests.current });
+  }
+
+  /**
+   * Shows one form, starting it clean: old mistakes and alerts belong to the form that was left. While a request is out
+   * the rocker stays put, so the answer is always shown on the form that asked.
+   *
+   * @param next - The form to show.
+   */
+  function show(next: Form) {
+    if (busy || entering) return;
+    setMode(next);
+    setProblems({});
+    setNotice(null);
+  }
+
+  /**
+   * Handles keys on the rocker: arrows, Home and End select a tab and move focus to it.
+   *
+   * @param event - The key press.
+   */
+  function onTabKey(event: KeyboardEvent) {
+    const next = tabForKey(event.key, FORMS.indexOf(mode), FORMS.length);
+    if (next === null) return;
+    event.preventDefault();
+    const form = FORMS[next] ?? mode;
+    show(form);
+    tabs.current[form]?.focus();
+  }
 
   /**
    * Runs a request while the buttons are disabled, turning a network failure into a message.
@@ -61,7 +157,7 @@ export default function Home({ transport, onEntered }: HomeProps) {
    * @param form - Which form the request belongs to.
    * @param run - The request; returns an error code to show, or null on success.
    */
-  async function attempt(form: Notice["form"], run: () => Promise<ErrorCode | null>) {
+  async function attempt(form: Form, run: () => Promise<ErrorCode | null>) {
     setNotice(null);
     setBusy(true);
     try {
@@ -75,122 +171,231 @@ export default function Home({ transport, onEntered }: HomeProps) {
   }
 
   /**
-   * Creates a Lobby.
+   * Opens the Lobby: with motion, a short flare first; without, straight away. Either way a polite message is announced.
    *
-   * @param event - The form submission.
+   * @param lobbyCode - The code of the Lobby to open.
    */
-  function create(event: FormEvent) {
-    event.preventDefault();
-    const name = createName.trim();
-    if (!name) return setNotice({ form: "create", ...NAME_NEEDED });
-    return attempt("create", async () => {
-      const result = await transport.create({ name, timing });
-      if (result.ok) onEntered(result.code);
-      return result.ok ? null : result.error;
-    });
+  function enter(lobbyCode: string) {
+    setEntering(true);
+    if (motionIsStillNow()) return onEntered(lobbyCode);
+    setFlaring(true);
+    enterTimer.current = window.setTimeout(() => onEntered(lobbyCode), FLARE_MS);
   }
 
   /**
-   * Joins a Lobby by code.
+   * Checks a form, and if it is fine, sends it. If not, shows the mistakes and focuses the first one to fix.
    *
-   * @param event - The form submission.
+   * @param form - Which form was submitted.
+   * @returns A handler for that form's submit event.
    */
-  function join(event: FormEvent) {
+  const submit = (form: Form) => (event: FormEvent) => {
     event.preventDefault();
-    const name = joinName.trim();
-    const upper = code.trim().toUpperCase();
-    if (!CODE_PATTERN.test(upper)) return setNotice({ form: "join", ...CODE_BAD });
-    if (!name) return setNotice({ form: "join", ...NAME_NEEDED });
+    if (busy || entering) return;
+    const found = form === "create" ? checkCreate(name) : checkJoin(code, name);
+    const first = firstToFix(found);
+    setProblems(found);
+    setNotice(null);
+    if (first) return focusField(first === "code" ? "join-code" : `${form}-name`);
+    const trimmed = name.trim();
+    if (form === "create") {
+      return attempt("create", async () => {
+        const result = await transport.create({ name: trimmed, timing });
+        if (result.ok) enter(result.code);
+        return result.ok ? null : result.error;
+      });
+    }
+    const upper = cleanCode(code.trim());
     return attempt("join", async () => {
-      const result = await transport.send(upper, { type: "join", name });
-      if (result.ok) onEntered(upper);
+      const result = await transport.send(upper, { type: "join", name: trimmed });
+      if (result.ok) enter(upper);
       return result.ok ? null : result.error;
     });
-  }
+  };
 
   /**
-   * Shows the alert for one form, if it has a problem.
+   * Builds the shared display name field for the form that is showing.
+   *
+   * @param form - The form the field sits in.
+   * @returns The labelled field with its mistake, if any.
+   */
+  const nameField = (form: Form) => {
+    const errorId = `${ids}-${form}-name-error`;
+    return (
+      <div className="field">
+        <label htmlFor={`${form}-name`}>Your display name</label>
+        <input
+          id={`${form}-name`}
+          ref={(element) => {
+            fields.current[`${form}-name`] = element;
+          }}
+          value={name}
+          maxLength={NAME_MAX}
+          autoComplete="nickname"
+          aria-invalid={problems.name ? true : undefined}
+          aria-describedby={problems.name ? errorId : undefined}
+          onChange={(event) => {
+            setName(event.target.value);
+            setProblems((old) => ({ ...old, name: undefined }));
+          }}
+        />
+        {problems.name ? <FieldError id={errorId} message={problems.name} /> : null}
+      </div>
+    );
+  };
+
+  /**
+   * Shows the alert for one form, if the game refused it.
    *
    * @param form - Which form to show the alert for.
    * @returns The alert, or nothing.
    */
-  const alertFor = (form: Notice["form"]) =>
-    notice?.form === form ? <Alert message={notice} /> : null;
+  const alertFor = (form: Form) => (notice?.form === form ? <Alert message={notice} /> : null);
+
+  const locked = busy || entering;
+  const codeHintId = `${ids}-code-hint`;
+  const codeErrorId = `${ids}-code-error`;
 
   return (
-    <div className="home" data-hydrated={hydrated}>
-      <section className="panel" aria-labelledby={`${ids}-create`}>
-        <h2 id={`${ids}-create`}>Create a Lobby</h2>
-        <form onSubmit={create} noValidate>
-          <label className="field" htmlFor="create-name">
-            Your display name
-            <input
-              id="create-name"
-              value={createName}
-              maxLength={NAME_MAX}
-              autoComplete="nickname"
-              onChange={(event) => setCreateName(event.target.value)}
-            />
-          </label>
-          <fieldset className="field">
-            <legend>Timing</legend>
-            <label>
-              <input
-                type="radio"
-                name="timing"
-                checked={timing === "standard"}
-                onChange={() => setTiming("standard")}
-              />{" "}
-              Standard
-            </label>
-            <label>
-              <input
-                type="radio"
-                name="timing"
-                checked={timing === "relaxed"}
-                onChange={() => setTiming("relaxed")}
-              />{" "}
-              Relaxed (every Deadline doubled)
-            </label>
-          </fieldset>
-          {alertFor("create")}
-          <button type="submit" className="button" disabled={busy}>
-            Create Lobby
-          </button>
-        </form>
-      </section>
-      <section className="panel" aria-labelledby={`${ids}-join`}>
-        <h2 id={`${ids}-join`}>Join a Lobby</h2>
-        <form onSubmit={join} noValidate>
-          <label className="field" htmlFor="join-code">
-            Lobby code
-            <input
-              id="join-code"
-              value={code}
-              maxLength={CODE_LENGTH}
-              autoCapitalize="characters"
-              autoComplete="off"
-              spellCheck={false}
-              className="code-input"
-              onChange={(event) => setCode(event.target.value.toUpperCase())}
-            />
-          </label>
-          <label className="field" htmlFor="join-name">
-            Your display name
-            <input
-              id="join-name"
-              value={joinName}
-              maxLength={NAME_MAX}
-              autoComplete="nickname"
-              onChange={(event) => setJoinName(event.target.value)}
-            />
-          </label>
-          {alertFor("join")}
-          <button type="submit" className="button" disabled={busy}>
-            Join Lobby
-          </button>
-        </form>
-      </section>
+    <div className="home" data-hydrated={hydrated} data-flare={flaring ? "true" : undefined}>
+      <div className="home-intro">
+        <h1>Run your own IPL season</h1>
+        <p className="home-lede">
+          Bid for players with your friends, pick your Playing XI and watch a full season play out.
+        </p>
+        <div className="trail">
+          <span className="trail-rail" aria-hidden="true">
+            <span className="trail-ball" />
+          </span>
+          <ol aria-label="How it works">
+            {STEPS.map((step, index) => (
+              <li key={step}>
+                <span className="step-number" aria-hidden="true">
+                  {index + 1}
+                </span>
+                {step}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+
+      <div className="home-card glass-raised">
+        <FieldMedal field={mode} />
+        <p className="field-caption">{FIELD_CAPTION[mode]}</p>
+        <div className="rocker" role="tablist" aria-label="Lobby" data-mode={mode}>
+          <span className="rocker-thumb" aria-hidden="true" />
+          {FORMS.map((form) => (
+            <button
+              key={form}
+              ref={(element) => {
+                tabs.current[form] = element;
+              }}
+              type="button"
+              role="tab"
+              id={`${ids}-tab-${form}`}
+              aria-selected={mode === form}
+              tabIndex={mode === form ? 0 : -1}
+              onClick={() => show(form)}
+              onKeyDown={onTabKey}
+            >
+              {TAB_LABEL[form]}
+            </button>
+          ))}
+        </div>
+
+        {mode === "create" ? (
+          <div role="tabpanel" aria-labelledby={`${ids}-tab-create`} className="home-panel">
+            <form onSubmit={submit("create")} noValidate>
+              {nameField("create")}
+              <fieldset className="timing">
+                <legend>Timing</legend>
+                {TIMING_CHOICES.map(([value, title, note]) => (
+                  <label key={value} className="timing-card">
+                    <input
+                      type="radio"
+                      name={`${ids}-timing`}
+                      value={value}
+                      checked={timing === value}
+                      onChange={() => setTiming(value)}
+                    />
+                    <span className="timing-title">{title}</span>
+                    <span className="timing-note">{note}</span>
+                  </label>
+                ))}
+              </fieldset>
+              {alertFor("create")}
+              <button type="submit" className="button home-submit" disabled={locked}>
+                Create Lobby
+              </button>
+            </form>
+            <p className="home-swap">
+              Have a code?{" "}
+              <button
+                type="button"
+                className="button-quiet"
+                onClick={() => {
+                  show("join");
+                  focusField("join-code");
+                }}
+              >
+                Join a Lobby
+              </button>
+            </p>
+          </div>
+        ) : (
+          <div role="tabpanel" aria-labelledby={`${ids}-tab-join`} className="home-panel">
+            <form onSubmit={submit("join")} noValidate>
+              <div className="field">
+                <label htmlFor="join-code">Lobby code</label>
+                <input
+                  id="join-code"
+                  ref={(element) => {
+                    fields.current["join-code"] = element;
+                  }}
+                  className="code-input"
+                  value={code}
+                  maxLength={CODE_LENGTH}
+                  inputMode="text"
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-invalid={problems.code ? true : undefined}
+                  aria-describedby={problems.code ? `${codeHintId} ${codeErrorId}` : codeHintId}
+                  onChange={(event) => {
+                    setCode(cleanCode(event.target.value));
+                    setProblems((old) => ({ ...old, code: undefined }));
+                  }}
+                />
+                <p id={codeHintId} className="field-hint">
+                  Six letters and numbers, such as T3A9Z2.
+                </p>
+                {problems.code ? <FieldError id={codeErrorId} message={problems.code} /> : null}
+              </div>
+              {nameField("join")}
+              {alertFor("join")}
+              <button type="submit" className="button home-submit" disabled={locked}>
+                Join Lobby
+              </button>
+            </form>
+            <p className="home-swap">
+              Starting fresh?{" "}
+              <button
+                type="button"
+                className="button-quiet"
+                onClick={() => {
+                  show("create");
+                  focusField("create-name");
+                }}
+              >
+                Create a Lobby
+              </button>
+            </p>
+          </div>
+        )}
+        <p role="status" className="home-status">
+          {entering ? ENTERING : ""}
+        </p>
+      </div>
     </div>
   );
 }

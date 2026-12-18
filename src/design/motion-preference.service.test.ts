@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MOTION_STORAGE_KEY,
+  motionIsStill,
   nextMotion,
   readMotion,
   startingMotion,
@@ -49,5 +50,20 @@ describe("readMotion", () => {
   it("reads the saved choice, and falls back to null when storage is blocked", () => {
     expect(readMotion(fakeStorage({ [MOTION_STORAGE_KEY]: "paused" }))).toBe("paused");
     expect(readMotion(fakeStorage({}, true))).toBeNull();
+  });
+});
+
+describe("motionIsStill", () => {
+  it("is still when the visitor paused motion, even if the system allows it", () => {
+    expect(motionIsStill("paused", false)).toBe(true);
+  });
+
+  it("is moving when the visitor pressed Resume, even if the system asks for less", () => {
+    expect(motionIsStill("running", true)).toBe(false);
+  });
+
+  it("follows the system setting when the visitor has not chosen", () => {
+    expect(motionIsStill(undefined, true)).toBe(true);
+    expect(motionIsStill(undefined, false)).toBe(false);
   });
 });

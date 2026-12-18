@@ -19,6 +19,7 @@ test.describe("create and join a Lobby in real browsers", () => {
     const friend = await (await browser.newContext()).newPage();
     await friend.goto("/");
     await expect(friend.locator("[data-hydrated=true]")).toBeVisible();
+    await friend.getByRole("tab", { name: "Join" }).click();
     await friend.getByLabel("Lobby code").fill(code.toLowerCase());
     await friend.locator("#join-name").fill("Ann");
     await friend.getByRole("button", { name: "Join Lobby" }).click();
@@ -40,6 +41,7 @@ test.describe("create and join a Lobby in real browsers", () => {
   }) => {
     await page.goto("/");
     await expect(page.locator("[data-hydrated=true]")).toBeVisible();
+    await page.getByRole("tab", { name: "Join" }).click();
     await page.getByLabel("Lobby code").fill("ZZZ999");
     await page.locator("#join-name").fill("Ann");
     await page.keyboard.press("Enter");

@@ -11,3 +11,8 @@ test("writes the design gallery at the five review widths", async ({ page }) => 
   const files = await shootAllWidths(page, "/design", "design");
   expect(files).toHaveLength(5);
 });
+
+test("writes Home at the five review widths", async ({ page }) => {
+  const files = await shootAllWidths(page, "/", "home");
+  expect(files).toHaveLength(5);
+});

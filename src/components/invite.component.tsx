@@ -49,7 +49,6 @@ export default function Invite({ code }: InviteProps) {
       <span className="visually-hidden">Lobby code: {spellCode(code)}</span>
       <span className="code-plate code" aria-hidden="true">
         {[...code].map((character, position) => (
-          // The code never reorders, so the position is a stable key.
           // biome-ignore lint/suspicious/noArrayIndexKey: a code can repeat a character
           <span key={position}>{character}</span>
         ))}

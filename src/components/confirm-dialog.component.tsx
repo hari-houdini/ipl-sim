@@ -31,15 +31,15 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const cancel = useRef<HTMLButtonElement>(null);
+  const dialogElement = useRef<HTMLDialogElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const element = dialog.current;
+    const element = dialogElement.current;
     if (!element || !open) return;
     const opener = document.activeElement as HTMLElement | null;
     element.showModal();
-    cancel.current?.focus();
+    cancelButton.current?.focus();
     return () => {
       if (element.open) element.close();
       opener?.focus();
@@ -48,7 +48,7 @@ export default function ConfirmDialog({
 
   return (
     <dialog
-      ref={dialog}
+      ref={dialogElement}
       className="confirm-dialog"
       aria-labelledby="confirm-dialog-title"
       onCancel={(event) => {
@@ -63,7 +63,7 @@ export default function ConfirmDialog({
         <button type="button" className="button button-danger" onClick={onConfirm}>
           {confirmLabel}
         </button>
-        <button ref={cancel} type="button" className="button-secondary" onClick={onCancel}>
+        <button ref={cancelButton} type="button" className="button-secondary" onClick={onCancel}>
           Cancel
         </button>
       </div>

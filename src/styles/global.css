@@ -1296,6 +1296,9 @@ html[data-motion="paused"] .live::after {
 /* Lobby: a rail (code, invite, Participants) beside the main area from tablet width up, one column on phones.
    The rail comes first in the page, so reading order and focus order match the picture. */
 .lobby {
+  --row-sheen-duration: 7s;
+  --shackle-delay: 0.4s;
+  --stagger: 80ms;
   display: grid;
   gap: var(--space-4);
 }
@@ -1439,34 +1442,34 @@ html[data-motion="paused"] .live::after {
 }
 /* The entrance staggers by position; inline styles are blocked by the page's content security policy. */
 .row:nth-child(2) {
-  animation-delay: 80ms;
+  animation-delay: calc(var(--stagger) * 1);
 }
 .row:nth-child(3) {
-  animation-delay: 160ms;
+  animation-delay: calc(var(--stagger) * 2);
 }
 .row:nth-child(4) {
-  animation-delay: 240ms;
+  animation-delay: calc(var(--stagger) * 3);
 }
 .row:nth-child(5) {
-  animation-delay: 320ms;
+  animation-delay: calc(var(--stagger) * 4);
 }
 .row:nth-child(n + 6) {
-  animation-delay: 400ms;
+  animation-delay: calc(var(--stagger) * 5);
 }
 .code-plate span:nth-child(2) {
-  animation-delay: 60ms;
+  animation-delay: calc(var(--stagger) * 0.75);
 }
 .code-plate span:nth-child(3) {
-  animation-delay: 120ms;
+  animation-delay: calc(var(--stagger) * 1.5);
 }
 .code-plate span:nth-child(4) {
-  animation-delay: 180ms;
+  animation-delay: calc(var(--stagger) * 2.25);
 }
 .code-plate span:nth-child(5) {
-  animation-delay: 240ms;
+  animation-delay: calc(var(--stagger) * 3);
 }
 .code-plate span:nth-child(6) {
-  animation-delay: 300ms;
+  animation-delay: calc(var(--stagger) * 3.75);
 }
 @keyframes row-rise {
   from {
@@ -1493,7 +1496,7 @@ html[data-motion="paused"] .live::after {
     transparent 60%
   );
   transform: translateX(-120%);
-  animation: row-sheen 7s ease-in-out infinite;
+  animation: row-sheen var(--row-sheen-duration) ease-in-out infinite;
 }
 @keyframes row-sheen {
   0%,
@@ -1560,7 +1563,7 @@ html[data-motion="paused"] .live::after {
 .shackle {
   transform-origin: 50% 100%;
   animation: lock-shut var(--motion-slow) var(--motion-ease) both;
-  animation-delay: 0.4s;
+  animation-delay: var(--shackle-delay);
 }
 @keyframes lock-shut {
   from {
@@ -1628,16 +1631,22 @@ html[data-motion="paused"] .live::after {
 }
 @media (forced-colors: active) {
   .row,
-  .row-trash {
+  .row-trash,
+  .franchise-pill,
+  .row-badge,
+  .confirm-dialog,
+  .button-danger {
     backdrop-filter: none;
     background: Canvas;
-    border-color: CanvasText;
+    border: 1px solid CanvasText;
     color: CanvasText;
+    forced-color-adjust: auto;
+  }
+  .watermark {
+    display: none;
   }
 }
-:where(html[data-motion="paused"]) :is(.row, .row-glass::after, .shackle, .code-plate span) {
-  animation: none;
-}
+:where(html[data-motion="paused"]) :is(.row, .shackle, .code-plate span),
 :where(html[data-motion="paused"]) .row-glass::after {
   animation: none;
 }

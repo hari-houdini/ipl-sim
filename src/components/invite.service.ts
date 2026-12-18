@@ -22,9 +22,9 @@ export function inviteLink(origin: string, code: string): string {
 /**
  * Says whether the browser can open its share sheet (many desktop browsers cannot).
  *
- * @param nav - The browser's `navigator`, or something shaped like it.
+ * @param browser - The browser's `navigator`, or something shaped like it.
  * @returns True when `share` exists.
  */
-export function canShare(nav: { share?: unknown }): boolean {
-  return typeof nav.share === "function";
+export function canShare(browser: { share?: unknown }): boolean {
+  return typeof browser.share === "function";
 }

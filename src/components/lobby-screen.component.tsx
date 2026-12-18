@@ -187,7 +187,9 @@ export default function LobbyScreen({
           </p>
         </section>
         <section aria-labelledby="people-heading">
-          <h2 id="people-heading">Participants</h2>
+          <h2 id="people-heading" tabIndex={-1}>
+            Participants
+          </h2>
           <ul aria-label="Participants" className="sheet">
             {snapshot.participants.map((person) => (
               <ParticipantRow
@@ -195,7 +197,7 @@ export default function LobbyScreen({
                 person={person}
                 isYou={person.id === snapshot.you}
                 canRemove={Boolean(me?.isAdmin) && !started && person.id !== snapshot.you}
-                onRemove={(removing) => setRemoving({ id: removing.id, name: removing.name })}
+                onRemove={(person) => setRemoving({ id: person.id, name: person.name })}
                 extra={
                   snapshot.phase === "auction"
                     ? `${formatLakh(person.purseLakh)}, ${person.squad.length} of ${SQUAD_SIZE}`
@@ -263,11 +265,13 @@ export default function LobbyScreen({
       </div>
       <ConfirmDialog
         open={removing !== null}
-        title={`Remove ${removing?.name ?? ""}?`}
+        title={removing ? `Remove ${removing.name}?` : ""}
         confirmLabel="Remove"
         onConfirm={() => {
           if (removing) act({ type: "remove", id: removing.id });
           setRemoving(null);
+          // The row and its trash button are about to go, so put focus on the list's heading instead of losing it.
+          document.getElementById("people-heading")?.focus();
         }}
         onCancel={() => setRemoving(null)}
       >

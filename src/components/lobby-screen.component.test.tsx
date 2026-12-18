@@ -122,6 +122,14 @@ describe("who sees which controls", () => {
     await waitFor(() => expect(screen.queryByText("Ann")).toBeNull());
   });
 
+  it("moves focus to the Participants heading after a removal, so it is not lost", async () => {
+    const hub = lobbyWithAnn();
+    show(hub, "host");
+    fireEvent.click(await screen.findByRole("button", { name: "Remove Ann" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Participants")));
+  });
+
   it("keeps a Participant when the Admin cancels the removal", async () => {
     const hub = lobbyWithAnn();
     show(hub, "host");

@@ -1,5 +1,14 @@
 import { expect, type Page, test } from "@playwright/test";
 
+/** Where the red, green and blue pairs start inside a `#rrggbb` string. */
+const HEX_CHANNEL_STARTS = [1, 3, 5];
+
+/** A colour channel is written with two hex digits. */
+const HEX_DIGITS_PER_CHANNEL = 2;
+
+/** Hexadecimal is base 16. */
+const HEX_RADIX = 16;
+
 /**
  * Reads the colour the ambient background is currently using.
  *
@@ -20,7 +29,9 @@ const accent = (page: Page) =>
  * @returns The same colour as `rgb(47, 158, 99)`.
  */
 const asRgb = (hex: string) =>
-  `rgb(${[1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16)).join(", ")})`;
+  `rgb(${HEX_CHANNEL_STARTS.map((start) =>
+    Number.parseInt(hex.slice(start, start + HEX_DIGITS_PER_CHANNEL), HEX_RADIX),
+  ).join(", ")})`;
 
 /**
  * Sets the attributes a page would set on its root element.
@@ -94,5 +105,9 @@ test.describe("ambient background", () => {
       return { animation: floor.animationName, display: floor.display };
     });
     expect(state).toEqual({ animation: "none", display: "block" });
+    // The accent fade is motion too: Locking a Franchise changes the colour at once.
+    expect(
+      await page.evaluate(() => getComputedStyle(document.documentElement).transitionDuration),
+    ).toBe("0s");
   });
 });

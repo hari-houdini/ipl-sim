@@ -644,6 +644,9 @@ a {
 html[data-motion="paused"] .ambient-floor {
   animation: none;
 }
+html[data-motion="paused"] {
+  transition: none;
+}
 html[data-motion="paused"] .live::after {
   display: none;
 }

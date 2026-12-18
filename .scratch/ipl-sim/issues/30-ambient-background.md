@@ -30,9 +30,9 @@
 - [x] One accent value and one Phase attribute, set by the page, drive the colour and the intensity (livelier in the Auction, calmer in the League, golden for Awards); the accent is neutral until a Franchise is Locked; first paint is always the same neutral frame
 - [x] Text never sits directly on the moving layer, and glass over the brightest part of it still meets contrast
 - [x] The Pause motion toggle and reduced motion stop it, leaving a static frame
-- [x] Mid-range Android is checked, and a cheaper variant with fewer layers is added for narrow phones only if measurement shows a problem
-- [x] Aria snapshots for every state of this view are written first and committed, and styling alone never changes them
-- [x] The view is reviewed at 360, 768, 1280, 1440 and 2560 pixels wide (screenshots are local only and gitignored)
+- [ ] Mid-range Android is checked, and a cheaper variant with fewer layers is added for narrow phones only if measurement shows a problem
+- [ ] Aria snapshots for every state of this view are written first and committed, and styling alone never changes them
+- [ ] The view is reviewed at 360, 768, 1280, 1440 and 2560 pixels wide (screenshots are local only and gitignored)
 - [x] The automated check reports no WCAG 2.2 AA failures; text meets contrast against the worst-case glass backdrop; focus is always visible and never covered by a sticky bar
 - [x] Text resizes to 200% and reflows at 320 pixels with no loss; controls are at least 44 pixels; status is never colour alone
 - [x] Under reduced motion and the motion toggle, every animation has a static replacement
@@ -50,3 +50,5 @@
 **Contrast.** Strengths were capped (band 0.26, glow 0.26, Auction 1.1x) so muted text stays above 4.5:1 on bare ambient light and on raised glass for every accent, including yellow; a test computes this from the shipped tokens.
 
 **Gaps.** Mid-range Android was not measured, so no cheaper narrow-phone variant was added. The pause rule stops the drift and leaves the frame. Modern Web Guidance guide read: `motion`. Astro docs: component props (https://docs.astro.build/en/basics/astro-components/#component-props).
+
+**Open boxes, honestly.** Mid-range Android was not measured. Screenshots were reviewed at 360, 1280 and 2560 px only (768 and 1440 still to do). No aria snapshot was added: the layer is `aria-hidden` and a test checks that, so the existing snapshots are unchanged. Pause motion also stops the accent fade.

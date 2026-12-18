@@ -66,6 +66,9 @@ function contrast(a: string, b: string): number {
 /** Where the red, green and blue pairs start inside a `#rrggbb` string. */
 const HEX_CHANNEL_STARTS = [1, 3, 5];
 
+/** A colour channel is written with two hex digits. */
+const HEX_DIGITS_PER_CHANNEL = 2;
+
 /** Hexadecimal is base 16. */
 const HEX_RADIX = 16;
 
@@ -83,9 +86,9 @@ const PERCENT = 100;
 function mixHex(top: string, below: string, share: number): string {
   return `#${HEX_CHANNEL_STARTS.map((start) => {
     const mixed =
-      Number.parseInt(top.slice(start, start + 2), HEX_RADIX) * share +
-      Number.parseInt(below.slice(start, start + 2), HEX_RADIX) * (1 - share);
-    return Math.round(mixed).toString(HEX_RADIX).padStart(2, "0");
+      Number.parseInt(top.slice(start, start + HEX_DIGITS_PER_CHANNEL), HEX_RADIX) * share +
+      Number.parseInt(below.slice(start, start + HEX_DIGITS_PER_CHANNEL), HEX_RADIX) * (1 - share);
+    return Math.round(mixed).toString(HEX_RADIX).padStart(HEX_DIGITS_PER_CHANNEL, "0");
   }).join("")}`;
 }
 
@@ -141,7 +144,7 @@ describe("design foundation", () => {
         const mixed =
           Number.parseInt(tint.slice(channelStart, channelStart + 2), HEX_RADIX) * share +
           Number.parseInt(worst.slice(channelStart, channelStart + 2), HEX_RADIX) * (1 - share);
-        return Math.round(mixed).toString(HEX_RADIX).padStart(2, "0");
+        return Math.round(mixed).toString(HEX_RADIX).padStart(HEX_DIGITS_PER_CHANNEL, "0");
       }).join("")}`;
       for (const text of ["color-text", "color-text-muted", "color-link"]) {
         expect(
@@ -170,12 +173,12 @@ describe("design foundation", () => {
     const raised = token(css, "glass-raised-tint");
     const share = Number(css.match(/--glass-raised-opacity:\s*(\d+)%/)?.[1]) / PERCENT;
     const strength = Math.max(
-      ...[...css.matchAll(/--ambient-strength:\s*([\d.]+)/g)].map((m) => Number(m[1])),
+      ...[...css.matchAll(/--ambient-strength:\s*([\d.]+)/g)].map((match) => Number(match[1])),
     );
     const band = Number(css.match(/--ambient-band:\s*([\d.]+)/)?.[1]);
     const glow = Number(css.match(/--ambient-glow:\s*([\d.]+)/)?.[1]);
     const accents = [
-      ...ACCENTS.map((n) => token(css, `accent-${n}`)),
+      ...ACCENTS.map((name) => token(css, `accent-${name}`)),
       token(css, "ambient-neutral"),
       token(css, "ambient-gold"),
     ];
@@ -205,6 +208,12 @@ describe("design foundation", () => {
         ).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
       }
     }
+  });
+
+  it("keeps the neutral ambient colour the same in the registered property and the token", async () => {
+    const { css } = await load("/design");
+    const initial = css.match(/initial-value:\s*(#[0-9a-fA-F]{3,6})/)?.[1]?.toLowerCase();
+    expect(initial).toBe(token(css, "ambient-neutral").toLowerCase());
   });
 
   it("drifts the floodlit stripes at the agreed pace and stops them for forced colours", async () => {

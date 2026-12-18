@@ -11,16 +11,19 @@ import { advanceBlockReason, stageIsOver } from "./advance-rule.service";
 import Alert from "./alert.component";
 import AuctionLot from "./auction-lot.component";
 import { championOf } from "./bracket.service";
+import ConfirmDialog from "./confirm-dialog.component";
 import { useCountdown } from "./countdown.service";
 import DeadlineCountdown from "./deadline-countdown.component";
 import Eliminators from "./eliminators.component";
 import FranchisePicker from "./franchise-picker.component";
 import { useHydrated } from "./hydration.service";
+import Invite from "./invite.component";
 import League from "./league.component";
 import { type FriendlyMessage, LEFT_MESSAGE, messageFor } from "./lobby-error-message.service";
 import type { LobbyTransport } from "./lobby-transport.types";
 import { applyDeltas, describeChanges } from "./lobby-view.service";
 import { formatLakh } from "./money.service";
+import ParticipantRow from "./participant-row.component";
 import PlayingXi from "./playing-xi.component";
 import SquadView from "./squad-view.component";
 import WaitingForAdmin from "./waiting-for-admin.component";
@@ -79,6 +82,7 @@ export default function LobbyScreen({
   const [paused, setPaused] = useState(false);
   const [problem, setProblem] = useState<FriendlyMessage | null>(null);
   const [joinName, setJoinName] = useState("");
+  const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   const latest = useRef<Snapshot | null>(null);
   const wasParticipant = useRef(false);
   const remaining = useCountdown(snapshot?.deadlineAt ?? null, snapshot?.serverNow ?? 0, {
@@ -173,96 +177,106 @@ export default function LobbyScreen({
   const timing =
     snapshot.timing === "relaxed" ? "Relaxed timing (Deadlines doubled)" : "Standard timing";
   return (
-    <div data-hydrated={hydrated}>
-      <p className="muted">
-        Lobby code <strong className="code">{snapshot.code}</strong>. Share it with friends so they
-        can join.
-      </p>
-      <p>
-        {timing}. {snapshot.participants.length} of {snapshot.capacity} places taken.
-      </p>
-      {offline ? <p className="muted">Reconnecting…</p> : null}
-      <p role="status" className="visually-hidden">
-        {paused ? "" : announcement}
-      </p>
-      {snapshot.phase === "auction" ? (
-        <p>
-          <button
-            type="button"
-            className="button button-quiet"
-            aria-pressed={paused}
-            onClick={() => setPaused(!paused)}
-          >
-            {paused ? "Resume announcements" : "Pause announcements"}
-          </button>
+    <div data-hydrated={hydrated} className="lobby">
+      <div className="lobby-rail">
+        <section className="glass-panel lobby-invite" aria-labelledby="code-heading">
+          <h2 id="code-heading">Lobby code</h2>
+          <Invite code={snapshot.code} />
+          <p>
+            {timing}. {snapshot.participants.length} of {snapshot.capacity} places taken.
+          </p>
+        </section>
+        <section aria-labelledby="people-heading">
+          <h2 id="people-heading" tabIndex={-1}>
+            Participants
+          </h2>
+          <ul aria-label="Participants" className="sheet">
+            {snapshot.participants.map((person) => (
+              <ParticipantRow
+                key={person.id}
+                person={person}
+                isYou={person.id === snapshot.you}
+                canRemove={Boolean(me?.isAdmin) && !started && person.id !== snapshot.you}
+                onRemove={(person) => setRemoving({ id: person.id, name: person.name })}
+                extra={
+                  snapshot.phase === "auction"
+                    ? `${formatLakh(person.purseLakh)}, ${person.squad.length} of ${SQUAD_SIZE}`
+                    : undefined
+                }
+              />
+            ))}
+          </ul>
+        </section>
+      </div>
+      <div className="lobby-main">
+        {offline ? <p className="muted">Reconnecting…</p> : null}
+        <p role="status" className="visually-hidden">
+          {paused ? "" : announcement}
         </p>
-      ) : null}
-      <section className="panel" aria-labelledby="people-heading">
-        <h2 id="people-heading">Participants</h2>
-        <ul aria-label="Participants" className="people">
-          {snapshot.participants.map((person) => (
-            <li key={person.id}>
-              <span>{person.name}</span>
-              {person.id === snapshot.you ? <span className="muted"> (you)</span> : null}
-              {person.isAdmin ? <span className="badge">Admin</span> : null}
-              {person.isBot ? <span className="badge">Bot</span> : null}
-              {person.locked ? <span className="muted"> Locked {person.franchise}</span> : null}
-              {snapshot.phase === "auction" ? (
-                <span className="muted">
-                  {" "}
-                  {formatLakh(person.purseLakh)}, {person.squad.length} of {SQUAD_SIZE}
-                </span>
-              ) : null}
-              {me?.isAdmin && !started && person.id !== snapshot.you ? (
-                <button
-                  type="button"
-                  className="button button-quiet"
-                  onClick={() => act({ type: "remove", id: person.id })}
-                >
-                  Remove {person.name}
-                </button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </section>
-      {problem ? <Alert message={problem} /> : null}
-      {!me ? (
-        started ? (
-          <Alert message={messageFor("lobby_started")} />
-        ) : (
-          <JoinForm
-            name={joinName}
-            onName={setJoinName}
-            onJoin={() => act({ type: "join", name: joinName.trim() })}
-          />
-        )
-      ) : (
-        <>
-          <StageSection
-            snapshot={snapshot}
-            isAdmin={me.isAdmin}
-            remainingMs={remaining}
-            onAdvance={() => act({ type: "advance" })}
-            onLock={(franchise) => act({ type: "lock", franchise })}
-            onUnlock={() => act({ type: "unlock" })}
-            onBid={(lot, amountLakh) => act({ type: "bid", lot, amountLakh })}
-            onLockXi={(xi, impactPlayer) => act({ type: "setXI", xi, impactPlayer })}
-            onVoteSkip={() => act({ type: "voteSkip" })}
-            now={now}
-            tickMs={clockTickMs}
-          />
+        {snapshot.phase === "auction" ? (
           <p>
             <button
               type="button"
               className="button button-quiet"
-              onClick={() => act({ type: "leave" })}
+              aria-pressed={paused}
+              onClick={() => setPaused(!paused)}
             >
-              Leave Lobby
+              {paused ? "Resume announcements" : "Pause announcements"}
             </button>
           </p>
-        </>
-      )}
+        ) : null}
+        {problem ? <Alert message={problem} /> : null}
+        {!me ? (
+          started ? (
+            <Alert message={messageFor("lobby_started")} />
+          ) : (
+            <JoinForm
+              name={joinName}
+              onName={setJoinName}
+              onJoin={() => act({ type: "join", name: joinName.trim() })}
+            />
+          )
+        ) : (
+          <>
+            <StageSection
+              snapshot={snapshot}
+              isAdmin={me.isAdmin}
+              remainingMs={remaining}
+              onAdvance={() => act({ type: "advance" })}
+              onLock={(franchise) => act({ type: "lock", franchise })}
+              onUnlock={() => act({ type: "unlock" })}
+              onBid={(lot, amountLakh) => act({ type: "bid", lot, amountLakh })}
+              onLockXi={(xi, impactPlayer) => act({ type: "setXI", xi, impactPlayer })}
+              onVoteSkip={() => act({ type: "voteSkip" })}
+              now={now}
+              tickMs={clockTickMs}
+            />
+            <p>
+              <button
+                type="button"
+                className="button button-quiet"
+                onClick={() => act({ type: "leave" })}
+              >
+                Leave Lobby
+              </button>
+            </p>
+          </>
+        )}
+      </div>
+      <ConfirmDialog
+        open={removing !== null}
+        title={removing ? `Remove ${removing.name}?` : ""}
+        confirmLabel="Remove"
+        onConfirm={() => {
+          if (removing) act({ type: "remove", id: removing.id });
+          setRemoving(null);
+          // The row and its trash button are about to go, so put focus on the list's heading instead of losing it.
+          document.getElementById("people-heading")?.focus();
+        }}
+        onCancel={() => setRemoving(null)}
+      >
+        They leave the Lobby and can join again with the code.
+      </ConfirmDialog>
     </div>
   );
 }

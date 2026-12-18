@@ -12,7 +12,7 @@ test.describe("create and join a Lobby in real browsers", () => {
     await host.getByRole("radio", { name: /Relaxed/ }).check();
     await host.getByRole("button", { name: "Create Lobby" }).click();
     await expect(host.getByText(/Relaxed timing/)).toBeVisible();
-    const code = (await host.locator(".code").textContent()) ?? "";
+    const code = (await host.locator(".code-plate").textContent()) ?? "";
     expect(code).toMatch(/^[A-Z2-9]{6}$/);
     await expect(host.getByRole("button", { name: "Start game" })).toBeVisible();
 
@@ -33,6 +33,10 @@ test.describe("create and join a Lobby in real browsers", () => {
       .analyze();
     expect(audit.violations.map((violation) => violation.id)).toEqual([]);
     await host.getByRole("button", { name: "Remove Ann" }).click();
+    await host
+      .getByRole("dialog", { name: "Remove Ann?" })
+      .getByRole("button", { name: "Remove" })
+      .click();
     await expect(friend.getByRole("alert")).toContainText("removed you");
   });
 
@@ -58,7 +62,7 @@ test.describe("moving on from the Lobby", () => {
     await expect(host.locator("[data-hydrated=true]")).toBeVisible();
     await host.locator("#create-name").fill("Hari");
     await host.getByRole("button", { name: "Create Lobby" }).click();
-    const code = (await host.locator(".code").textContent()) ?? "";
+    const code = (await host.locator(".code-plate").textContent()) ?? "";
 
     const friend = await (await browser.newContext()).newPage();
     await friend.goto(`/lobby/${code}`);
@@ -100,7 +104,7 @@ test.describe("dropping out", () => {
     await expect(host.locator("[data-hydrated=true]")).toBeVisible();
     await host.locator("#create-name").fill("Hari");
     await host.getByRole("button", { name: "Create Lobby" }).click();
-    const code = (await host.locator(".code").textContent()) ?? "";
+    const code = (await host.locator(".code-plate").textContent()) ?? "";
 
     const friend = await (await browser.newContext()).newPage();
     await friend.goto(`/lobby/${code}`);
@@ -122,7 +126,7 @@ test.describe("dropping out", () => {
       .analyze();
     expect(audit.violations.map((violation) => violation.id)).toEqual([]);
 
-    await expect(host.getByText("Bot", { exact: true })).toBeVisible();
+    await expect(host.getByText("Bot", { exact: true })).toHaveCount(0);
     await host.getByRole("button", { name: "Leave Lobby" }).click();
     await expect(host.getByText(/A Bot has taken over your Franchise/)).toBeVisible();
     await friend.goto(`/lobby/${code}`);
@@ -139,7 +143,7 @@ test.describe("Franchise selection", () => {
     await expect(host.locator("[data-hydrated=true]")).toBeVisible();
     await host.locator("#create-name").fill("Hari");
     await host.getByRole("button", { name: "Create Lobby" }).click();
-    const code = (await host.locator(".code").textContent()) ?? "";
+    const code = (await host.locator(".code-plate").textContent()) ?? "";
 
     const friend = await (await browser.newContext()).newPage();
     await friend.goto(`/lobby/${code}`);
@@ -188,7 +192,7 @@ test.describe("the Auction", () => {
     await expect(host.locator("[data-hydrated=true]")).toBeVisible();
     await host.locator("#create-name").fill("Hari");
     await host.getByRole("button", { name: "Create Lobby" }).click();
-    const code = (await host.locator(".code").textContent()) ?? "";
+    const code = (await host.locator(".code-plate").textContent()) ?? "";
 
     const friend = await (await browser.newContext()).newPage();
     await friend.goto(`/lobby/${code}`);

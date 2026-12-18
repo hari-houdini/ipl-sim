@@ -13,7 +13,7 @@ import {
  * @param button - The Pause motion button.
  * @param state - The state to show.
  */
-function show(button: HTMLButtonElement, state: MotionState): void {
+function applyMotionState(button: HTMLButtonElement, state: MotionState): void {
   document.documentElement.dataset.motion = state;
   button.setAttribute("aria-pressed", String(state === "paused"));
   button.textContent = state === "paused" ? "Resume motion" : "Pause motion";
@@ -41,10 +41,10 @@ export function initMotionToggle(): void {
     readMotion(storage),
     matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  show(button, state);
+  applyMotionState(button, state);
   button.addEventListener("click", () => {
     state = nextMotion(state);
     saveMotion(storage, state);
-    show(button, state);
+    applyMotionState(button, state);
   });
 }

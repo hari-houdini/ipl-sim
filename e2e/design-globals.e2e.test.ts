@@ -30,6 +30,23 @@ test.describe("Pause motion", () => {
     );
   });
 
+  test("lets Resume motion override the system reduced-motion setting", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/design");
+    await page.getByRole("button", { name: "Resume motion" }).click();
+    const name = await page.evaluate(
+      () => getComputedStyle(document.body, "::before").animationName,
+    );
+    expect(name).toBe("stripes");
+  });
+
+  test("keeps button press feedback while motion is paused", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/design");
+    await page.getByRole("button", { name: "Pause motion" }).click();
+    await expect(page.locator(".button").first()).not.toHaveCSS("transition-duration", "0s");
+  });
+
   test("keeps the background moving by default", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/design");
@@ -63,10 +80,10 @@ test.describe("layout and sizing", () => {
   test("makes every button, field and select at least 44 pixels", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 900 });
     await page.goto("/design");
-    const sizes = await page.locator("button, input, select").evaluateAll((els) =>
-      els.map((el) => ({
-        width: el.getBoundingClientRect().width,
-        height: el.getBoundingClientRect().height,
+    const sizes = await page.locator("button, input, select").evaluateAll((elements) =>
+      elements.map((element) => ({
+        width: element.getBoundingClientRect().width,
+        height: element.getBoundingClientRect().height,
       })),
     );
     for (const size of sizes) {
@@ -93,9 +110,9 @@ test.describe("glass", () => {
     await page.goto("/design");
     const deepest = await page.evaluate(() => {
       let deepest = 0;
-      for (const el of document.querySelectorAll("*")) {
+      for (const element of document.querySelectorAll("*")) {
         let layers = 0;
-        for (let node: Element | null = el; node; node = node.parentElement) {
+        for (let node: Element | null = element; node; node = node.parentElement) {
           if (getComputedStyle(node).backdropFilter !== "none") layers += 1;
         }
         deepest = Math.max(deepest, layers);
@@ -113,7 +130,7 @@ test.describe("glass", () => {
     const filter = await page
       .locator(".glass-panel")
       .first()
-      .evaluate((el) => getComputedStyle(el).backdropFilter);
+      .evaluate((element) => getComputedStyle(element).backdropFilter);
     expect(filter).toBe("none");
   });
 
@@ -122,7 +139,7 @@ test.describe("glass", () => {
     const filter = await page
       .locator(".glass-raised")
       .first()
-      .evaluate((el) => getComputedStyle(el).backdropFilter);
+      .evaluate((element) => getComputedStyle(element).backdropFilter);
     expect(filter).toContain("blur");
   });
 });

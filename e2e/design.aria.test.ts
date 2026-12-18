@@ -58,4 +58,18 @@ test.describe("design gallery accessibility tree", () => {
           - paragraph: "Phase: Auction to Squad"
     `);
   });
+
+  test("keeps the shell header: brand, Pause motion button and notice", async ({ page }) => {
+    await page.goto("/design");
+    await expect(page.locator("header")).toMatchAriaSnapshot(`
+      - banner:
+        - text: IPL Sim
+        - button "Pause motion"
+        - paragraph:
+          - strong: Unofficial fan project.
+          - text: Not affiliated with, endorsed by or connected to the IPL, the BCCI, any franchise or any player. Names are used as text only.
+          - link "Takedown and data":
+            - /url: /takedown
+    `);
+  });
 });

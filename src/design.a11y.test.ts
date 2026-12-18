@@ -63,6 +63,18 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** Where the red, green and blue pairs start inside a `#rrggbb` string. */
+const HEX_CHANNEL_STARTS = [1, 3, 5];
+
+/** Hexadecimal is base 16. */
+const HEX_RADIX = 16;
+
+/** Converts a percentage to a fraction. */
+const PERCENT = 100;
+
+/** WCAG AA contrast for normal text. */
+const MIN_TEXT_CONTRAST = 4.5;
+
 /** The accent token names under test: one per Franchise code plus the neutral fallback. */
 const ACCENTS = [...ACCENTED_FRANCHISE_CODES.map((c) => c.toLowerCase()), "default"];
 
@@ -105,21 +117,20 @@ describe("design foundation", () => {
     const worst = token(css, "backdrop-worst");
     for (const tier of ["panel", "raised"]) {
       const tint = token(css, `glass-${tier}-tint`);
-      const share = Number(css.match(new RegExp(`--glass-${tier}-opacity:\\s*(\\d+)%`))?.[1]) / 100;
+      const share =
+        Number(css.match(new RegExp(`--glass-${tier}-opacity:\\s*(\\d+)%`))?.[1]) / PERCENT;
       // Blend the tint over the worst-case backdrop the way the browser does.
-      const blended = `#${[1, 3, 5]
-        .map((i) => {
-          const mixed =
-            Number.parseInt(tint.slice(i, i + 2), 16) * share +
-            Number.parseInt(worst.slice(i, i + 2), 16) * (1 - share);
-          return Math.round(mixed).toString(16).padStart(2, "0");
-        })
-        .join("")}`;
+      const blended = `#${HEX_CHANNEL_STARTS.map((channelStart) => {
+        const mixed =
+          Number.parseInt(tint.slice(channelStart, channelStart + 2), HEX_RADIX) * share +
+          Number.parseInt(worst.slice(channelStart, channelStart + 2), HEX_RADIX) * (1 - share);
+        return Math.round(mixed).toString(HEX_RADIX).padStart(2, "0");
+      }).join("")}`;
       for (const text of ["color-text", "color-text-muted", "color-link"]) {
         expect(
           contrast(token(css, text), blended),
           `${text} on ${tier} glass`,
-        ).toBeGreaterThanOrEqual(4.5);
+        ).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
       }
     }
   });

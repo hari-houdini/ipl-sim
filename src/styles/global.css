@@ -122,7 +122,6 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font: var(--text-base) / 1.5 var(--font-body);
-  font-variant-numeric: tabular-nums;
   accent-color: var(--color-accent);
   caret-color: var(--color-accent);
   scrollbar-color: var(--color-border) var(--color-bg);
@@ -515,11 +514,12 @@ a {
   animation: live-pulse 1.8s ease-out infinite;
 }
 
-/* Reduced motion: no animation or transition; state changes are instant. */
+/* Reduced motion: no animation or transition; state changes are instant. A visitor who presses
+   Resume motion (data-motion="running") has chosen otherwise, so their choice wins. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  :root:not([data-motion="running"]) *,
+  :root:not([data-motion="running"]) *::before,
+  :root:not([data-motion="running"]) *::after {
     /* biome-ignore lint/complexity/noImportantStyles: the user's motion preference must beat every component style */
     animation: none !important;
     /* biome-ignore lint/complexity/noImportantStyles: the user's motion preference must beat every component style */
@@ -528,14 +528,13 @@ a {
     scroll-behavior: auto !important;
   }
 }
-/* The same, when the visitor presses Pause motion in the shell. */
-html[data-motion="paused"] *,
-html[data-motion="paused"] *::before,
-html[data-motion="paused"] *::after {
-  /* biome-ignore lint/complexity/noImportantStyles: the visitor's choice must beat every component style */
-  animation: none !important;
-  /* biome-ignore lint/complexity/noImportantStyles: the visitor's choice must beat every component style */
-  transition: none !important;
+/* Pause motion stops only continuous motion (the drifting stripes and the live pulse). One-off
+   feedback such as a button press keeps working. The paused pulse is just a still dot. */
+html[data-motion="paused"] body::before {
+  animation: none;
+}
+html[data-motion="paused"] .live::after {
+  display: none;
 }
 
 /* Match centre: one stacked column on phones, side-by-side panels on wide screens. */
@@ -575,6 +574,13 @@ html[data-motion="paused"] *::after {
 }
 .button-row .button-quiet {
   margin-left: 0;
+}
+.big-number,
+.clock,
+.price,
+.facts dd,
+.league-table td {
+  font-variant-numeric: tabular-nums;
 }
 .big-number {
   margin: var(--space-2) 0;

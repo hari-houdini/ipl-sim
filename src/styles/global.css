@@ -317,16 +317,6 @@ a {
 }
 
 /* Forms, buttons and notices. Controls are at least 44 pixels high and wide. */
-.home {
-  display: grid;
-  gap: var(--space-4);
-  grid-template-columns: 1fr;
-}
-@media (min-width: 60rem) {
-  .home {
-    grid-template-columns: 1fr 1fr;
-  }
-}
 .field {
   display: block;
   margin: 0 0 var(--space-4);
@@ -722,4 +712,466 @@ html[data-motion="paused"] .live::after {
 .scorecard-table caption {
   text-align: left;
   font-weight: 600;
+}
+
+/* Home (Medallion): headline and three steps beside one glass card. A round ground crowns the card and
+   its fielders reset between an attacking and a spread field as the rocker flips. The ground is decoration
+   and sits above the form, never behind text, so a fielder can never cover a word. */
+.home {
+  --medal-size: 9rem;
+  display: grid;
+  gap: var(--space-8);
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: var(--space-4);
+}
+@media (min-width: 60rem) {
+  .home {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 3rem;
+    align-items: center;
+  }
+}
+.home h1 {
+  margin-bottom: var(--space-4);
+  font: 700 clamp(2.75rem, 1.5rem + 6vw, 6rem) / 0.92 var(--font-name);
+  text-transform: uppercase;
+}
+.home-lede {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-read);
+}
+
+/* The three steps, with a ball that rolls along them. */
+.trail {
+  position: relative;
+  max-width: 34rem;
+  margin-top: var(--space-6);
+}
+.trail ol {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trail li {
+  text-align: center;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.step-number {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  margin: 0 auto var(--space-2);
+  border: 2px solid var(--color-accent);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-accent);
+  font: 700 var(--text-lg) / 1 var(--font-name);
+}
+/* The rail runs from the middle of the first number to the middle of the last. */
+.trail-rail {
+  position: absolute;
+  inset-block-start: 0.625rem;
+  inset-inline: calc(100% / 6);
+  block-size: 1rem;
+  container-type: inline-size;
+}
+.trail-rail::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline: 0;
+  border-block-start: 2px dashed var(--color-border);
+}
+.trail-ball {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: 1rem;
+  block-size: 1rem;
+  border-radius: 50%;
+  background: var(--accent-rcb);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent-rcb) 60%, transparent);
+  animation: ball-roll 6s var(--motion-ease) infinite;
+}
+@keyframes ball-roll {
+  0% {
+    transform: translateX(0);
+  }
+  35%,
+  60% {
+    transform: translateX(calc(50cqw - 0.5rem));
+  }
+  95%,
+  100% {
+    transform: translateX(calc(100cqw - 1rem));
+  }
+}
+/* Where container units are missing the ball would have no track, so it is left out. */
+@supports not (width: 1cqw) {
+  .trail-ball {
+    display: none;
+  }
+}
+
+/* The card, with the medallion half out of its top edge. */
+.home-card {
+  position: relative;
+  margin-top: calc(var(--medal-size) / 2);
+  padding: calc(var(--medal-size) / 2 + var(--space-4)) var(--space-4) var(--space-4);
+}
+@media (min-width: 30rem) {
+  .home-card {
+    padding-inline: var(--space-6);
+  }
+}
+.medal {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  translate: -50% -50%;
+  inline-size: var(--medal-size);
+  block-size: var(--medal-size);
+  container-type: size;
+  border: 2px solid rgb(191 255 219 / 0.3);
+  border-radius: 50%;
+  background: radial-gradient(circle, #12351f 0, #0a1f15 72%);
+  box-shadow: 0 10px 24px -10px #000;
+}
+.medal-pitch {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: 6cqmin;
+  block-size: 34cqmin;
+  translate: -50% -50%;
+  border: 1px solid rgb(191 255 219 / 0.25);
+  background: #1a4a30;
+}
+/* Where each fielder stands: attack (--ax, --ay) for Create, spread (--sx, --sy) for Join, as a share of half the
+   ground's width and height. The pitch is the first child, so fielder one is the second. */
+:where(.fielder:nth-child(2)) {
+  --ax: 0;
+  --ay: -30;
+  --sx: 0;
+  --sy: -42;
+}
+:where(.fielder:nth-child(3)) {
+  --ax: -8;
+  --ay: -27;
+  --sx: -28;
+  --sy: -32;
+}
+:where(.fielder:nth-child(4)) {
+  --ax: -15;
+  --ay: -22;
+  --sx: 28;
+  --sy: -32;
+}
+:where(.fielder:nth-child(5)) {
+  --ax: -24;
+  --ay: -10;
+  --sx: -42;
+  --sy: -6;
+}
+:where(.fielder:nth-child(6)) {
+  --ax: 22;
+  --ay: -12;
+  --sx: 42;
+  --sy: -6;
+}
+:where(.fielder:nth-child(7)) {
+  --ax: -32;
+  --ay: 6;
+  --sx: -34;
+  --sy: 24;
+}
+:where(.fielder:nth-child(8)) {
+  --ax: 30;
+  --ay: 10;
+  --sx: 34;
+  --sy: 24;
+}
+:where(.fielder:nth-child(9)) {
+  --ax: -14;
+  --ay: 30;
+  --sx: 0;
+  --sy: 42;
+}
+:where(.fielder:nth-child(10)) {
+  --ax: 14;
+  --ay: 30;
+  --sx: -12;
+  --sy: 16;
+}
+:where(.fielder:nth-child(11)) {
+  --ax: -38;
+  --ay: -4;
+  --sx: 14;
+  --sy: 16;
+}
+:where(.fielder:nth-child(12)) {
+  --ax: 36;
+  --ay: -8;
+  --sx: 0;
+  --sy: -20;
+}
+.fielder {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  margin: -0.25rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 8px var(--color-accent);
+  transform: translate(calc(var(--ax) * 0.92cqw), calc(var(--ay) * 0.92cqh));
+  transition: transform var(--motion-slow) var(--motion-ease);
+}
+.medal[data-field="join"] .fielder {
+  transform: translate(calc(var(--sx) * 0.92cqw), calc(var(--sy) * 0.92cqh));
+}
+.field-caption {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+/* The rocker: a standard tab list drawn as a two-way switch. The selected tab is a filled pill with an
+   underline under its label, so it never relies on colour alone. */
+.rocker {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: var(--space-4);
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+.rocker [role="tab"] {
+  position: relative;
+  z-index: 1;
+  min-height: var(--target-size);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-text-muted);
+  font: 600 var(--text-base) / 1 var(--font-body);
+  cursor: pointer;
+}
+.rocker [role="tab"][aria-selected="true"] {
+  color: var(--color-on-accent);
+}
+.rocker [role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0.5rem;
+  inset-inline: 35%;
+  border-block-end: 2px solid currentColor;
+}
+.rocker-thumb {
+  position: absolute;
+  inset-block: 4px;
+  inset-inline-start: 4px;
+  inline-size: calc(50% - 4px);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+.rocker[data-mode="join"] .rocker-thumb {
+  transform: translateX(100%);
+}
+@media (forced-colors: active) {
+  .rocker-thumb {
+    border: 2px solid Highlight;
+  }
+}
+
+.home-panel {
+  animation: enter var(--motion-base) var(--motion-ease);
+}
+.home-submit {
+  inline-size: 100%;
+}
+.home-swap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-muted);
+}
+.home-swap .button-quiet {
+  margin-left: 0;
+}
+.home-status {
+  margin: var(--space-3) 0 0;
+  color: var(--color-accent);
+  font-weight: 600;
+}
+/* The message stays in the page when empty, so screen readers already know it when it fills; it just takes no space. */
+.home-status:empty {
+  margin: 0;
+}
+.field-hint {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.field-error {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+}
+.field-error svg {
+  flex: none;
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  margin-top: 0.1rem;
+  color: var(--accent-rcb);
+}
+.field input[aria-invalid="true"] {
+  border-width: 2px;
+  border-color: var(--accent-rcb);
+}
+
+/* Timing: two glass cards over native radio buttons. The checked card gets a ring, a filled tick and a
+   raised surface, so the choice is never colour alone. */
+.timing {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  min-inline-size: 0;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+/* On very narrow screens, or with large text, the two cards stack instead of squeezing. */
+@media (max-width: 26rem) {
+  .timing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.timing legend {
+  grid-column: 1 / -1;
+  padding: 0;
+  margin-bottom: var(--space-1);
+}
+.timing-card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-height: var(--target-size);
+  padding: var(--space-3);
+  padding-inline-end: 2.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+.timing-card input {
+  margin: 0;
+  cursor: pointer;
+}
+.timing-title {
+  font-weight: 700;
+}
+.timing-note {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+@supports selector(:has(*)) {
+  .timing-card input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+  }
+  .timing-card::before,
+  .timing-card::after {
+    content: "";
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-end: var(--space-3);
+  }
+  .timing-card::before {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    border: 2px solid var(--color-border);
+    border-radius: 50%;
+  }
+  .timing-card:has(:checked) {
+    border-color: var(--color-accent);
+    box-shadow: inset 0 0 0 1px var(--color-accent);
+    background: var(--color-surface-raised);
+  }
+  .timing-card:has(:checked)::before {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+  }
+  /* The tick: two borders of a box, turned. */
+  .timing-card:has(:checked)::after {
+    inset-block-start: calc(var(--space-3) + 0.2rem);
+    inset-inline-end: calc(var(--space-3) + 0.45rem);
+    inline-size: 0.35rem;
+    block-size: 0.65rem;
+    border: solid var(--color-on-accent);
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+  }
+  .timing-card:has(:focus-visible) {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+@media (forced-colors: active) {
+  .timing-card:has(:checked)::before {
+    background: Highlight;
+  }
+  .timing-card:has(:checked)::after {
+    border-color: HighlightText;
+  }
+}
+
+/* Success flare: a ring of light around the card, once, about 400 ms. It is a fading ring, so only opacity moves. */
+.home-card::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius);
+  box-shadow: 0 0 48px -4px var(--color-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+.home[data-flare="true"] .home-card::before {
+  animation: flare 400ms var(--motion-ease);
+}
+@keyframes flare {
+  40% {
+    opacity: 1;
+  }
+}
+
+/* Pause motion gives every Home animation a static replacement: the ball rests, the fielders and the
+   switch jump, and the form appears at once. The flare is skipped by the script, which never sets data-flare. */
+:where(html[data-motion="paused"]) :is(.trail-ball, .home-panel) {
+  animation: none;
+}
+:where(html[data-motion="paused"]) :is(.fielder, .rocker-thumb) {
+  transition: none;
 }

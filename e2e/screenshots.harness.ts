@@ -19,6 +19,17 @@ export async function shootAllWidths(page: Page, path: string, name: string): Pr
   for (const width of REVIEW_WIDTHS) {
     await page.setViewportSize({ width, height: REVIEW_HEIGHT });
     await page.goto(path);
+    // Let one-off entrance animations finish, so the picture shows the settled page.
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter(
+            (animation) => animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY,
+          )
+          .map((animation) => animation.finished.catch(() => undefined)),
+      ),
+    );
     const file = `${SCREENSHOT_DIR}/${name}-${width}.png`;
     await page.screenshot({ path: file, fullPage: true });
     files.push(file);

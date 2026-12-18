@@ -12,8 +12,10 @@ import {
 interface Props {
   /** Page title, shown in the browser tab and as the main heading. */
   title: string;
+  /** Set when the page draws its own main heading (an h1), so the shell does not add a second one. */
+  ownHeading?: boolean;
 }
-const { title } = Astro.props;
+const { title, ownHeading = false } = Astro.props;
 ---
 <!doctype html>
 <html lang="en">
@@ -41,7 +43,7 @@ const { title } = Astro.props;
       </div>
     </header>
     <main id="main" class="shell-main" tabindex="-1">
-      <h1>{title}</h1>
+      {!ownHeading && <h1>{title}</h1>}
       <slot />
     </main>
     <script>

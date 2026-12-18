@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>IPL Sim: ticket 29, five Home variations</title>
+<!-- Throwaway preview. The real build uses Astro Fonts API (self-hosted Fontsource). -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&family=Lora:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#06110c;--surface:#0e1f17;--raised:#143024;--border:#5f8f77;--text:#ecf6ef;--muted:#a6bdb0;--link:#7be0ae;--accent:#5fe0a0;--on-accent:#03140b;--err:#ff8a8f;--focus:#fff;
+--f-name:"Barlow Condensed","Arial Narrow",sans-serif;--f-ui:Barlow,system-ui,sans-serif;--f-read:Lora,Georgia,serif;--ease:cubic-bezier(.16,1,.3,1);--r:6px}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.5 var(--f-ui)}
+h1,h2,h3,h4{font-family:var(--f-read);line-height:1.15;margin:0 0 .6rem;text-wrap:balance}
+p{margin:0 0 .75rem}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:.5rem;top:-4rem;background:#fff;color:#000;padding:.75rem 1rem;z-index:99}.skip:focus{top:.5rem}
+.picker{position:sticky;top:0;z-index:50;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;padding:.6rem 1rem;background:#06110cee;border-bottom:1px solid #2a4a3a}
+.picker a{min-height:44px;display:inline-flex;align-items:center;padding:0 .9rem;border:1px solid var(--border);border-radius:99px;text-decoration:none;font-weight:600}
+.picker a:hover{background:var(--raised)}
+.picker button{margin-left:auto}
+@media(max-width:47.99rem){.picker{position:static}}
+.lead{max-width:70ch;margin:2rem auto;padding:0 1rem}.lead p{font-family:var(--f-read);color:var(--muted)}
+
+/* ===== shared Home pieces (every variation re-skins these) ===== */
+.v{position:relative;isolation:isolate;overflow:hidden;padding:0 0 4rem;scroll-margin-top:4rem;border-top:1px solid #1d3a2b}
+.v .bg{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.v .bg::before{content:"";position:absolute;inset:-160px 0 0;background:repeating-linear-gradient(0deg,#0b2216 0 80px,#08170f 80px 160px);animation:stripes 48s linear infinite}
+.v .bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 15%,transparent 10%,var(--bg) 85%)}
+@keyframes stripes{to{transform:translateY(160px)}}
+@keyframes enter{from{opacity:0;transform:translateY(14px)}}
+@keyframes sheen{to{transform:translateX(120%)}}
+.wrap{max-width:1200px;margin:0 auto;padding:0 1rem}
+.tag{font:600 .875rem var(--f-ui);color:var(--muted);padding:1.25rem 0 .25rem}
+.tag b{color:var(--text)}
+.hero{display:grid;gap:1.5rem;padding-top:1rem;align-items:start}
+@media(min-width:60rem){.hero{grid-template-columns:1.1fr 1fr;gap:3rem;padding-top:2.5rem}}
+.intro h2{font:700 clamp(2.25rem,1.4rem + 3.6vw,4rem)/1 var(--f-name);text-transform:uppercase;letter-spacing:.01em}
+.intro .lede{font-family:var(--f-read);color:var(--muted);max-width:46ch}
+.steps{list-style:none;margin:1.5rem 0 0;padding:0;display:grid;gap:.75rem}
+.steps li{display:flex;gap:.75rem;align-items:center;font-weight:600}
+.steps .n{display:grid;place-items:center;inline-size:2rem;block-size:2rem;border:2px solid var(--accent);border-radius:50%;color:var(--accent);font:700 1.1rem var(--f-name)}
+.glass{background:color-mix(in srgb,var(--surface) 62%,transparent);backdrop-filter:blur(16px) saturate(1.3);border:1px solid rgb(191 255 219/.18);border-radius:var(--r);box-shadow:0 18px 36px -22px #000,inset 0 1px 0 rgb(191 255 219/.1);padding:1.25rem}
+.raised{background:color-mix(in srgb,var(--raised) 72%,transparent);backdrop-filter:blur(24px) saturate(1.5);border:1px solid rgb(191 255 219/.28)}
+@supports not (backdrop-filter:blur(1px)){.glass{background:var(--surface)}.raised{background:var(--raised)}}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){.glass{backdrop-filter:none;background:var(--surface)}.raised{background:var(--raised)}}
+@media (forced-colors:active){.glass{backdrop-filter:none;background:Canvas;border-color:CanvasText}.bg{display:none}}
+.rocker{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border:1px solid var(--border);border-radius:99px;background:var(--surface);margin-bottom:1rem}
+.rocker [role=tab]{position:relative;z-index:1;min-height:44px;border:0;background:none;color:var(--muted);font:600 1rem var(--f-ui);border-radius:99px;cursor:pointer;transition:color .25s}
+.rocker [role=tab][aria-selected=true]{color:var(--on-accent)}
+.thumb{position:absolute;inset:4px auto 4px 4px;width:calc(50% - 4px);border-radius:99px;background:var(--accent);transition:transform .35s var(--ease);box-shadow:0 6px 16px -8px var(--accent)}
+[data-mode=join] .thumb{transform:translateX(100%)}
+.field{margin:0 0 1rem}.field label,.field legend{display:block;font-weight:600;margin-bottom:.35rem;padding:0}
+.field input[type=text]{width:100%;min-height:44px;padding:.5rem .8rem;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:var(--r)}
+.field input[aria-invalid=true]{border-color:var(--err);border-width:2px}
+.field .code{font:700 1.5rem var(--f-name);letter-spacing:.3em;text-transform:uppercase}
+.hint{color:var(--muted);font-size:.875rem;margin:.3rem 0 0}
+.err{display:flex;gap:.5rem;color:var(--err);font-size:.9rem;margin:.35rem 0 0}.err svg{flex:none;inline-size:1.1rem;block-size:1.1rem;margin-top:.1rem}.err[hidden]{display:none}
+.timing{display:grid;gap:.6rem;grid-template-columns:1fr 1fr;border:0;padding:0;margin:0 0 1rem}
+.timing legend{grid-column:1/-1;font-weight:600;margin-bottom:.35rem;padding:0}
+.timing label{position:relative;display:block;min-height:44px;padding:.75rem;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);cursor:pointer}
+.timing b{display:block}.timing small{color:var(--muted)}
+.timing .on{display:none;align-items:center;gap:.3rem;margin-top:.35rem;color:var(--accent);font-weight:600;font-size:.875rem}
+.timing .on svg{inline-size:1rem;block-size:1rem}
+.timing input:checked~span .on{display:flex}
+.timing label:has(input:checked){border:2px solid var(--accent);background:var(--raised)}
+.timing label:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:3px}
+.go{position:relative;overflow:hidden;width:100%;min-height:48px;border:0;border-radius:var(--r);background:var(--accent);color:var(--on-accent);font:700 1.05rem var(--f-ui);cursor:pointer;transition:transform .12s var(--ease)}
+.go:active{transform:scale(.98)}
+.go::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#fff6 50%,transparent 65%);transform:translateX(-120%)}
+.go:hover::after,.go:focus-visible::after{animation:sheen .7s var(--ease)}
+.swap{background:none;border:0;color:var(--link);font:600 1rem var(--f-ui);min-height:44px;padding:0 .25rem;cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
+.row{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin-top:.75rem;color:var(--muted)}
+.panel[hidden]{display:none}
+.panel.in{animation:enter .45s var(--ease)}
+.status{min-height:1.5rem;margin:.75rem 0 0;font-weight:600;color:var(--accent)}
+.caption{color:var(--muted);font-size:.875rem;margin:.75rem 0 0}
+.demo{margin-top:1rem;font-size:.875rem;color:var(--muted)}
+.demo button{min-height:44px;padding:0 .9rem;border:1px dashed var(--border);background:none;color:var(--text);border-radius:var(--r);font:600 .9rem var(--f-ui);cursor:pointer}
+.btn2{min-height:44px;padding:0 1rem;border:1px solid var(--border);border-radius:var(--r);background:var(--raised);color:var(--text);font:600 1rem var(--f-ui);cursor:pointer}
+/* flare: one ~400 ms flash on success; every variation re-aims it */
+.v.flare .glass{animation:flare .4s var(--ease)}
+@keyframes flare{40%{box-shadow:0 0 0 2px var(--accent),0 0 60px -6px var(--accent)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html[data-motion=paused] .v .bg::before,html[data-motion=paused] .bulb,html[data-motion=paused] .ball,html[data-motion=paused] .beam{animation:none!important}
+html[data-motion=paused] .live::after{display:none}
+
+/* ===== shared field plan: a "stage" holds the ground; dots move with container units ===== */
+.stage{position:relative;container-type:size;overflow:hidden;border-radius:18px;border:1px solid rgb(191 255 219/.2);background:radial-gradient(ellipse at 50% 50%,#12351f 0,#0a1f15 70%);box-shadow:0 18px 36px -22px #000,inset 0 1px 0 rgb(191 255 219/.1)}
+.stage .oval{position:absolute;inset:4%;border:2px solid rgb(191 255 219/.18);border-radius:50%}
+.stage .circle30{position:absolute;inset:22%;border:1px dashed rgb(191 255 219/.14);border-radius:50%}
+.stage .pitch{position:absolute;left:50%;top:50%;width:6cqmin;height:34cqmin;transform:translate(-50%,-50%);background:#1a4a30;border:1px solid rgb(191 255 219/.25);border-radius:2px}
+.stage.h .pitch{width:34cqmin;height:6cqmin}
+.fielder{position:absolute;left:50%;top:50%;inline-size:12px;block-size:12px;margin:-6px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent);transform:translate(calc(var(--ax)*.92cqw),calc(var(--ay)*.92cqh));transition:transform 1s var(--ease)}
+[data-mode=join] .fielder{transform:translate(calc(var(--sx)*.92cqw),calc(var(--sy)*.92cqh))}
+.v .caption{display:flex;gap:.5rem;align-items:center}
+.v .caption::before{content:"";inline-size:.5rem;block-size:.5rem;border-radius:50%;background:var(--accent);flex:none}
+/* the ball trail: a ball rolls through the three steps */
+.trail{position:relative;margin:1.5rem 0 0;padding:0;list-style:none;display:grid;gap:1rem;grid-template-columns:repeat(3,1fr)}
+.trail::before{content:"";position:absolute;left:8%;right:8%;top:1.1rem;border-top:2px dashed rgb(191 255 219/.35)}
+.trail li{position:relative;text-align:center;font-weight:600;font-size:.95rem}
+.trail .n{display:grid;place-items:center;margin:0 auto .5rem;inline-size:2.25rem;block-size:2.25rem;border-radius:50%;background:var(--surface);border:2px solid var(--accent);color:var(--accent);font:700 1.2rem var(--f-name);position:relative}
+.rail{position:absolute;left:8%;right:8%;top:.6rem;height:1rem;container-type:inline-size}
+.ball{position:absolute;left:0;top:0;inline-size:1rem;block-size:1rem;border-radius:50%;background:#ff5a5f;box-shadow:0 0 10px #ff5a5fa0;animation:roll 6s var(--ease) infinite}
+@keyframes roll{0%{transform:translateX(0)}35%,60%{transform:translateX(calc(50cqw - .5rem))}95%,100%{transform:translateX(calc(100cqw - 1rem))}}
+html[data-motion=paused] .ball{animation:none!important}
+.intro h2{font:700 clamp(2.5rem,1.5rem + 4.5vw,5rem)/.92 var(--f-name);text-transform:uppercase}
+.intro .lede{max-width:44ch}
+
+/* ===== V1 STAGE WINDOW: the field is a glass-framed window above the form ===== */
+#v1 .hero{grid-template-columns:1fr}
+@media(min-width:60rem){#v1 .hero{grid-template-columns:1.05fr 1fr;align-items:start}}
+#v1 .stage{aspect-ratio:16/10;margin-bottom:1rem}
+@media(min-width:60rem){#v1 .stage{aspect-ratio:16/11}}
+#v1 .right{display:grid;gap:0;min-width:0}
+
+/* ===== V2 BROADCAST BANNER: a wide horizontal ground across the top, like a TV graphic ===== */
+#v2 .banner{aspect-ratio:2/1;margin-top:1rem}
+@media(min-width:48rem){#v2 .banner{aspect-ratio:3.2/1}}
+@media(min-width:80rem){#v2 .banner{aspect-ratio:4/1}}
+#v2 .hero{padding-top:1.5rem}
+@media(min-width:60rem){#v2 .hero{grid-template-columns:1.05fr 1fr}}
+
+/* ===== V3 FROSTED PLATES: full-bleed ground; every text block sits on a near-opaque frosted plate, dots slide beneath ===== */
+#v3 .groundbg{position:absolute;inset:0;container-type:size}
+#v3 .groundbg .oval{position:absolute;left:50%;top:44%;width:min(150vmax,1400px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:2px solid rgb(191 255 219/.16);container-type:size}
+#v3 .groundbg .pitch{position:absolute;left:50%;top:50%;width:5cqmin;height:28cqmin;transform:translate(-50%,-50%);background:#1a4a30;border:1px solid rgb(191 255 219/.22)}
+#v3 .fielder{inline-size:16px;block-size:16px;margin:-8px;transform:translate(calc(var(--ax)*.9cqw),calc(var(--ay)*.9cqh))}
+#v3[data-mode=join] .fielder{transform:translate(calc(var(--sx)*.9cqw),calc(var(--sy)*.9cqh))}
+#v3 .plate{background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(22px);border:1px solid rgb(191 255 219/.2);border-radius:18px;padding:1.5rem}
+#v3 .glass{background:color-mix(in srgb,var(--raised) 92%,transparent)}
+@media(min-width:60rem){#v3 .hero{grid-template-columns:1.05fr 1fr}}
+
+/* ===== V4 SIDE RAIL: a tall ground in its own column on desktop, a slim band on phones ===== */
+#v4 .hero{grid-template-columns:1fr}
+#v4 .stage{aspect-ratio:16/7}
+@media(min-width:64rem){#v4 .hero{grid-template-columns:12rem 1fr 26rem;gap:2rem;align-items:start}#v4 .stage{aspect-ratio:auto;height:34rem}}
+#v4 .stage{margin-top:.25rem}
+@media(min-width:64rem){#v4 .stage .pitch{width:34cqmin;height:6cqmin}#v4 .stage{--rot:1}}
+
+/* ===== V5 MEDALLION: a small round ground crowns the form card ===== */
+#v5 .hero{grid-template-columns:1fr}
+@media(min-width:60rem){#v5 .hero{grid-template-columns:1.05fr 1fr;align-items:center}}
+#v5 .medal{inline-size:9rem;aspect-ratio:1;margin:-3.5rem auto .75rem;border-radius:50%;border:2px solid rgb(191 255 219/.3);box-shadow:0 10px 24px -10px #000}
+#v5 .medal .oval{inset:0;border:0}
+#v5 .medal .fielder{inline-size:8px;block-size:8px;margin:-4px;box-shadow:0 0 8px var(--accent)}
+#v5 .dock{margin-top:3.75rem;padding-top:0}
+@media(min-width:60rem){#v5 .dock{margin-top:3.75rem}}
+</style>
+</head>
+<body>
+<a class="skip" href="#v1">Skip to the variations</a>
+<nav class="picker" aria-label="Variations">
+ <strong>Ticket 29:</strong>
+ <a href="#v1">1 Stage Window</a><a href="#v2">2 Broadcast Banner</a><a href="#v3">3 Frosted Plates</a><a href="#v4">4 Side Rail</a><a href="#v5">5 Medallion</a>
+ <button class="btn2" id="pm" aria-pressed="false">Pause motion</button>
+</nav>
+<div class="lead"><h1>Field Plan meets Ball Trail</h1>
+<p>Same behaviour as before (tab list rocker, Timing cards over radios, shared name, field errors, short success flare). The change: the field is no longer behind the text. Each variation keeps fielders out of text by structure, and a check in the console (<code>checkOverlap()</code>) measures every dot against every piece of text in both fields.</p>
+<p id="overlap" role="status"></p></div>
+<main id="out"></main>
+<template id="tpl">
+<section class="v" id="{id}" data-mode="create" aria-labelledby="{id}h">
+ <div class="bg" aria-hidden="true">{bg}</div>
+ <div class="wrap">
+  <p class="tag"><b>{name}.</b> {blurb}</p>
+  {layout}
+ </div>
+</section>
+</template>
+<script>
+const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const WARN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>';
+const intro=(id,extra="")=>`<div class="intro"><h2 id="${id}h">Run your own IPL season</h2><p class="lede">Bid for players with your friends, pick your Playing XI and watch a full season play out.</p>${extra}</div>`;
+const trail=`<ol class="trail" aria-label="How it works"><div class="rail" aria-hidden="true"><div class="ball"></div></div><li><span class="n" aria-hidden="true">1</span>Bid at the Auction</li><li><span class="n" aria-hidden="true">2</span>Pick your Playing XI</li><li><span class="n" aria-hidden="true">3</span>Watch the season</li></ol>`;
+const form=(id,cls="glass raised",top="")=>`
+<div class="${cls}" data-card>${top}
+ <div class="rocker" role="tablist" aria-label="Lobby" data-rocker>
+  <span class="thumb" aria-hidden="true"></span>
+  <button role="tab" type="button" id="${id}-t1" aria-controls="${id}-p1" aria-selected="true" tabindex="0">Create</button>
+  <button role="tab" type="button" id="${id}-t2" aria-controls="${id}-p2" aria-selected="false" tabindex="-1">Join</button>
+ </div>
+ <form class="panel" role="tabpanel" id="${id}-p1" aria-labelledby="${id}-t1" novalidate data-form="create">
+  <div class="field"><label for="${id}-n1">Your display name</label><input id="${id}-n1" type="text" data-name autocomplete="nickname" maxlength="24" aria-describedby="${id}-n1e"><p class="err" id="${id}-n1e" hidden>${WARN}<span>Enter a display name, 1 to 24 characters.</span></p></div>
+  <fieldset class="timing"><legend>Timing</legend>
+   <label><input class="vh" type="radio" name="${id}-t" value="standard" checked><span><b>Standard</b><small>Normal Deadlines</small><span class="on">${CHECK}Selected</span></span></label>
+   <label><input class="vh" type="radio" name="${id}-t" value="relaxed"><span><b>Relaxed</b><small>Every Deadline doubled</small><span class="on">${CHECK}Selected</span></span></label>
+  </fieldset>
+  <button class="go" type="submit">Create Lobby</button>
+  <div class="row">Have a code? <button class="swap" type="button" data-swap="join">Join a Lobby</button></div>
+ </form>
+ <form class="panel" role="tabpanel" id="${id}-p2" aria-labelledby="${id}-t2" novalidate hidden data-form="join">
+  <div class="field"><label for="${id}-c">Lobby code</label><input id="${id}-c" class="code" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" inputmode="text" aria-describedby="${id}-ce ${id}-ch"><p class="hint" id="${id}-ch">Six letters and numbers, such as T3A9Z2.</p><p class="err" id="${id}-ce" hidden>${WARN}<span>That code does not look right. A Lobby code is six letters and numbers.</span></p></div>
+  <div class="field"><label for="${id}-n2">Your display name</label><input id="${id}-n2" type="text" data-name autocomplete="nickname" maxlength="24" aria-describedby="${id}-n2e"><p class="err" id="${id}-n2e" hidden>${WARN}<span>Enter a display name, 1 to 24 characters.</span></p></div>
+  <button class="go" type="submit">Join Lobby</button>
+  <div class="row">Starting fresh? <button class="swap" type="button" data-swap="create">Create a Lobby</button></div>
+ </form>
+ <p class="status" role="status" aria-live="polite" data-status></p>
+ <p class="demo"><button type="button" data-demo-err>Show errors</button> <button type="button" data-demo-ok>Preview success</button></p>
+</div>`;
+const A=[[0,-30],[-8,-27],[-15,-22],[-24,-10],[22,-12],[-32,6],[30,10],[-14,30],[14,30],[-38,-4],[36,-8]],S=[[0,-42],[-28,-32],[28,-32],[-42,-6],[42,-6],[-34,24],[34,24],[0,42],[-12,16],[14,16],[0,-20]];
+const dots=A.map((p,i)=>`<span class="fielder" style="--ax:${p[0]};--ay:${p[1]};--sx:${S[i][0]};--sy:${S[i][1]}"></span>`).join("");
+const stage=(cls="",extra="")=>`<div class="stage ${cls}" aria-hidden="true" data-stage><div class="oval"></div><div class="circle30"></div><div class="pitch"></div>${dots}${extra}</div>`;
+const cap=`<p class="caption" data-caption>Attacking field: three slips and a gully.</p>`;
+const V=[
+{id:"v1",name:"1 · Stage Window",blurb:"The field lives in a glass-framed window above the form. Text and fielders never share a region.",bg:"",
+ layout:`<div class="hero"><div>${intro("v1",trail)}</div><div class="right">${stage()}${cap}${form("v1")}</div></div>`},
+{id:"v2",name:"2 · Broadcast Banner",blurb:"A wide horizontal ground across the top like a TV graphic, with the pitch lying flat. Headline, trail and form sit below it.",bg:"",
+ layout:`${stage("h banner")}<div class="hero"><div>${intro("v2",trail)}${cap}</div>${form("v2")}</div>`},
+{id:"v3",name:"3 · Frosted Plates",blurb:"Closest to the old full-bleed look. Every text block sits on a 90% frosted plate, so fielders slide underneath and show only as a faint glow. (The check lists these as overlaps; judge them by eye.)",bg:`<div class="groundbg"><div class="oval"><div class="pitch"></div>${dots}</div></div>`,
+ layout:`<div class="hero"><div class="plate">${intro("v3",trail)}${cap}</div>${form("v3")}</div>`},
+{id:"v4",name:"4 · Side Rail",blurb:"On desktop a tall ground fills its own left column; on phones it becomes a slim band. The pitch turns to match.",bg:"",
+ layout:`<div class="hero">${stage("h")}<div>${intro("v4",trail)}${cap}</div>${form("v4")}</div>`},
+{id:"v5",name:"5 · Medallion",blurb:"A small round ground crowns the form card and reacts to the rocker. The headline and trail get the whole page to themselves.",bg:"",
+ layout:`<div class="hero"><div>${intro("v5",trail)}${cap}</div>${form("v5","glass raised dock",stage("medal"))}</div>`}
+];
+const tpl=document.getElementById("tpl").innerHTML;
+document.getElementById("out").innerHTML=V.map(v=>tpl.replaceAll("{id}",v.id).replaceAll("{name}",v.name).replaceAll("{blurb}",v.blurb).replace("{bg}",v.bg).replace("{layout}",v.layout)).join("");
+
+const root=document.documentElement,pm=document.getElementById("pm");
+const still=()=>root.dataset.motion==="paused"||matchMedia("(prefers-reduced-motion:reduce)").matches;
+if(matchMedia("(prefers-reduced-motion:reduce)").matches){root.dataset.motion="paused";pm.textContent="Resume motion";pm.setAttribute("aria-pressed","true")}
+pm.onclick=()=>{const on=root.dataset.motion!=="paused";root.dataset.motion=on?"paused":"running";pm.setAttribute("aria-pressed",on);pm.textContent=on?"Resume motion":"Pause motion"};
+
+document.querySelectorAll(".v").forEach(sec=>{
+ const tabs=[...sec.querySelectorAll("[role=tab]")],panels=[...sec.querySelectorAll("[role=tabpanel]")],status=sec.querySelector("[data-status]"),cap=sec.querySelector("[data-caption]");
+ const names=[...sec.querySelectorAll("[data-name]")];
+ names.forEach(n=>n.addEventListener("input",()=>names.forEach(o=>{if(o!==n)o.value=n.value})));
+ const show=(i,focus)=>{tabs.forEach((t,j)=>{t.setAttribute("aria-selected",j===i);t.tabIndex=j===i?0:-1});
+  panels.forEach((p,j)=>{p.hidden=j!==i;p.inert=j!==i;if(j===i&&!still())p.classList.add("in");else p.classList.remove("in")});
+  sec.dataset.mode=i?"join":"create";if(cap)cap.textContent=i?"Spread field: everyone back on the boundary.":"Attacking field: three slips and a gully.";
+  if(focus){tabs[i].focus()}};
+ tabs.forEach((t,i)=>{t.onclick=()=>show(i,false);t.onkeydown=e=>{const k={ArrowRight:(i+1)%2,ArrowLeft:(i+1)%2,Home:0,End:1}[e.key];if(k!==undefined){e.preventDefault();show(k,true)}}});
+ sec.querySelectorAll("[data-swap]").forEach(b=>b.onclick=()=>{const i=b.dataset.swap==="join"?1:0;show(i,false);panels[i].querySelector("input[type=text]").focus()});
+ const err=(inp,on)=>{inp.setAttribute("aria-invalid",on);const e=sec.querySelector("#"+inp.getAttribute("aria-describedby").split(" ").pop());if(e&&e.classList.contains("err"))e.hidden=!on};
+ const validate=f=>{let first=null;f.querySelectorAll("input[type=text]").forEach(inp=>{const bad=inp.classList.contains("code")?!/^[A-Z0-9]{6}$/.test(inp.value.toUpperCase()):!inp.value.trim();err(inp,bad);if(bad&&!first)first=inp});return first};
+ const ok=()=>{status.textContent="Lobby ready. Entering now.";if(still())return;sec.classList.add("flare");setTimeout(()=>sec.classList.remove("flare"),400)};
+ panels.forEach(f=>{f.onsubmit=e=>{e.preventDefault();const bad=validate(f);if(bad){bad.focus();status.textContent="";}else ok()}});
+ sec.querySelector("[data-demo-err]").onclick=()=>{const f=panels.find(p=>!p.hidden);f.querySelectorAll("input[type=text]").forEach(i=>i.value="");const b=validate(f);b.focus()};
+ sec.querySelector("[data-demo-ok]").onclick=()=>{const f=panels.find(p=>!p.hidden);f.querySelectorAll("input[type=text]").forEach(i=>{if(!i.value)i.value=i.classList.contains("code")?"T3A9Z2":"Asha"});validate(f);ok()};
+});
+
+window.checkOverlap=()=>{const out=[];document.querySelectorAll(".v").forEach(sec=>{const texts=[...sec.querySelectorAll("h2,.lede,.trail li,label,legend,.hint,.caption,button,.tag,p.row")].filter(e=>e.offsetParent&&!e.closest("[hidden]")&&!e.closest("[inert]"));let n=0;[...sec.querySelectorAll(".fielder")].forEach(d=>{const a=d.getBoundingClientRect();if(!a.width)return;const clip=d.closest(".stage,.groundbg");texts.forEach(t=>{const b=t.getBoundingClientRect();if(a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom)n++})});out.push(sec.id+": "+n)});return out.join(" · ")};
+const ov=document.getElementById("overlap");const runOv=()=>{ov.textContent="Dot-on-text overlaps now (field "+(document.querySelector(".v").dataset.mode)+"): "+checkOverlap()};
+setTimeout(runOv,1500);addEventListener("resize",()=>setTimeout(runOv,1200));
+</script>
+</body>
+</html>

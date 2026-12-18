@@ -1292,3 +1292,392 @@ html[data-motion="paused"] .live::after {
 :where(html[data-motion="paused"]) :is(.fielder, .rocker-thumb) {
   transition: none;
 }
+
+/* Lobby: a rail (code, invite, Participants) beside the main area from tablet width up, one column on phones.
+   The rail comes first in the page, so reading order and focus order match the picture. */
+.lobby {
+  display: grid;
+  gap: var(--space-4);
+}
+.lobby-rail,
+.lobby-main {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  min-inline-size: 0;
+}
+@media (min-width: 48rem) {
+  .lobby {
+    grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* The invite: a plate of cells for the code (decoration; a screen reader hears the spelled-out text), then the buttons and the full link. */
+.code-plate {
+  display: flex;
+  gap: 0.35rem;
+  justify-content: space-between;
+  margin: var(--space-2) 0 var(--space-4);
+  font: inherit;
+  letter-spacing: normal;
+}
+.code-plate span {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  max-inline-size: 3.2rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: 700 2.1rem / 1 var(--font-name);
+  animation: row-rise var(--motion-slow) var(--motion-ease) both;
+}
+.invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.copy-status {
+  min-block-size: 1.5rem;
+  margin: var(--space-2) 0 0;
+  color: var(--color-link);
+  font-size: var(--text-sm);
+}
+.invite-link {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Participant rows ("Side sticker"): frosted glass tinted with the Franchise colour on a diagonal, a pill, the name
+   over a lock and status, a badge, a big faint code in the corner and a trash button half outside the right edge.
+   A smoky base under the tint keeps text at 4.5:1 or better on every Franchise colour. */
+.sheet {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-2) 0;
+  list-style: none;
+}
+.row {
+  --row-color: transparent;
+  --row-tint: 0.26;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "pill who" "badge badge";
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  min-block-size: 7.25rem;
+  margin-inline: 0.55rem 1.7rem;
+  padding: var(--space-4) 1.25rem;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--color-surface-raised) 92%, transparent);
+  box-shadow:
+    0 16px 32px -20px #000,
+    inset 0 1px 0 rgb(255 255 255 / 0.2);
+  animation: row-rise var(--motion-slow) var(--motion-ease) both;
+}
+@supports (backdrop-filter: blur(1px)) and (background: color-mix(in srgb, red, blue)) {
+  .row {
+    background:
+      linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--row-color) calc(var(--row-tint) * 100%), transparent) 0,
+        transparent 75%
+      ),
+      linear-gradient(rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.05)), rgb(5 11 8 / 0.6);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    backdrop-filter: blur(24px) saturate(1.5);
+  }
+  .row-open {
+    background:
+      linear-gradient(rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.03)), rgb(5 9 8 / 0.62);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .row,
+  .row-open {
+    background: var(--color-surface-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+.row[data-franchise="CSK"] {
+  --row-color: var(--accent-csk);
+}
+.row[data-franchise="MI"] {
+  --row-color: var(--accent-mi);
+}
+.row[data-franchise="RCB"] {
+  --row-color: var(--accent-rcb);
+}
+.row[data-franchise="KKR"] {
+  --row-color: var(--accent-kkr);
+}
+.row[data-franchise="DC"] {
+  --row-color: var(--accent-dc);
+}
+.row[data-franchise="PBKS"] {
+  --row-color: var(--accent-pbks);
+}
+.row[data-franchise="RR"] {
+  --row-color: var(--accent-rr);
+}
+.row[data-franchise="SRH"] {
+  --row-color: var(--accent-srh);
+}
+.row[data-franchise="GT"] {
+  --row-color: var(--accent-gt);
+}
+.row[data-franchise="LSG"] {
+  --row-color: var(--accent-lsg);
+}
+/* The entrance staggers by position; inline styles are blocked by the page's content security policy. */
+.row:nth-child(2) {
+  animation-delay: 80ms;
+}
+.row:nth-child(3) {
+  animation-delay: 160ms;
+}
+.row:nth-child(4) {
+  animation-delay: 240ms;
+}
+.row:nth-child(5) {
+  animation-delay: 320ms;
+}
+.row:nth-child(n + 6) {
+  animation-delay: 400ms;
+}
+.code-plate span:nth-child(2) {
+  animation-delay: 60ms;
+}
+.code-plate span:nth-child(3) {
+  animation-delay: 120ms;
+}
+.code-plate span:nth-child(4) {
+  animation-delay: 180ms;
+}
+.code-plate span:nth-child(5) {
+  animation-delay: 240ms;
+}
+.code-plate span:nth-child(6) {
+  animation-delay: 300ms;
+}
+@keyframes row-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.row-glass {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.row-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 40%,
+    rgb(255 255 255 / 0.14) 50%,
+    transparent 60%
+  );
+  transform: translateX(-120%);
+  animation: row-sheen 7s ease-in-out infinite;
+}
+@keyframes row-sheen {
+  0%,
+  60% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+.watermark {
+  position: absolute;
+  inset-block-start: -0.22em;
+  inset-inline-end: -0.1em;
+  font: 800 clamp(4.5rem, 2.5rem + 9vw, 7.5rem) / 1 var(--font-body);
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--row-color) 20%, transparent);
+  -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent 95%);
+  mask-image: linear-gradient(180deg, #000 40%, transparent 95%);
+  user-select: none;
+}
+.franchise-pill {
+  grid-area: pill;
+  min-inline-size: 4.6rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: var(--radius-pill);
+  background: var(--row-color);
+  color: var(--color-on-accent);
+  font: 700 1.15rem / 1.1 var(--font-body);
+  text-align: center;
+}
+.row-open .franchise-pill {
+  border: 1.5px dashed rgb(255 255 255 / 0.34);
+  background: none;
+  color: var(--color-text-muted);
+}
+.row-who {
+  grid-area: who;
+  min-inline-size: 0;
+}
+.row-name {
+  display: block;
+  font: 700 1.4rem / 1.15 var(--font-body);
+  overflow-wrap: anywhere;
+}
+.row-status,
+.row-extra {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.2rem;
+  color: #c9dbd0;
+  font-size: 1.05rem;
+}
+.row-status svg {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  flex: none;
+}
+.row-status span {
+  white-space: nowrap;
+}
+.shackle {
+  transform-origin: 50% 100%;
+  animation: lock-shut var(--motion-slow) var(--motion-ease) both;
+  animation-delay: 0.4s;
+}
+@keyframes lock-shut {
+  from {
+    transform: translateY(-3px);
+  }
+}
+.row-badges {
+  grid-area: badge;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-start;
+}
+.row-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.85rem;
+  border: 1.5px solid rgb(255 255 255 / 0.45);
+  border-radius: var(--radius-pill);
+  font: 700 0.95rem / 1.2 var(--font-body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.row-badge svg {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+}
+.row-trash {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: -1.45rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  inline-size: 2.9rem;
+  block-size: 2.9rem;
+  margin-block-start: -1.45rem;
+  padding: 0;
+  border: 1px solid rgb(255 190 190 / 0.5);
+  border-radius: 50%;
+  background: color-mix(in srgb, #3a0d12 72%, transparent);
+  color: #ffc9c9;
+  box-shadow:
+    0 10px 22px -8px #000,
+    inset 0 1px 0 rgb(255 255 255 / 0.25);
+  cursor: pointer;
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .row-trash {
+    -webkit-backdrop-filter: blur(14px) saturate(1.5);
+    backdrop-filter: blur(14px) saturate(1.5);
+  }
+}
+.row-trash svg {
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+}
+.row-trash:hover {
+  transform: scale(1.08);
+}
+.row-trash:active {
+  transform: scale(0.95);
+}
+@media (forced-colors: active) {
+  .row,
+  .row-trash {
+    backdrop-filter: none;
+    background: Canvas;
+    border-color: CanvasText;
+    color: CanvasText;
+  }
+}
+:where(html[data-motion="paused"]) :is(.row, .row-glass::after, .shackle, .code-plate span) {
+  animation: none;
+}
+:where(html[data-motion="paused"]) .row-glass::after {
+  animation: none;
+}
+
+/* The removal confirmation is the browser's own dialog. */
+.confirm-dialog {
+  inline-size: min(26rem, calc(100vw - 2rem));
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+.confirm-dialog::backdrop {
+  background: rgb(6 17 12 / 0.8);
+}
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.button-danger {
+  background: #ffb4b4;
+  color: #2b0a0e;
+}
+
+/* On phones the Admin's advance control stays reachable at the bottom as a glass dock. Focused things scroll clear of it. */
+html {
+  scroll-padding-block-end: 8rem;
+}
+@media (max-width: 47.99rem) {
+  .lobby-main .advance {
+    position: sticky;
+    inset-block-end: var(--space-2);
+    z-index: 5;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--glass-raised-border);
+    border-radius: var(--radius);
+    background: var(--glass-raised-bg);
+    backdrop-filter: var(--glass-raised-filter);
+    box-shadow: var(--glass-raised-shadow);
+  }
+}

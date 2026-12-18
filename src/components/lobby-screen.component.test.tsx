@@ -1,11 +1,21 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { autoPickXi } from "../server/game/xi-rules.engine";
 import { hiddenRatingsOf } from "../server/mock/mock-pool.const";
 import { hubTransport, hubWithClock, hubWithCodes, publicId } from "./hub-transport.harness";
 import LobbyScreen from "./lobby-screen.component";
 import type { LobbyTransport } from "./lobby-transport.types";
+
+beforeAll(() => {
+  // jsdom has no modal dialogs, so give it the two methods the confirmation uses.
+  HTMLDialogElement.prototype.showModal = function showModal() {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function close() {
+    this.removeAttribute("open");
+  };
+});
 
 afterEach(cleanup);
 
@@ -37,7 +47,7 @@ function show(hub: ReturnType<typeof hubWithCodes>, viewer: string) {
 describe("the Lobby list", () => {
   it("shows the code, the timing, who is in and who is Admin", async () => {
     show(lobbyWithAnn(), "ann");
-    await screen.findByText("ABC234");
+    await screen.findByText("Lobby code: A, B, C, 2, 3, 4");
     expect(screen.getByText(/Standard timing/)).toBeTruthy();
     const people = within(screen.getByRole("list", { name: "Participants" })).getAllByRole(
       "listitem",
@@ -47,7 +57,7 @@ describe("the Lobby list", () => {
       expect.stringContaining("Ann"),
     ]);
     expect(people[0].textContent).toMatch(/Admin/);
-    expect(people[1].textContent).toMatch(/you/);
+    expect(people[1].textContent).toMatch(/You/);
     expect(screen.getByText(/2 of 10/)).toBeTruthy();
   });
 
@@ -107,7 +117,18 @@ describe("who sees which controls", () => {
     const hub = lobbyWithAnn();
     show(hub, "host");
     fireEvent.click(await screen.findByRole("button", { name: "Remove Ann" }));
+    expect(screen.getByRole("dialog", { name: "Remove Ann?" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(screen.queryByText("Ann")).toBeNull());
+  });
+
+  it("keeps a Participant when the Admin cancels the removal", async () => {
+    const hub = lobbyWithAnn();
+    show(hub, "host");
+    fireEvent.click(await screen.findByRole("button", { name: "Remove Ann" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("Ann")).toBeTruthy();
   });
 
   it("starts the game for everyone and takes the controls away", async () => {
@@ -311,12 +332,12 @@ describe("when people drop out", () => {
     expect(screen.getByRole("link", { name: "Back to Home" })).toBeTruthy();
   });
 
-  it("shows everyone else a Bot badge and announces it politely", async () => {
+  it("announces a Bot taking over politely, without badging anyone as a Bot", async () => {
     const hub = startedGame("host");
     await screen.findByText("Ann");
     hub.send("ABC234", "ann", { type: "leave" });
-    expect(await screen.findByText("Bot")).toBeTruthy();
     await waitFor(() => expect(announced()).toMatch(/Ann left, and a Bot took over/));
+    expect(screen.queryByText("Bot")).toBeNull();
   });
 
   it("makes another human the Admin when the Admin leaves, tells everyone, and gives them the controls", async () => {

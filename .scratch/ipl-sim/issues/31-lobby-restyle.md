@@ -29,3 +29,11 @@
 - [ ] Under reduced motion and the motion toggle, every animation has a static replacement
 - [ ] Every Astro-specific change cites its docs page, and the PR names the Modern Web Guidance guides consulted
 - [ ] Coverage stays at 90% or more; lint and typecheck pass
+
+
+## Implementation notes (2026-12-18)
+
+- Picked the "Side sticker" Participant row from the Tinted Pane comparison. Decisions from the user that change the criteria above: **presence (Online, Away, Bot) is not shown**, and the **Remove button is a trash button** half outside the row's right edge (accessible name still "Remove {name}", still confirmed in a native dialog, focus returns to the opener). Each row also carries a large faint Franchise code watermark.
+- Built: `invite` (code plate, spelled-out code, copy with polite status, Share only where supported), `participant-row`, `confirm-dialog`, and a rail plus main layout; the Admin's advance control is a sticky glass dock on phones.
+- Checked: unit, component and e2e tests, lint, typecheck; looked at 390 and 1280 px in the browser.
+- **Not done / not verified:** aria snapshots, screenshots at 360, 768 and 2560 px, 200% text and 320 px reflow, a real screen reader, the Lobby layout choice (the rail layout was used without a comparison pick).

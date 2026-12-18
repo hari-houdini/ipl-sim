@@ -15,6 +15,15 @@ Read `CONTEXT.md` for the domain language and `docs/adr/` for decisions before c
 - Open PRs as drafts (`gh pr create --draft`). CI marks a PR ready only when every check passes. Run `pnpm audit` before adding dependencies.
 - Build scripts of dependencies are blocked by default. Approve one only if the install needs it (currently only `workerd`), in `pnpm-workspace.yaml`.
 
+## Design and browser support
+
+- **WCAG 2.2 AA** is the accessibility target (it supersedes the 2.1 targets in ticket 04). Text must meet contrast against the worst-case glass backdrop, and glass falls back to an opaque surface without `backdrop-filter`, under reduced transparency, more contrast and forced colours.
+- **Browser support** is `"> 0.2%, not dead"`, set once in `package.json` under `browserslist` and used for the CSS build targets. Newer features are enhancements with a working fallback.
+- **Fonts** (Barlow Condensed, Barlow, Lora) load only through Astro's Fonts API from the pinned Fontsource packages, with remote fetching off. Never add a font from a CDN.
+- **Motion is CSS only**: no three.js, WebGL or animation library. Components animate `transform` and `opacity`; every animation has a static replacement under reduced motion and under the shell's Pause motion toggle.
+- **Grounding exemption:** Modern Web Guidance (`pnpm dlx modern-web-guidance@latest`) is run through `dlx` and never added to the project, so the pin and release-age rules do not apply to it. Astro questions go through the Astro docs connector first.
+- **Snapshots:** aria snapshots are committed; screenshots are gitignored and local only (ADR 0010).
+
 ## Validation and view models
 
 - Use **Zod v4** (`zod`) for every piece of code that runs only on the server: validating incoming commands, parsing cookies and headers, and converting server data into view models.

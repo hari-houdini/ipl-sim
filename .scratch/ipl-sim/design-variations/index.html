@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>IPL Sim: ticket 28, five design-globals variations</title>
+<!-- Throwaway preview. Real build self-hosts Fontsource via Astro Fonts API (remote fetch off). -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&family=Lora:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--f-name:"Barlow Condensed","Arial Narrow",sans-serif;--f-ui:Barlow,system-ui,sans-serif;--f-read:Lora,Georgia,serif;
+--ease:cubic-bezier(.16,1,.3,1)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#07090f;color:#eef1f7;font:1rem/1.5 var(--f-ui)}
+h1,h2,h3{font-family:var(--f-read);line-height:1.15;margin:0;text-wrap:balance}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--focus,#fff);outline-offset:3px;border-radius:4px}
+.skip{position:absolute;left:.5rem;top:-4rem;background:#fff;color:#000;padding:.75rem 1rem;z-index:99}.skip:focus{top:.5rem}
+
+/* ---------- comparison chrome ---------- */
+.picker{position:sticky;top:0;z-index:50;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;padding:.6rem 1rem;background:#0b0d14ee;border-bottom:1px solid #2a3040}
+.picker a{min-height:44px;display:inline-flex;align-items:center;padding:0 .9rem;border:1px solid #4a5877;border-radius:99px;text-decoration:none;font-weight:600}
+.picker a:hover{background:#1c2538}
+.picker button{margin-left:auto}
+.intro{max-width:70ch;margin:2rem auto;padding:0 1rem}
+.intro p{font-family:var(--f-read);color:#b4bfd3}
+
+/* ---------- shared primitives; every variation re-themes through tokens ---------- */
+.v{position:relative;isolation:isolate;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--f-ui);padding-bottom:3rem;scroll-margin-top:4rem}
+.v .bg{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.wrap{max-width:1200px;margin:0 auto;padding:0 1rem}
+.vhead{padding:2.5rem 0 1rem}
+.vhead h2{font-size:clamp(1.6rem,1.1rem + 2.4vw,2.5rem)}
+.vhead p{color:var(--muted);max-width:62ch;font-family:var(--f-read);margin:.5rem 0 0}
+.shell-bar{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;padding:.6rem 1rem;border:1px solid var(--line);border-radius:var(--r);background:var(--glass1);backdrop-filter:blur(var(--b1)) saturate(1.3);margin:1rem 0}
+.brand{font-family:var(--f-name);font-weight:700;font-size:1.4rem;letter-spacing:.04em;text-transform:uppercase}
+.notice{flex:1 1 16rem;color:var(--muted);font-size:.875rem}
+.grid{display:grid;gap:1rem;grid-template-columns:1fr}
+@media(min-width:48rem){.grid{grid-template-columns:1.1fr 1fr}.grid .full{grid-column:1/-1}}
+.panel,.raised{border:1px solid var(--line);border-radius:var(--r);padding:1.25rem;background:var(--glass1);box-shadow:var(--shadow)}
+.panel{backdrop-filter:blur(var(--b1)) saturate(1.3)}
+.raised{background:var(--glass2);backdrop-filter:blur(var(--b2)) saturate(1.5);border-color:var(--line2)}
+.panel h3,.raised h3{font-size:1.25rem;margin-bottom:.75rem}
+.label{display:block;font-weight:600;font-size:.875rem;margin:.75rem 0 .35rem}
+.hint{color:var(--muted);font-size:.875rem;margin:.25rem 0 0}
+input,select{width:100%;min-height:44px;padding:0 .9rem;font:inherit;color:var(--text);background:var(--field);border:1px solid var(--line2);border-radius:var(--rs)}
+input::placeholder{color:var(--muted)}
+::selection{background:var(--accent);color:var(--on-accent)}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem}
+.btn{position:relative;overflow:hidden;min-height:44px;min-width:44px;padding:0 1.25rem;font:600 1rem var(--f-ui);border-radius:var(--rb);border:1px solid transparent;cursor:pointer;color:var(--text);background:none;transition:transform .12s var(--ease),background .2s,box-shadow .2s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent);color:var(--on-accent);box-shadow:0 6px 18px -6px var(--accent)}
+.btn.primary::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffff66 50%,transparent 65%);transform:translateX(-120%)}
+.btn.primary:hover::after{transform:translateX(120%);transition:transform .7s var(--ease)}
+.btn.secondary{border-color:var(--line2);background:var(--glass2)}
+.btn.secondary:hover{border-color:var(--accent)}
+.btn.quiet:hover{background:#ffffff14}
+.btn[disabled]{opacity:1;color:var(--muted);background:var(--field);border-color:var(--line);cursor:not-allowed;box-shadow:none}
+.chips{display:flex;gap:.5rem;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:.4rem;min-height:2rem;padding:0 .7rem;border-radius:99px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);font:700 1.05rem var(--f-name);letter-spacing:.06em}
+.chip::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:var(--c)}
+.chip small{font:600 .75rem var(--f-ui);color:var(--muted);letter-spacing:0}
+.alert{display:flex;gap:.6rem;padding:.8rem 1rem;border-radius:var(--rs);border:1px solid var(--line2);background:var(--field);margin-top:.75rem}
+.alert svg{flex:none;width:1.25rem;height:1.25rem;margin-top:.15rem}
+.alert.err{border-color:#ff8a8a}.alert.err svg{color:#ff9a9a}
+.alert.ok{border-color:#7fe0a8}.alert.ok svg{color:#8fe8b3}
+.lot{font:700 clamp(2rem,1.2rem + 4vw,3.25rem)/1 var(--f-name);letter-spacing:.02em;text-transform:uppercase;margin:.25rem 0}
+.price{font:600 2rem var(--f-ui);font-variant-numeric:tabular-nums}
+.pulse{display:inline-flex;align-items:center;gap:.5rem;color:var(--muted);font-size:.875rem}
+.pulse i{width:.6rem;height:.6rem;border-radius:50%;background:var(--live);animation:live 1.8s ease-out infinite}
+.motion-lab{display:flex;gap:1rem;flex-wrap:wrap;align-items:center;margin-top:.75rem}
+.tick{animation:valuechange 4s var(--ease) infinite}
+.phase{display:inline-block;padding:.2rem .7rem;border-radius:6px;border:1px solid var(--line2);animation:phase 6s var(--ease) infinite}
+.enter{animation:enter .7s var(--ease) both}
+.notice-bar{margin-top:1.25rem;padding:.7rem 1rem;border:1px dashed var(--line2);border-radius:var(--rs);color:var(--muted);font-size:.875rem}
+.specs{margin:1.25rem 0 0;padding:0;list-style:none;display:grid;gap:.35rem;color:var(--muted);font-size:.875rem}
+.specs b{color:var(--text)}
+.mobnav{display:none}
+
+@keyframes enter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes live{0%{box-shadow:0 0 0 0 var(--live)}80%,100%{box-shadow:0 0 0 .7rem transparent}}
+@keyframes valuechange{0%,88%{color:var(--text);transform:none}92%{color:var(--accent);transform:translateY(-3px)}100%{color:var(--text);transform:none}}
+@keyframes phase{0%,85%{transform:none;opacity:1}90%{transform:translateX(8px);opacity:0}91%{transform:translateX(-8px);opacity:0}96%,100%{transform:none;opacity:1}}
+@keyframes drift{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(6%,-5%,0) scale(1.15)}}
+@keyframes sweep{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+@keyframes stripes{to{background-position:0 160px}}
+@keyframes scan{to{transform:translateY(100%)}}
+@keyframes hue{to{transform:rotate(1turn)}}
+
+/* ---------- accessibility fallbacks (same for every variation) ---------- */
+@supports not (backdrop-filter:blur(1px)){.panel,.raised,.shell-bar{background:var(--solid1)!important}.raised{background:var(--solid2)!important}}
+@media (prefers-reduced-transparency:reduce){.panel,.raised,.shell-bar{backdrop-filter:none!important;background:var(--solid1)!important}.raised{background:var(--solid2)!important}}
+@media (prefers-contrast:more){.panel,.raised,.shell-bar{backdrop-filter:none!important;background:var(--solid2)!important;border-color:#fff!important}}
+@media (forced-colors:active){.panel,.raised,.shell-bar{backdrop-filter:none;background:Canvas;border:1px solid CanvasText}.btn.primary{border-color:ButtonText}.bg{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html[data-motion=paused] *,html[data-motion=paused] *::before,html[data-motion=paused] *::after{animation:none!important;transition:none!important}
+
+/* =========== V1  NIGHT PITCH: deep navy, drifting blue aurora, calm =========== */
+#v1{--bg:#0a0e1a;--text:#eef1f7;--muted:#aab5ca;--accent:#6cb4ff;--on-accent:#06101f;--live:#6cb4ff;--focus:#fff;--line:#ffffff24;--line2:#ffffff3d;--glass1:#10182c99;--glass2:#1a2542b3;--solid1:#141b2b;--solid2:#1c2538;--field:#0d1426cc;--b1:18px;--b2:28px;--r:18px;--rs:12px;--rb:12px;--shadow:0 20px 40px -24px #000a,inset 0 1px 0 #ffffff1a}
+#v1 .bg::before,#v1 .bg::after{content:"";position:absolute;width:60vmax;height:60vmax;border-radius:50%;filter:blur(60px);opacity:.55;animation:drift 22s ease-in-out infinite}
+#v1 .bg::before{background:radial-gradient(#2a64d8,transparent 65%);left:-15vmax;top:-20vmax}
+#v1 .bg::after{background:radial-gradient(#5b3fd0,transparent 65%);right:-20vmax;bottom:-20vmax;animation-delay:-11s}
+
+/* =========== V2  FLOODLIGHT: black, warm light beams sweep down =========== */
+#v2{--bg:#080808;--text:#f6f2ea;--muted:#bdb5a6;--accent:#ffcf5c;--on-accent:#1b1300;--live:#ffcf5c;--line:#ffffff1f;--line2:#ffffff38;--glass1:#16141199;--glass2:#241f17b8;--solid1:#161411;--solid2:#241f17;--field:#0e0c09d0;--b1:14px;--b2:22px;--r:10px;--rs:8px;--rb:8px;--shadow:0 24px 48px -28px #000,inset 0 1px 0 #ffe9b01f}
+#v2 .bg::before,#v2 .bg::after{content:"";position:absolute;top:-30%;width:55%;height:140%;transform-origin:50% 0;background:conic-gradient(from 180deg at 50% 0,transparent 160deg,#ffd98a55 180deg,transparent 200deg);filter:blur(24px);animation:sweep 14s ease-in-out infinite}
+#v2 .bg::before{left:0}#v2 .bg::after{right:0;animation-delay:-7s;animation-direction:reverse}
+
+/* =========== V3  TURF: green-black, mowing stripes drift =========== */
+#v3{--bg:#06110c;--text:#ecf6ef;--muted:#a6bdb0;--accent:#5fe0a0;--on-accent:#03140b;--live:#5fe0a0;--line:#bfffdb26;--line2:#bfffdb40;--glass1:#0c1e1599;--glass2:#133024b8;--solid1:#0e1f17;--solid2:#143024;--field:#08170ecc;--b1:16px;--b2:26px;--r:6px;--rs:4px;--rb:4px;--shadow:0 18px 36px -22px #000,inset 0 1px 0 #bfffdb1a}
+#v3 .bg{background:repeating-linear-gradient(0deg,#0c2418 0 80px,#09190f 80px 160px);background-size:100% 160px;animation:stripes 40s linear infinite;mask-image:radial-gradient(ellipse at 50% 20%,#000 20%,transparent 80%)}
+
+/* =========== V4  VIOLET DUSK: mesh gradient, heavy frost, pill shapes =========== */
+#v4{--bg:#0d0a18;--text:#f3effb;--muted:#bbb0d4;--accent:#c9a4ff;--on-accent:#1a0b33;--live:#ff7ac6;--line:#ffffff26;--line2:#ffffff40;--glass1:#1d153a8c;--glass2:#2c2058b0;--solid1:#1a1433;--solid2:#271d4d;--field:#120c26cc;--b1:26px;--b2:40px;--r:28px;--rs:18px;--rb:99px;--shadow:0 30px 50px -30px #000,inset 0 1px 0 #ffffff26}
+#v4 .bg{background:conic-gradient(from 0deg at 50% 50%,#3b1d86,#8c2f9c,#1e3a8a,#3b1d86);filter:blur(80px) saturate(1.2);opacity:.55;inset:-25%;animation:hue 60s linear infinite}
+
+/* =========== V5  SCOREBOARD: graphite, hairlines, grid, amber LED, scanline =========== */
+#v5{--bg:#0c0d0f;--text:#ecedef;--muted:#a9adb5;--accent:#ffb02e;--on-accent:#1a1000;--live:#ff5a4d;--line:#ffffff1c;--line2:#ffffff33;--glass1:#15171bb3;--glass2:#1d2026c4;--solid1:#15171b;--solid2:#1d2026;--field:#0f1013d9;--b1:8px;--b2:12px;--r:2px;--rs:2px;--rb:2px;--shadow:none}
+#v5 .bg{background:linear-gradient(#ffffff0a 1px,transparent 1px) 0 0/100% 40px,linear-gradient(90deg,#ffffff0a 1px,transparent 1px) 0 0/40px 100%}
+#v5 .bg::after{content:"";position:absolute;left:0;right:0;top:-30%;height:30%;background:linear-gradient(transparent,#ffb02e14,transparent);animation:scan 9s linear infinite}
+#v5 .lot,#v5 .price{font-variant-numeric:tabular-nums}
+#v5 .btn.primary{box-shadow:none;letter-spacing:.08em;text-transform:uppercase}
+#v5 .brand{letter-spacing:.14em}
+
+/* mobile-first shell variants */
+@media(max-width:47.99rem){
+ #v1 .mobnav,#v4 .mobnav{display:flex}
+ .mobnav{position:sticky;bottom:.75rem;margin:1rem 0 0;gap:.25rem;padding:.35rem;border:1px solid var(--line2);border-radius:var(--rb);background:var(--glass2);backdrop-filter:blur(var(--b2))}
+ .mobnav a{flex:1;min-height:44px;display:grid;place-items:center;text-decoration:none;font-size:.875rem;font-weight:600;border-radius:calc(var(--rb) - 4px)}
+ .mobnav a[aria-current]{background:var(--accent);color:var(--on-accent)}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#v1">Skip to the variations</a>
+<nav class="picker" aria-label="Variations">
+ <strong>Ticket 28:</strong>
+ <a href="#v1">1 Night Pitch</a><a href="#v2">2 Floodlight</a><a href="#v3">3 Turf</a><a href="#v4">4 Violet Dusk</a><a href="#v5">5 Scoreboard</a>
+ <button class="btn secondary" id="pm" aria-pressed="false" style="color:#eef1f7;border-color:#4a5877">Pause motion</button>
+</nav>
+<div class="intro"><h1>Five takes on the design globals</h1>
+<p>Same fonts (Barlow Condensed, Barlow, Lora), same primitives, same fallbacks. What changes is the world: palette, glass character, background motion, shape language and shell. Resize the window, tab through it, try Pause motion, and toggle your OS reduced-motion, reduced-transparency or high-contrast setting.</p></div>
+
+<main>
+<!-- the five sections are generated once by the script below from this template to keep the markup identical -->
+<template id="tpl">
+<section class="v" id="{id}" aria-labelledby="{id}h">
+ <div class="bg" aria-hidden="true"></div>
+ <div class="wrap">
+  <header class="vhead"><h2 id="{id}h">{name}</h2><p>{blurb}</p></header>
+  <div class="shell-bar"><span class="brand">IPL Sim</span><span class="notice">Unofficial fan project. Not affiliated with the IPL or any team. <a href="#{id}">Notice and takedown</a></span><button class="btn quiet" type="button" data-announce aria-pressed="false">Pause announcements</button></div>
+  <div class="grid">
+   <article class="panel enter"><h3>Auction: live lot</h3>
+     <div class="chips"><span class="chip" style="--c:#ffd23f">CSK <small>Selected</small></span><span class="chip" style="--c:#4aa3ff">MI <small>Held by Asha</small></span><span class="chip" style="--c:#ff5a5f">RCB</span></div>
+     <p class="lot">A. Kumar Singh</p><p class="hint">Batter · Uncapped · Base ₹50 lakh</p>
+     <p class="price tick" aria-label="Current bid 2 crore 40 lakh">₹2.40 cr</p>
+     <span class="pulse"><i></i>Bidding live, 14 seconds left</span>
+     <div class="row"><button class="btn primary">Bid ₹2.50 cr</button><button class="btn secondary">Upcoming</button><button class="btn quiet">My Squad</button><button class="btn primary" disabled>Purse too low</button></div>
+   </article>
+   <article class="raised enter" style="animation-delay:.08s"><h3>Join a Lobby</h3>
+     <label class="label" for="{id}n">Display name</label><input id="{id}n" placeholder="e.g. Asha" autocomplete="nickname">
+     <label class="label" for="{id}c">Lobby code</label><input id="{id}c" value="KQ7-4M" aria-describedby="{id}e" aria-invalid="true">
+     <div class="alert err" id="{id}e" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg><span>That code has a letter we do not use. Codes are six characters, like KQ7-4M2.</span></div>
+     <label class="label" for="{id}s">Timing</label><select id="{id}s"><option>Standard</option><option>Relaxed</option></select>
+     <div class="alert ok" role="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/></svg><span>Lobby created. Taking you in.</span></div>
+   </article>
+   <article class="panel full enter" style="animation-delay:.16s"><h3>Motion set</h3>
+     <div class="motion-lab"><span class="phase">Phase: Auction → Squad</span><span class="price tick">98 / 120</span><span class="pulse"><i></i>Live pulse</span><button class="btn primary">Press and sheen</button></div>
+     <ul class="specs"><li><b>Glass:</b> panel and raised tiers; opaque fallback for no backdrop-filter, reduced transparency, more contrast, forced colours.</li><li><b>Motion:</b> transform and opacity only in components; the ambient layer sits behind glass and never behind text.</li></ul>
+   </article>
+  </div>
+  <nav class="mobnav" aria-label="Sections"><a href="#{id}" aria-current="page">Auction</a><a href="#{id}">Squad</a><a href="#{id}">League</a></nav>
+  <p class="notice-bar">Shell: {shell}</p>
+ </div>
+</section>
+</template>
+<div id="out"></div>
+</main>
+<script>
+const V=[
+["v1","1 · Night Pitch","Calm, premium, the safe-but-polished option. Deep navy, two slow blue-violet aurora blobs drifting behind soft rounded glass. 18px radii, bottom tab bar on phones.","Floating glass top bar; bottom pill tab bar below 48rem; cool blue accent."],
+["v2","2 · Floodlight","Stadium lights. Near-black with two warm light beams sweeping slowly across the page; amber-tinted glass and a gold accent. Tighter 10px radii, more drama, still quiet.","Top bar with gold accent; no bottom nav, a compact top section switcher; warm tint."],
+["v3","3 · Turf","The pitch itself. Green-black with mowing stripes that drift under a vignette; emerald accent; near-square 4 to 6px corners for a utilitarian, groundsman feel.","Top bar; stripe background masked so text never sits on stripes."],
+["v4","4 · Violet Dusk","The most expressive. A slow rotating violet, magenta and blue mesh behind heavy 26 to 40px frost; 28px radii and pill buttons. Most 'glassy', highest GPU cost.","Floating glass bar; bottom pill nav; pink live pulse."],
+["v5","5 · Scoreboard","Minimal and technical. Graphite with a hairline grid, one amber LED accent, near-zero radii, uppercase buttons and a slow scanline. Least blur, cheapest to render, strongest on low-end phones.","Flat top bar; hairline borders; red live dot."]];
+const t=document.getElementById("tpl").innerHTML,out=document.getElementById("out");
+out.innerHTML=V.map(([id,name,blurb,shell])=>t.replaceAll("{id}",id).replaceAll("{name}",name).replaceAll("{blurb}",blurb).replaceAll("{shell}",shell)).join("");
+const root=document.documentElement,pm=document.getElementById("pm");
+if(matchMedia("(prefers-reduced-motion:reduce)").matches){root.dataset.motion="paused";pm.setAttribute("aria-pressed","true")}
+pm.onclick=()=>{const on=root.dataset.motion!=="paused";root.dataset.motion=on?"paused":"";pm.setAttribute("aria-pressed",on)};
+document.querySelectorAll("[data-announce]").forEach(b=>b.onclick=()=>b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true"));
+</script>
+</body>
+</html>

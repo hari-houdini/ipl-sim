@@ -1,4 +1,5 @@
 ---
+import Alert from "../components/alert.component";
 import FranchiseChip from "../components/franchise-chip.component.astro";
 import { ACCENTED_FRANCHISE_CODES } from "../design/franchise-accents.const";
 import Shell from "../layouts/shell.layout.astro";
@@ -6,12 +7,63 @@ import Shell from "../layouts/shell.layout.astro";
 export const prerender = false;
 ---
 <Shell title="Design preview">
-  <p class="muted">Franchise codes and the match-centre layout, for checking the look.</p>
+  <p class="muted">Every shared building block, for checking the look. Try Pause motion above.</p>
+
+  <h2>Franchise codes</h2>
   <ul class="chip-row" aria-label="Franchise codes">
     {ACCENTED_FRANCHISE_CODES.map((code) => <li><FranchiseChip code={code} /></li>)}
   </ul>
+
+  <h2>Layout</h2>
   <div class="match-centre">
     <section class="panel" aria-labelledby="main-panel"><h2 id="main-panel">Match</h2></section>
     <section class="panel" aria-labelledby="side-panel"><h2 id="side-panel">Scorecard</h2></section>
+  </div>
+
+  <h2>Glass</h2>
+  <div class="gallery">
+    <section class="glass-panel enter" aria-labelledby="glass-panel-title">
+      <h3 id="glass-panel-title">Glass panel</h3>
+      <p class="muted">The everyday surface. Blurred and tinted, with a solid fallback.</p>
+    </section>
+    <section class="glass-raised enter" aria-labelledby="glass-raised-title">
+      <h3 id="glass-raised-title">Raised panel</h3>
+      <p class="muted">For things that sit above the page, such as a form or a bid bar.</p>
+    </section>
+  </div>
+
+  <h2>Buttons and fields</h2>
+  <div class="gallery">
+    <section class="glass-panel" aria-labelledby="buttons-title">
+      <h3 id="buttons-title">Buttons</h3>
+      <div class="button-row">
+        <button type="button" class="button">Primary</button>
+        <button type="button" class="button-secondary">Secondary</button>
+        <button type="button" class="button-quiet">Quiet</button>
+        <button type="button" class="button" disabled>Disabled</button>
+      </div>
+    </section>
+    <section class="glass-raised" aria-labelledby="fields-title">
+      <h3 id="fields-title">Fields</h3>
+      <div class="field">
+        <label for="gallery-name">Display name</label>
+        <input id="gallery-name" type="text" autocomplete="nickname" />
+      </div>
+      <div class="field">
+        <label for="gallery-timing">Timing</label>
+        <select id="gallery-timing"><option>Standard</option><option>Relaxed</option></select>
+      </div>
+    </section>
+  </div>
+
+  <h2>Alert</h2>
+  <Alert message={{ problem: "That code has a letter we do not use.", action: "Codes are six characters, like KQ7M4C." }} />
+
+  <h2>Motion</h2>
+  <div class="glass-panel" aria-labelledby="motion-title" role="group">
+    <h3 id="motion-title">Motion set</h3>
+    <p class="live">Bidding live</p>
+    <p class="big-number value-change">₹2.40 cr</p>
+    <p class="phase-change">Phase: Auction to Squad</p>
   </div>
 </Shell>

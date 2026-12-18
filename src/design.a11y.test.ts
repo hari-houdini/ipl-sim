@@ -38,7 +38,7 @@ function token(css: string, name: string): string {
 }
 
 /**
- * Computes the WCAG 2.1 relative luminance of a `#rrggbb` colour.
+ * Computes the WCAG relative luminance of a `#rrggbb` colour.
  *
  * @param hex - The colour.
  * @returns A number from 0 (black) to 1 (white).
@@ -100,6 +100,30 @@ describe("design foundation", () => {
     }
   });
 
+  it("keeps text readable on glass over the brightest part of the moving background", async () => {
+    const { css } = await load("/design");
+    const worst = token(css, "backdrop-worst");
+    for (const tier of ["panel", "raised"]) {
+      const tint = token(css, `glass-${tier}-tint`);
+      const share = Number(css.match(new RegExp(`--glass-${tier}-opacity:\\s*(\\d+)%`))?.[1]) / 100;
+      // Blend the tint over the worst-case backdrop the way the browser does.
+      const blended = `#${[1, 3, 5]
+        .map((i) => {
+          const mixed =
+            Number.parseInt(tint.slice(i, i + 2), 16) * share +
+            Number.parseInt(worst.slice(i, i + 2), 16) * (1 - share);
+          return Math.round(mixed).toString(16).padStart(2, "0");
+        })
+        .join("")}`;
+      for (const text of ["color-text", "color-text-muted", "color-link"]) {
+        expect(
+          contrast(token(css, text), blended),
+          `${text} on ${tier} glass`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
   it("gives focus an indicator that stands out from every surface", async () => {
     const { css } = await load("/design");
     for (const surface of ["color-bg", "color-surface", "color-surface-raised"]) {
@@ -115,7 +139,7 @@ describe("design foundation", () => {
     const doc = new JSDOM(html).window.document;
     const chips = [...doc.querySelectorAll("[data-franchise]")].map((c) => c.textContent);
     expect(chips).toEqual([...ACCENTED_FRANCHISE_CODES]);
-    expect(doc.querySelectorAll("img, svg").length).toBe(0);
+    expect(doc.querySelectorAll("[data-franchise] svg, [data-franchise] img").length).toBe(0);
   });
 
   it("keeps focus rings distinct from every Franchise accent", async () => {

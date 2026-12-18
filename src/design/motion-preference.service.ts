@@ -71,7 +71,5 @@ export function nextMotion(state: MotionState): MotionState {
  * @returns True when animations and delays should be skipped.
  */
 export function motionIsStill(choice: string | undefined, systemReducesMotion: boolean): boolean {
-  if (choice === "paused") return true;
-  if (choice === "running") return false;
-  return systemReducesMotion;
+  return startingMotion(choice ?? null, systemReducesMotion) === "paused";
 }

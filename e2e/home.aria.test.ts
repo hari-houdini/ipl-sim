@@ -102,4 +102,30 @@ test.describe("Home accessibility tree", () => {
         - alert
     `);
   });
+
+  test("Create form with a refusal from the game", async ({ page }) => {
+    await openHome(page);
+    await page.getByLabel("Your display name").fill("sh1t");
+    await page.getByRole("button", { name: "Create Lobby" }).click();
+    await expect(page.getByRole("alert")).toContainText("not allowed");
+    await expect(page.locator("main")).toMatchAriaSnapshot(`
+      - tabpanel "Create":
+        - alert
+        - button "Create Lobby"
+    `);
+  });
+
+  test("success, while the flare plays and the announcement is read", async ({ page }) => {
+    // Hold the navigation so the page stays on the announcement.
+    await page.route(/\/lobby\/[A-Z2-9]{6}/, () => new Promise<void>(() => {}));
+    await openHome(page);
+    await page.getByLabel("Your display name").fill("Hari");
+    await page.getByRole("button", { name: "Create Lobby" }).click();
+    await expect(page.getByRole("status")).toHaveText("Entering the Lobby.");
+    await expect(page.locator("main")).toMatchAriaSnapshot(`
+      - tabpanel "Create":
+        - button "Create Lobby" [disabled]
+      - status: Entering the Lobby.
+    `);
+  });
 });

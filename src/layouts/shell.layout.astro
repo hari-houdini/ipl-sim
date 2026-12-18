@@ -1,6 +1,7 @@
 ---
 import { Font } from "astro:assets";
 import "../styles/global.css";
+import { ambientAttributes } from "../design/ambient.service";
 import {
   NOTICE_BODY,
   NOTICE_HEADLINE,
@@ -14,11 +15,15 @@ interface Props {
   title: string;
   /** Set when the page draws its own main heading (an h1), so the shell does not add a second one. */
   ownHeading?: boolean;
+  /** The Lobby's current Phase, if this page knows it. Sets the background's mood. */
+  phase?: string;
+  /** The Franchise code the Participant has Locked, if any. Sets the background's colour. */
+  franchise?: string;
 }
-const { title, ownHeading = false } = Astro.props;
+const { title, ownHeading = false, phase, franchise } = Astro.props;
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" {...ambientAttributes({ phase, franchise })}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -31,6 +36,12 @@ const { title, ownHeading = false } = Astro.props;
     <Font cssVariable="--font-barlow-condensed" />
   </head>
   <body>
+    <div class="ambient" aria-hidden="true">
+      <div class="ambient-plane"><div class="ambient-floor"></div></div>
+      <div class="ambient-horizon"></div>
+      <div class="ambient-glow"></div>
+      <div class="ambient-vignette"></div>
+    </div>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="shell-header">
       <div class="shell-bar">

@@ -14,7 +14,9 @@ test.describe("Pause motion", () => {
     );
     /** Reads the name of the animation running on the background stripes. */
     const stripes = () =>
-      page.evaluate(() => getComputedStyle(document.body, "::before").animationName);
+      page.evaluate(
+        () => getComputedStyle(document.querySelector(".ambient-floor") as Element).animationName,
+      );
     expect(await stripes()).toBe("none");
     await page.reload();
     await expect(page.getByRole("button", { name: "Resume motion" })).toBeVisible();
@@ -35,9 +37,9 @@ test.describe("Pause motion", () => {
     await page.goto("/design");
     await page.getByRole("button", { name: "Resume motion" }).click();
     const name = await page.evaluate(
-      () => getComputedStyle(document.body, "::before").animationName,
+      () => getComputedStyle(document.querySelector(".ambient-floor") as Element).animationName,
     );
-    expect(name).toBe("stripes");
+    expect(name).toBe("mow");
   });
 
   test("keeps button press feedback while motion is paused", async ({ page }) => {
@@ -51,9 +53,9 @@ test.describe("Pause motion", () => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/design");
     const name = await page.evaluate(
-      () => getComputedStyle(document.body, "::before").animationName,
+      () => getComputedStyle(document.querySelector(".ambient-floor") as Element).animationName,
     );
-    expect(name).toBe("stripes");
+    expect(name).toBe("mow");
   });
 });
 

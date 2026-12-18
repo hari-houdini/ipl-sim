@@ -131,26 +131,148 @@ body {
   color: var(--color-on-accent);
 }
 
-/* Ambient pitch: mowing stripes drift slowly behind everything, under a vignette. Text never sits on it directly. */
-body::before,
-body::after {
-  content: "";
-  position: fixed;
-  pointer-events: none;
-  z-index: -1;
+/* Ambient background, "Floodlit field": stripes lie on a floor in perspective and roll toward you under a
+   glowing horizon. The page sets only data-franchise (a Locked Franchise code) and data-phase on <html>; with
+   neither, every page paints the same neutral turf frame. Gradients only, moved by transform alone, no blur
+   filter. Text never sits on it: it is fixed behind everything, and the glass frosts it. */
+@property --ambient-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2f9e63;
 }
-body::before {
+:root {
+  --ambient-neutral: #2f9e63;
+  --ambient-gold: #e8b84a;
+  /* How far the light stripe, the dark stripe and the horizon glow lean toward the accent, before the Phase scales them. */
+  --ambient-band: 0.26;
+  --ambient-dark-band: 0.1;
+  --ambient-glow: 0.26;
+  /* The Phase's mood: strength scales the colour, speed scales the drift time (smaller is faster). */
+  --ambient-strength: 1;
+  --ambient-speed: 1;
+  /* Seconds for the stripes to drift one stripe pair at the steady pace. */
+  --ambient-seconds: 30;
+  --ambient-accent: var(--ambient-neutral);
+  transition: --ambient-accent 1.4s ease;
+}
+html[data-franchise="CSK"] {
+  --ambient-accent: var(--accent-csk);
+}
+html[data-franchise="MI"] {
+  --ambient-accent: var(--accent-mi);
+}
+html[data-franchise="RCB"] {
+  --ambient-accent: var(--accent-rcb);
+}
+html[data-franchise="KKR"] {
+  --ambient-accent: var(--accent-kkr);
+}
+html[data-franchise="DC"] {
+  --ambient-accent: var(--accent-dc);
+}
+html[data-franchise="PBKS"] {
+  --ambient-accent: var(--accent-pbks);
+}
+html[data-franchise="RR"] {
+  --ambient-accent: var(--accent-rr);
+}
+html[data-franchise="SRH"] {
+  --ambient-accent: var(--accent-srh);
+}
+html[data-franchise="GT"] {
+  --ambient-accent: var(--accent-gt);
+}
+html[data-franchise="LSG"] {
+  --ambient-accent: var(--accent-lsg);
+}
+html[data-phase="auction"] {
+  --ambient-strength: 1.1;
+  --ambient-speed: 0.6;
+}
+html[data-phase="league"] {
+  --ambient-strength: 0.8;
+  --ambient-speed: 1.7;
+}
+html[data-phase="awards"] {
+  --ambient-accent: var(--ambient-gold);
+  --ambient-speed: 1.2;
+}
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  perspective: 520px;
+  perspective-origin: 50% 28%;
+}
+.ambient-plane {
+  position: absolute;
+  inset-inline-start: -60%;
+  inset-block-start: 28%;
+  inline-size: 220%;
+  block-size: 240%;
+  overflow: hidden;
+  transform-origin: 50% 0;
+  transform: rotateX(64deg);
+}
+.ambient-floor {
+  position: absolute;
   inset: -160px 0 0;
   background: repeating-linear-gradient(0deg, #0b2216 0 80px, #08170f 80px 160px);
-  animation: stripes 48s linear infinite;
+  animation: mow calc(var(--ambient-seconds) * var(--ambient-speed) * 1s) linear infinite;
+  will-change: transform;
 }
-body::after {
-  inset: 0;
-  background: radial-gradient(ellipse at 50% 15%, transparent 10%, var(--color-bg) 85%);
-}
-@keyframes stripes {
+@keyframes mow {
   to {
-    transform: translateY(160px);
+    transform: translate3d(0, 160px, 0);
+  }
+}
+.ambient-horizon {
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: 46%;
+  background: linear-gradient(180deg, var(--color-bg) 0 40%, transparent);
+}
+.ambient-glow {
+  position: absolute;
+  inset: 18% 0 auto;
+  block-size: 22%;
+}
+.ambient-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 20%, transparent 20%, var(--color-bg) 92%);
+}
+@supports (background: color-mix(in srgb, red 50%, blue)) {
+  .ambient-floor {
+    background: repeating-linear-gradient(
+      0deg,
+      color-mix(
+          in srgb,
+          var(--ambient-accent) calc(var(--ambient-band) * var(--ambient-strength) * 100%),
+          var(--color-bg)
+        )
+        0 80px,
+      color-mix(
+          in srgb,
+          var(--ambient-accent) calc(var(--ambient-dark-band) * var(--ambient-strength) * 100%),
+          var(--color-bg)
+        )
+        80px 160px
+    );
+  }
+  .ambient-glow {
+    background: radial-gradient(
+      ellipse at 50% 100%,
+      color-mix(
+        in srgb,
+        var(--ambient-accent) calc(var(--ambient-glow) * var(--ambient-strength) * 100%),
+        transparent
+      ),
+      transparent 70%
+    );
   }
 }
 
@@ -258,8 +380,7 @@ a {
   padding: var(--space-4);
 }
 @media (forced-colors: active) {
-  body::before,
-  body::after {
+  .ambient {
     display: none;
   }
   .panel,
@@ -520,8 +641,11 @@ a {
 }
 /* Pause motion stops only continuous motion (the drifting stripes and the live pulse). One-off
    feedback such as a button press keeps working. The paused pulse is just a still dot. */
-html[data-motion="paused"] body::before {
+html[data-motion="paused"] .ambient-floor {
   animation: none;
+}
+html[data-motion="paused"] {
+  transition: none;
 }
 html[data-motion="paused"] .live::after {
   display: none;

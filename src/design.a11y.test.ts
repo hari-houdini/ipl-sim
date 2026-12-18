@@ -66,11 +66,31 @@ function contrast(a: string, b: string): number {
 /** Where the red, green and blue pairs start inside a `#rrggbb` string. */
 const HEX_CHANNEL_STARTS = [1, 3, 5];
 
+/** A colour channel is written with two hex digits. */
+const HEX_DIGITS_PER_CHANNEL = 2;
+
 /** Hexadecimal is base 16. */
 const HEX_RADIX = 16;
 
 /** Converts a percentage to a fraction. */
 const PERCENT = 100;
+
+/**
+ * Blends two `#rrggbb` colours.
+ *
+ * @param top - The colour laid on top.
+ * @param below - The colour underneath.
+ * @param share - How much of the top colour shows, from 0 to 1.
+ * @returns The blended colour as `#rrggbb`.
+ */
+function mixHex(top: string, below: string, share: number): string {
+  return `#${HEX_CHANNEL_STARTS.map((start) => {
+    const mixed =
+      Number.parseInt(top.slice(start, start + HEX_DIGITS_PER_CHANNEL), HEX_RADIX) * share +
+      Number.parseInt(below.slice(start, start + HEX_DIGITS_PER_CHANNEL), HEX_RADIX) * (1 - share);
+    return Math.round(mixed).toString(HEX_RADIX).padStart(HEX_DIGITS_PER_CHANNEL, "0");
+  }).join("")}`;
+}
 
 /** WCAG AA contrast for normal text. */
 const MIN_TEXT_CONTRAST = 4.5;
@@ -124,7 +144,7 @@ describe("design foundation", () => {
         const mixed =
           Number.parseInt(tint.slice(channelStart, channelStart + 2), HEX_RADIX) * share +
           Number.parseInt(worst.slice(channelStart, channelStart + 2), HEX_RADIX) * (1 - share);
-        return Math.round(mixed).toString(HEX_RADIX).padStart(2, "0");
+        return Math.round(mixed).toString(HEX_RADIX).padStart(HEX_DIGITS_PER_CHANNEL, "0");
       }).join("")}`;
       for (const text of ["color-text", "color-text-muted", "color-link"]) {
         expect(
@@ -133,6 +153,73 @@ describe("design foundation", () => {
         ).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
       }
     }
+  });
+
+  it("puts the ambient background in every page as one decorative layer hidden from assistive technology", async () => {
+    for (const path of ["/", "/design"]) {
+      const { html } = await load(path);
+      const doc = new JSDOM(html).window.document;
+      const layers = doc.querySelectorAll(".ambient");
+      expect(layers.length, path).toBe(1);
+      expect(layers[0]?.getAttribute("aria-hidden")).toBe("true");
+      expect(layers[0]?.textContent?.trim()).toBe("");
+      expect(layers[0]?.querySelectorAll("a, button, input, [tabindex]").length).toBe(0);
+    }
+  });
+
+  it("keeps text readable on glass over the brightest ambient light for every accent and Phase", async () => {
+    const { css } = await load("/design");
+    const bg = token(css, "color-bg");
+    const raised = token(css, "glass-raised-tint");
+    const share = Number(css.match(/--glass-raised-opacity:\s*(\d+)%/)?.[1]) / PERCENT;
+    const strength = Math.max(
+      ...[...css.matchAll(/--ambient-strength:\s*([\d.]+)/g)].map((match) => Number(match[1])),
+    );
+    const band = Number(css.match(/--ambient-band:\s*([\d.]+)/)?.[1]);
+    const glow = Number(css.match(/--ambient-glow:\s*([\d.]+)/)?.[1]);
+    const accents = [
+      ...ACCENTS.map((name) => token(css, `accent-${name}`)),
+      token(css, "ambient-neutral"),
+      token(css, "ambient-gold"),
+    ];
+    for (const accent of accents) {
+      // The lit stripe plus the horizon glow at their strongest, laid over the page colour.
+      const lit = mixHex(
+        accent,
+        mixHex(accent, bg, Math.min(1, band * strength)),
+        Math.min(1, glow * strength),
+      );
+      const glass = mixHex(raised, lit, share);
+      for (const text of ["color-text", "color-text-muted"]) {
+        // Headings and captions sit straight on the background with no glass. The horizon fades the stripes out
+        // where the glow sits, so the two never stack there: check each on its own.
+        for (const bare of [
+          mixHex(accent, bg, band * strength),
+          mixHex(accent, bg, glow * strength),
+        ]) {
+          expect(
+            contrast(token(css, text), bare),
+            `${text} on bare ambient ${accent}`,
+          ).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+        }
+        expect(
+          contrast(token(css, text), glass),
+          `${text} on glass over ${accent}`,
+        ).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+      }
+    }
+  });
+
+  it("keeps the neutral ambient colour the same in the registered property and the token", async () => {
+    const { css } = await load("/design");
+    const initial = css.match(/initial-value:\s*(#[0-9a-fA-F]{3,6})/)?.[1]?.toLowerCase();
+    expect(initial).toBe(token(css, "ambient-neutral").toLowerCase());
+  });
+
+  it("drifts the floodlit stripes at the agreed pace and stops them for forced colours", async () => {
+    const { css } = await load("/design");
+    expect(css).toMatch(/--ambient-seconds:\s*30\b/);
+    expect(css).toMatch(/forced-colors:\s*active\)\s*\{[^}]*\.ambient\s*\{\s*display:\s*none/s);
   });
 
   it("gives focus an indicator that stands out from every surface", async () => {

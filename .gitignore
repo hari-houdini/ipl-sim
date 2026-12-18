@@ -12,3 +12,6 @@ test-results/
 
 # Personal teaching notes and lessons (not part of the product)
 .teach/
+
+# Local-only review screenshots (ADR 0010)
+e2e/screenshots/

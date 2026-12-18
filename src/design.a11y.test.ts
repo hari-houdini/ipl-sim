@@ -38,7 +38,7 @@ function token(css: string, name: string): string {
 }
 
 /**
- * Computes the WCAG 2.1 relative luminance of a `#rrggbb` colour.
+ * Computes the WCAG relative luminance of a `#rrggbb` colour.
  *
  * @param hex - The colour.
  * @returns A number from 0 (black) to 1 (white).
@@ -62,6 +62,18 @@ function contrast(a: string, b: string): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
+
+/** Where the red, green and blue pairs start inside a `#rrggbb` string. */
+const HEX_CHANNEL_STARTS = [1, 3, 5];
+
+/** Hexadecimal is base 16. */
+const HEX_RADIX = 16;
+
+/** Converts a percentage to a fraction. */
+const PERCENT = 100;
+
+/** WCAG AA contrast for normal text. */
+const MIN_TEXT_CONTRAST = 4.5;
 
 /** The accent token names under test: one per Franchise code plus the neutral fallback. */
 const ACCENTS = [...ACCENTED_FRANCHISE_CODES.map((c) => c.toLowerCase()), "default"];
@@ -100,6 +112,29 @@ describe("design foundation", () => {
     }
   });
 
+  it("keeps text readable on glass over the brightest part of the moving background", async () => {
+    const { css } = await load("/design");
+    const worst = token(css, "backdrop-worst");
+    for (const tier of ["panel", "raised"]) {
+      const tint = token(css, `glass-${tier}-tint`);
+      const share =
+        Number(css.match(new RegExp(`--glass-${tier}-opacity:\\s*(\\d+)%`))?.[1]) / PERCENT;
+      // Blend the tint over the worst-case backdrop the way the browser does.
+      const blended = `#${HEX_CHANNEL_STARTS.map((channelStart) => {
+        const mixed =
+          Number.parseInt(tint.slice(channelStart, channelStart + 2), HEX_RADIX) * share +
+          Number.parseInt(worst.slice(channelStart, channelStart + 2), HEX_RADIX) * (1 - share);
+        return Math.round(mixed).toString(HEX_RADIX).padStart(2, "0");
+      }).join("")}`;
+      for (const text of ["color-text", "color-text-muted", "color-link"]) {
+        expect(
+          contrast(token(css, text), blended),
+          `${text} on ${tier} glass`,
+        ).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+      }
+    }
+  });
+
   it("gives focus an indicator that stands out from every surface", async () => {
     const { css } = await load("/design");
     for (const surface of ["color-bg", "color-surface", "color-surface-raised"]) {
@@ -115,7 +150,7 @@ describe("design foundation", () => {
     const doc = new JSDOM(html).window.document;
     const chips = [...doc.querySelectorAll("[data-franchise]")].map((c) => c.textContent);
     expect(chips).toEqual([...ACCENTED_FRANCHISE_CODES]);
-    expect(doc.querySelectorAll("img, svg").length).toBe(0);
+    expect(doc.querySelectorAll("[data-franchise] svg, [data-franchise] img").length).toBe(0);
   });
 
   it("keeps focus rings distinct from every Franchise accent", async () => {

@@ -1,16 +1,34 @@
-/* Stadium-at-night design foundation. Dark only (no light theme). All values are tokens below. */
+/* Turf: a dark, minimal, glass-surfaced pitch at night. Dark only (no light theme).
+   Every colour pair is checked for WCAG 2.2 AA in tests. Fonts come from Astro's Fonts API (astro.config.mjs). */
 :root {
   color-scheme: dark;
 
-  /* Colour: surfaces and text. Every text/surface pair is checked for WCAG 2.1 AA in tests. */
-  --color-bg: #0b0f1a;
-  --color-surface: #141b2b;
-  --color-surface-raised: #1c2538;
-  --color-border: #4a5877;
-  --color-text: #eef1f7;
-  --color-text-muted: #a9b4c8;
-  --color-link: #7cc4ff;
+  /* Colour: solid surfaces and text. These are also the opaque fallbacks for every glass tier. */
+  --color-bg: #06110c;
+  --color-surface: #0e1f17;
+  --color-surface-raised: #143024;
+  --color-border: #5f8f77;
+  --color-text: #ecf6ef;
+  --color-text-muted: #a6bdb0;
+  --color-link: #7be0ae;
   --color-focus: #ffffff;
+  --color-accent: #5fe0a0;
+  --color-on-accent: #03140b;
+
+  /* The brightest colour the moving background can reach behind glass: text is checked against this. */
+  --backdrop-worst: #1d4a33;
+
+  /* Glass: two tiers. Each has a tint, how much of it shows, a blur, a light border and a shadow. */
+  --glass-panel-tint: #0e1f17;
+  --glass-panel-opacity: 62%;
+  --glass-panel-blur: 16px;
+  --glass-panel-border: rgb(191 255 219 / 0.18);
+  --glass-panel-shadow: 0 18px 36px -22px #000, inset 0 1px 0 rgb(191 255 219 / 0.1);
+  --glass-raised-tint: #143024;
+  --glass-raised-opacity: 72%;
+  --glass-raised-blur: 24px;
+  --glass-raised-border: rgb(191 255 219 / 0.28);
+  --glass-raised-shadow: 0 24px 44px -24px #000, inset 0 1px 0 rgb(191 255 219 / 0.16);
 
   /* One accent per Franchise code, from our own palette (no team colours or logos). */
   --accent-default: #8fa0c0;
@@ -25,13 +43,15 @@
   --accent-gt: #7fdbca;
   --accent-lsg: #9ccc65;
 
-  /* Type */
-  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* Type: Lora reads, Barlow works, Barlow Condensed names. The custom properties come from astro.config.mjs. */
+  --font-read: var(--font-lora), Georgia, serif;
+  --font-body: var(--font-barlow), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-name: var(--font-barlow-condensed), "Arial Narrow", sans-serif;
   --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-lg: 1.25rem;
-  --text-xl: 1.75rem;
+  --text-xl: clamp(1.75rem, 1.3rem + 2vw, 2.5rem);
+  --text-display: clamp(2rem, 1.4rem + 3vw, 3.5rem);
 
   /* Spacing scale */
   --space-1: 0.25rem;
@@ -41,11 +61,53 @@
   --space-6: 1.5rem;
   --space-8: 2rem;
 
-  /* Shape and motion */
-  --radius: 0.5rem;
+  /* Shape, touch size and motion */
+  --radius: 0.375rem;
+  --radius-pill: 999px;
+  --target-size: 2.75rem;
+  --app-width: 1200px;
   --motion-fast: 120ms;
   --motion-base: 240ms;
-  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-slow: 700ms;
+  --motion-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* What each glass surface draws with. Opaque unless glass is allowed (see the @supports block below). */
+  --glass-panel-bg: var(--color-surface);
+  --glass-panel-filter: none;
+  --glass-raised-bg: var(--color-surface-raised);
+  --glass-raised-filter: none;
+}
+
+/* Glass is on only where the browser can blur and mix colour; every other case keeps the opaque surfaces above. */
+@supports (backdrop-filter: blur(1px)) and (color: color-mix(in srgb, red, blue)) {
+  :root {
+    --glass-panel-bg: color-mix(
+      in srgb,
+      var(--glass-panel-tint) var(--glass-panel-opacity),
+      transparent
+    );
+    --glass-panel-filter: blur(var(--glass-panel-blur)) saturate(1.3);
+    --glass-raised-bg: color-mix(
+      in srgb,
+      var(--glass-raised-tint) var(--glass-raised-opacity),
+      transparent
+    );
+    --glass-raised-filter: blur(var(--glass-raised-blur)) saturate(1.5);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root {
+    --glass-panel-bg: var(--color-surface);
+    --glass-panel-filter: none;
+    --glass-raised-bg: var(--color-surface-raised);
+    --glass-raised-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --glass-panel-border: #fff;
+    --glass-raised-border: #fff;
+  }
 }
 
 *,
@@ -56,16 +118,49 @@
 
 body {
   margin: 0;
+  min-height: 100dvh;
   background: var(--color-bg);
   color: var(--color-text);
   font: var(--text-base) / 1.5 var(--font-body);
+  accent-color: var(--color-accent);
+  caret-color: var(--color-accent);
+  scrollbar-color: var(--color-border) var(--color-bg);
+}
+::selection {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* Ambient pitch: mowing stripes drift slowly behind everything, under a vignette. Text never sits on it directly. */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  z-index: -1;
+}
+body::before {
+  inset: -160px 0 0;
+  background: repeating-linear-gradient(0deg, #0b2216 0 80px, #08170f 80px 160px);
+  animation: stripes 48s linear infinite;
+}
+body::after {
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 15%, transparent 10%, var(--color-bg) 85%);
+}
+@keyframes stripes {
+  to {
+    transform: translateY(160px);
+  }
 }
 
 h1,
 h2,
 h3 {
+  font-family: var(--font-read);
   line-height: 1.2;
   margin: 0 0 var(--space-3);
+  text-wrap: balance;
 }
 h1 {
   font-size: var(--text-xl);
@@ -73,9 +168,20 @@ h1 {
 h2 {
   font-size: var(--text-lg);
 }
+/* More space above a heading than below it, so each heading sits with what it introduces. */
+.shell-main h2 {
+  margin-top: var(--space-8);
+}
+.shell-main h1 + h2,
+.panel h2,
+.glass-panel h2,
+.glass-raised h2 {
+  margin-top: 0;
+}
 
 a {
   color: var(--color-link);
+  text-underline-offset: 0.2em;
 }
 
 /* Focus is always visible, on every interactive element. */
@@ -88,7 +194,7 @@ a {
   position: absolute;
   left: var(--space-2);
   top: -4rem;
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
   background: var(--color-surface-raised);
   border-radius: var(--radius);
   transition: top var(--motion-fast) var(--motion-ease);
@@ -97,30 +203,71 @@ a {
   top: var(--space-2);
 }
 
+/* Shell: the background is full-bleed; the app itself is capped at 1200 pixels and centred. */
 .shell-header {
-  padding: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--glass-panel-border);
+  background: var(--glass-panel-bg);
+  backdrop-filter: var(--glass-panel-filter);
+}
+.shell-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  max-width: var(--app-width);
+  margin: 0 auto;
+  padding-inline: var(--space-4);
 }
 .shell-title {
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font: 700 var(--text-lg) / 1 var(--font-name);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 .shell-notice {
-  margin: var(--space-2) 0 0;
-  font-size: 0.875rem;
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text-sm);
 }
 .shell-main {
   padding: var(--space-4);
-  max-width: 80rem;
+  max-width: var(--app-width);
   margin: 0 auto;
 }
+.shell-main:focus {
+  outline: none;
+}
 
-.panel {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+/* Glass surfaces. Never nest more than two in view (a raised panel inside a panel is the limit). */
+.panel,
+.glass-panel {
+  background: var(--glass-panel-bg);
+  backdrop-filter: var(--glass-panel-filter);
+  border: 1px solid var(--glass-panel-border);
   border-radius: var(--radius);
+  box-shadow: var(--glass-panel-shadow);
   padding: var(--space-4);
+}
+.glass-raised {
+  background: var(--glass-raised-bg);
+  backdrop-filter: var(--glass-raised-filter);
+  border: 1px solid var(--glass-raised-border);
+  border-radius: var(--radius);
+  box-shadow: var(--glass-raised-shadow);
+  padding: var(--space-4);
+}
+@media (forced-colors: active) {
+  body::before,
+  body::after {
+    display: none;
+  }
+  .panel,
+  .glass-panel,
+  .glass-raised,
+  .shell-header {
+    border-color: CanvasText;
+  }
 }
 .muted {
   color: var(--color-text-muted);
@@ -132,10 +279,10 @@ a {
   display: inline-block;
   padding: var(--space-1) var(--space-3);
   border: 2px solid var(--accent);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface-raised);
   color: var(--accent);
-  font: 700 var(--text-sm) / 1.2 var(--font-mono);
+  font: 700 var(--text-lg) / 1.2 var(--font-name);
   letter-spacing: 0.08em;
 }
 .chip[data-franchise="CSK"] {
@@ -169,42 +316,7 @@ a {
   --accent: var(--accent-lsg);
 }
 
-.chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: 0;
-  margin: 0 0 var(--space-4);
-  list-style: none;
-}
-
-/* Match centre: one stacked column on phones, side-by-side panels on wide screens. */
-.match-centre {
-  display: grid;
-  gap: var(--space-4);
-  grid-template-columns: 1fr;
-}
-@media (min-width: 60rem) {
-  .match-centre {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  }
-}
-
-/* Reduced motion: no animation or transition; state changes are instant. */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    /* biome-ignore lint/complexity/noImportantStyles: the user's motion preference must beat every component style */
-    animation: none !important;
-    /* biome-ignore lint/complexity/noImportantStyles: the user's motion preference must beat every component style */
-    transition: none !important;
-    /* biome-ignore lint/complexity/noImportantStyles: the user's motion preference must beat every component style */
-    scroll-behavior: auto !important;
-  }
-}
-
-/* Forms, buttons and notices. */
+/* Forms, buttons and notices. Controls are at least 44 pixels high and wide. */
 .home {
   display: grid;
   gap: var(--space-4);
@@ -225,56 +337,256 @@ a {
   padding: 0;
   margin-bottom: var(--space-2);
 }
-.field input:not([type="radio"]) {
+.field input:not([type="radio"]),
+.field select {
   display: block;
   width: 100%;
+  min-height: var(--target-size);
   margin-top: var(--space-1);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: var(--color-surface-raised);
+  background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
+}
+.field input[type="radio"] {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  margin-inline-end: var(--space-2);
+  vertical-align: middle;
 }
 .field label {
   display: block;
   margin-bottom: var(--space-1);
 }
 .code-input {
-  font-family: var(--font-mono);
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
 .code {
-  font-family: var(--font-mono);
-  font-size: var(--text-lg);
+  font: 700 var(--text-lg) / 1.2 var(--font-name);
   letter-spacing: 0.2em;
 }
-.button {
+.button,
+.button-secondary,
+.button-quiet {
+  position: relative;
+  overflow: hidden;
+  min-width: var(--target-size);
+  min-height: var(--target-size);
   padding: var(--space-2) var(--space-4);
-  border: 2px solid var(--color-link);
+  border: 2px solid transparent;
   border-radius: var(--radius);
-  background: var(--color-link);
-  color: var(--color-bg);
-  font: 700 var(--text-base) / 1.2 var(--font-body);
+  font: 600 var(--text-base) / 1.2 var(--font-body);
   cursor: pointer;
+  transition: transform var(--motion-fast) var(--motion-ease);
 }
-.button:disabled {
-  opacity: 0.6;
-  cursor: progress;
+.button:active,
+.button-secondary:active,
+.button-quiet:active {
+  transform: scale(0.97);
+}
+.button {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.button-secondary {
+  border-color: var(--color-border);
+  background: var(--glass-raised-bg);
+  color: var(--color-text);
 }
 .button-quiet {
   margin-left: var(--space-3);
   background: transparent;
   color: var(--color-link);
 }
+.button-quiet:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+.button-secondary:hover {
+  border-color: var(--color-accent);
+}
+/* Sheen: a light band that crosses the primary button once when it is hovered or focused. */
+.button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.4) 50%, transparent 65%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+.button:not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible)::after {
+  animation: sheen var(--motion-slow) var(--motion-ease);
+}
+.button:disabled,
+.button[aria-disabled="true"] {
+  background: var(--color-surface-raised);
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+.button:disabled {
+  cursor: progress;
+}
 .notice {
+  display: flex;
+  gap: var(--space-3);
   margin: 0 0 var(--space-4);
   padding: var(--space-3);
   border: 2px solid var(--accent-rcb);
   border-radius: var(--radius);
   background: var(--color-surface-raised);
 }
+.notice svg {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin-top: 0.15rem;
+  color: var(--accent-rcb);
+}
+
+/* Motion set. Components use transform and opacity only; each animation has a static replacement
+   (the state change is simply instant) under reduced motion and under the Pause motion toggle. */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes sheen {
+  to {
+    transform: translateX(120%);
+  }
+}
+@keyframes live-pulse {
+  from {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+@keyframes value-change {
+  from {
+    opacity: 0.4;
+    transform: translateY(-0.25em);
+  }
+}
+@keyframes phase-change {
+  from {
+    opacity: 0;
+    transform: translateX(1.5rem);
+  }
+}
+.enter {
+  animation: enter var(--motion-slow) var(--motion-ease) backwards;
+}
+.value-change {
+  display: inline-block;
+  animation: value-change var(--motion-base) var(--motion-ease);
+}
+.phase-change {
+  animation: phase-change var(--motion-slow) var(--motion-ease);
+}
+.live {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+}
+.live::before,
+.live::after {
+  content: "";
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.live::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  margin-block: auto;
+  animation: live-pulse 1.8s ease-out infinite;
+}
+
+/* Reduced motion: no animation or transition; state changes are instant. A visitor who presses
+   Resume motion (data-motion="running") has chosen otherwise, so their choice wins. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="running"]) *,
+  :root:not([data-motion="running"]) *::before,
+  :root:not([data-motion="running"]) *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: the user's motion preference must beat every component style */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: the user's motion preference must beat every component style */
+    transition: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: the user's motion preference must beat every component style */
+    scroll-behavior: auto !important;
+  }
+}
+/* Pause motion stops only continuous motion (the drifting stripes and the live pulse). One-off
+   feedback such as a button press keeps working. The paused pulse is just a still dot. */
+html[data-motion="paused"] body::before {
+  animation: none;
+}
+html[data-motion="paused"] .live::after {
+  display: none;
+}
+
+/* Match centre: one stacked column on phones, side-by-side panels on wide screens. */
+.match-centre {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: 1fr;
+}
+@media (min-width: 60rem) {
+  .match-centre {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  margin: 0 0 var(--space-4);
+  list-style: none;
+}
+.gallery {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: 1fr;
+}
+@media (min-width: 48rem) {
+  .gallery {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.button-row .button-quiet {
+  margin-left: 0;
+}
+.big-number,
+.clock,
+.price,
+.facts dd,
+.league-table td {
+  font-variant-numeric: tabular-nums;
+}
+.big-number {
+  margin: var(--space-2) 0;
+  font: 600 var(--text-display) / 1 var(--font-body);
+}
+
 .people {
   padding: 0;
   margin: 0;
@@ -307,12 +619,8 @@ a {
 }
 .clock {
   margin: 0 0 var(--space-3);
-  font: 700 var(--text-xl) / 1 var(--font-mono);
+  font: 700 var(--text-xl) / 1 var(--font-name);
   letter-spacing: 0.08em;
-}
-.button[aria-disabled="true"] {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 /* Franchise picker: a plain list of names and codes, no logos. */

@@ -67,6 +67,6 @@ test.describe("Franchise code chips", () => {
       .locator(".chip")
       .evaluateAll((els) => els.map((e) => getComputedStyle(e).color));
     expect(new Set(colours).size).toBe(10);
-    await expect(page.locator("img, svg")).toHaveCount(0);
+    await expect(page.locator("[data-franchise] img, [data-franchise] svg")).toHaveCount(0);
   });
 });

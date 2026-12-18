@@ -48,7 +48,7 @@ export function runLobbyContract(name: string, make: () => LobbyAdapter) {
     it("first joiner is Admin; results match the schema", () => {
       const lobby = make();
       const res = lobby.send(admin, { type: "join", name: "Hari" });
-      expect(CommandResult.parse(res)).toEqual({ ok: true, seq: 1 });
+      expect(CommandResult.parse(res)).toEqual({ ok: true, seq: 2 });
       lobby.send(ann, { type: "join", name: "Ann" });
       const resume = lobby.connect(ann);
       Resume.parse(resume);
@@ -66,6 +66,8 @@ export function runLobbyContract(name: string, make: () => LobbyAdapter) {
       lobby.send(admin, { type: "join", name: "Hari" });
       lobby.send(ann, { type: "join", name: "Ann" });
       expect(lobby.send(ann, { type: "advance" })).toEqual({ ok: false, error: "not_admin" });
+      lobby.send(admin, { type: "lock", franchise: "MI" });
+      lobby.send(ann, { type: "lock", franchise: "CSK" });
       expect(lobby.send(admin, { type: "advance" }).ok).toBe(true);
     });
 
@@ -73,7 +75,6 @@ export function runLobbyContract(name: string, make: () => LobbyAdapter) {
       const lobby = make();
       lobby.send(admin, { type: "join", name: "Hari" });
       lobby.send(ann, { type: "join", name: "Ann" });
-      lobby.send(admin, { type: "advance" });
       expect(lobby.send(admin, { type: "lock", franchise: "MI" }).ok).toBe(true);
       expect(lobby.send(ann, { type: "lock", franchise: "MI" })).toEqual({
         ok: false,
@@ -89,15 +90,15 @@ export function runLobbyContract(name: string, make: () => LobbyAdapter) {
       lobby.send(ann, { type: "join", name: "Ann" });
       const seen = lobby.connect(ann);
       if (seen.kind !== "snapshot") throw new Error("expected snapshot");
-      lobby.send(admin, { type: "advance" });
       lobby.send(admin, { type: "lock", franchise: "CSK" });
+      lobby.send(ann, { type: "lock", franchise: "MI" });
       const resume = lobby.connect(ann, seen.snapshot.seq);
       if (resume.kind !== "deltas") throw new Error("expected deltas");
       expect(resume.deltas.map((delta) => delta.seq)).toEqual([
         seen.snapshot.seq + 1,
         seen.snapshot.seq + 2,
       ]);
-      expect(resume.deltas.map((delta) => delta.type)).toEqual(["phase", "locked"]);
+      expect(resume.deltas.map((delta) => delta.type)).toEqual(["locked", "locked"]);
       for (const delta of resume.deltas) Delta.parse(delta);
     });
 
@@ -106,7 +107,7 @@ export function runLobbyContract(name: string, make: () => LobbyAdapter) {
       lobby.send(admin, { type: "join", name: "Hari" });
       lobby.send(ann, { type: "join", name: "Ann" });
       lobby.send(admin, { type: "leave" });
-      const resume = lobby.connect(ann, 2);
+      const resume = lobby.connect(ann, 3);
       if (resume.kind !== "deltas") throw new Error("expected deltas");
       expect(resume.deltas.map((delta) => delta.type)).toEqual(["left", "adminChanged"]);
       expect(resume.deltas[1]).toMatchObject({ type: "adminChanged", id: publicIdOf(lobby, ann) });
@@ -115,7 +116,6 @@ export function runLobbyContract(name: string, make: () => LobbyAdapter) {
     it("refuses to Lock a second Franchise without an Unlock", () => {
       const lobby = make();
       lobby.send(admin, { type: "join", name: "Hari" });
-      lobby.send(admin, { type: "advance" });
       lobby.send(admin, { type: "lock", franchise: "MI" });
       expect(lobby.send(admin, { type: "lock", franchise: "CSK" })).toEqual({
         ok: false,
@@ -132,7 +132,7 @@ export function runLobbyContract(name: string, make: () => LobbyAdapter) {
     it("a client already up to date receives no deltas", () => {
       const lobby = make();
       lobby.send(admin, { type: "join", name: "Hari" });
-      const resume = lobby.connect(admin, 1);
+      const resume = lobby.connect(admin, 2);
       expect(resume).toMatchObject({ kind: "deltas", deltas: [] });
     });
 
@@ -161,6 +161,7 @@ export function runLobbyContract(name: string, make: () => LobbyAdapter) {
     it("refuses a join once the game has started, with its own error", () => {
       const lobby = make();
       lobby.send(admin, { type: "join", name: "Hari" });
+      lobby.send(admin, { type: "lock", franchise: "MI" });
       lobby.send(admin, { type: "advance" });
       expect(lobby.send(ann, { type: "join", name: "Ann" })).toEqual({
         ok: false,
@@ -196,7 +197,7 @@ export function runLobbyContract(name: string, make: () => LobbyAdapter) {
         error: "no_such_participant",
       });
       expect(lobby.send(admin, { type: "remove", id: annId }).ok).toBe(true);
-      const after = lobby.connect(admin, 2);
+      const after = lobby.connect(admin, 3);
       if (after.kind !== "deltas") throw new Error("expected deltas");
       expect(after.deltas).toMatchObject([{ type: "removed", id: annId }]);
       const view = lobby.connect(admin);
@@ -232,6 +233,8 @@ export function runLobbyContract(name: string, make: () => LobbyAdapter) {
       const lobby = make();
       lobby.send(admin, { type: "join", name: "Hari" });
       lobby.send(ann, { type: "join", name: "Ann" });
+      lobby.send(admin, { type: "lock", franchise: "MI" });
+      lobby.send(ann, { type: "lock", franchise: "CSK" });
       lobby.send(admin, { type: "advance" });
       expect(lobby.send(admin, { type: "remove", id: publicIdOf(lobby, ann) })).toEqual({
         ok: false,
@@ -243,7 +246,6 @@ export function runLobbyContract(name: string, make: () => LobbyAdapter) {
       const lobby = make();
       lobby.send(admin, { type: "join", name: "Hari" });
       lobby.send(ann, { type: "join", name: "Ann" });
-      lobby.send(admin, { type: "advance" });
       lobby.send(admin, { type: "lock", franchise: "MI" });
       expect(lobby.send(admin, { type: "advance" })).toEqual({ ok: false, error: "not_ready" });
       lobby.send(ann, { type: "lock", franchise: "CSK" });
@@ -255,19 +257,18 @@ export function runLobbyContract(name: string, make: () => LobbyAdapter) {
     it("lets someone who Unlocks hold the Admin back again", () => {
       const lobby = make();
       lobby.send(admin, { type: "join", name: "Hari" });
-      lobby.send(admin, { type: "advance" });
       lobby.send(admin, { type: "lock", franchise: "MI" });
       lobby.send(admin, { type: "unlock" });
       expect(lobby.send(admin, { type: "advance" })).toEqual({ ok: false, error: "not_ready" });
     });
 
-    it("gives Franchise selection a Deadline and the Lobby stage none", () => {
+    it("starts Franchise selection, with its Deadline, as soon as the first person joins", () => {
       const lobby = make();
-      lobby.send(admin, { type: "join", name: "Hari" });
       const before = lobby.connect(admin);
       if (before.kind !== "snapshot") throw new Error("expected snapshot");
+      expect(before.snapshot.phase).toBe("lobby");
       expect(before.snapshot.deadlineAt).toBeNull();
-      lobby.send(admin, { type: "advance" });
+      lobby.send(admin, { type: "join", name: "Hari" });
       const during = lobby.connect(admin);
       if (during.kind !== "snapshot") throw new Error("expected snapshot");
       expect(during.snapshot.deadlineAt).toBeGreaterThan(during.snapshot.serverNow);
@@ -276,7 +277,6 @@ export function runLobbyContract(name: string, make: () => LobbyAdapter) {
     it("never exposes hidden ratings or the Lobby seed", () => {
       const lobby = make();
       lobby.send(admin, { type: "join", name: "Hari" });
-      lobby.send(admin, { type: "advance" });
       lobby.send(admin, { type: "lock", franchise: "MI" });
       lobby.send(ann, { type: "join", name: "Ann" });
       lobby.send(admin, { type: "leave" });

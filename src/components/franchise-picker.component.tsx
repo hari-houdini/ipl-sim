@@ -85,7 +85,15 @@ export default function FranchisePicker({
           const heldByOther = holder !== undefined && holder.id !== youId;
           const yours = holder !== undefined && holder.id === youId;
           const selected = pick === franchise.code && !locked;
-          const status = heldByOther ? holder.name : yours ? "You" : selected ? "Selected" : "Open";
+          // A Bot is only a stand-in for an empty Franchise, so its plaque says "Taken" rather than naming it.
+          const holderName = heldByOther && !holder.isBot ? holder.name : null;
+          const status = heldByOther
+            ? (holderName ?? "Taken")
+            : yours
+              ? "You"
+              : selected
+                ? "Selected"
+                : "Open";
           const inputId = `${groupId}-${franchise.code}`;
           return (
             <li
@@ -109,7 +117,8 @@ export default function FranchisePicker({
                 <span className="plaque-status">{status}</span>
               </span>
               <label htmlFor={inputId} className="visually-hidden">
-                {franchise.name} ({franchise.code}){heldByOther ? `, taken by ${holder.name}` : ""}
+                {franchise.name} ({franchise.code})
+                {heldByOther ? `, taken${holderName ? ` by ${holderName}` : ""}` : ""}
               </label>
             </li>
           );

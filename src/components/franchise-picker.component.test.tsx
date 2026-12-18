@@ -236,7 +236,7 @@ describe("Franchise picker", () => {
     expect(screen.getByText(/The Deadline has passed/)).toBeTruthy();
   });
 
-  it("calls a Bot's place taken by the Bot", () => {
+  it("calls a Bot's place just taken, without naming the Bot", () => {
     const withBot = [
       ...PARTICIPANTS,
       {
@@ -260,9 +260,8 @@ describe("Franchise picker", () => {
         onUnlock={() => {}}
       />,
     );
-    expect(
-      screen.getByRole("radio", { name: /Kolkata Knight Riders \(KKR\).*taken by KKR Bot/ }),
-    ).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Kolkata Knight Riders (KKR), taken" })).toBeTruthy();
+    expect(screen.queryByText(/Bot/)).toBeNull();
   });
 });
 

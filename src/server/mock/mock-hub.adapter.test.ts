@@ -67,7 +67,7 @@ describe("finding a Lobby by code", () => {
     const hub = hubWith("ABC234");
     hub.create("host", { name: "Hari", timing: "standard" });
     expect(hub.send("ABC234", "ann", { type: "join", name: "Ann" }).ok).toBe(true);
-    const resumed = hub.connect("ABC234", "host", 1);
+    const resumed = hub.connect("ABC234", "host", 2);
     if (resumed.kind !== "deltas") throw new Error("expected deltas");
     expect(resumed.deltas).toMatchObject([{ type: "joined", participant: { name: "Ann" } }]);
   });

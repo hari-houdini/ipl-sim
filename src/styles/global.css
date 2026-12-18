@@ -1704,8 +1704,10 @@ html {
   font: 700 var(--text-lg) / 1.2 var(--font-body);
 }
 .plaques {
+  /* Every card is at least 14rem wide; as the space shrinks, whole cards wrap onto the next row instead of squeezing. */
+  --plaque-min: 14rem;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--plaque-min), 100%), 1fr));
   gap: var(--space-4);
   margin: 0;
   padding: var(--space-2) var(--space-1);
@@ -1713,13 +1715,7 @@ html {
 }
 @media (min-width: 48rem) {
   .plaques {
-    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
     gap: var(--space-6);
-  }
-}
-@media (min-width: 90rem) {
-  .plaques {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 .plaque[data-franchise="CSK"],

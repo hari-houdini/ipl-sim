@@ -37,3 +37,10 @@
 - Grid is auto-fill from tablet (about four across beside the Lobby rail) and five from 90rem, two on phones; the ticket's "code in Barlow Condensed, name in Lora" was replaced by the reference look (bold sans).
 - Built: `dock-pulse.service`, `phase-interstitial.component` (used for Franchise selection), the plaque picker with the dock, aria snapshots in `e2e/franchise.aria.test.ts`.
 - **Not done or not verified:** the interstitial is only used for Franchise selection (other Phases keep their current advance and waiting blocks); screenshots at 360, 768, 1440 and 2560 px; 200% text and 320 px reflow; a real screen reader; contrast measured on every plaque colour (axe passes on the Lobby page); Astro docs and Modern Web Guidance not consulted; `/code-review` not run.
+
+## Follow-up changes (2026-12-18)
+
+- **No Start step.** Franchise selection starts as soon as the first person joins (the Lobby phase now lasts no time at all). Friends can keep joining, and the Admin can keep removing people, until the Deadline settles the stage and the Bots fill the empty Franchises; after that a join is refused with `lobby_started`. Leaving during selection frees the place; a Bot takes over only from the Auction on. Docs: `docs/game-flow.md`.
+- **Humans only.** While people are choosing, the Participants list, the places-taken count and the "owners have a Franchise" headline count humans only. A Franchise held by a Bot reads "Taken" on its plaque; the Bot is never named.
+- **Plaque grid.** Every card is at least 14rem wide (`--plaque-min`), with an auto-fill grid so whole cards wrap onto the next row as space shrinks; one column on a 360 px phone, no sideways scroll.
+- The interstitial's fact is now "N places still open to join" (it is useful now that people can join during selection).

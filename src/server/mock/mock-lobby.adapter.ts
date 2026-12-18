@@ -393,7 +393,43 @@ export class MockLobby implements LobbyAdapter {
   }
 
   /**
-   * Takes a Participant out of the human seats. Before the game starts their place is simply freed; afterwards a Bot
+   * Says whether people can still join, be removed or simply leave: from creation until the Bots have filled the free
+   * Franchises. That is the first stage and Franchise selection before its Deadline settles (the Lobby phase lasts only
+   * until the first person joins).
+   *
+   * @returns True while the Lobby is still gathering its Participants.
+   */
+  private isGathering(): boolean {
+    return this.phase === "lobby" || (this.phase === "franchise-selection" && !this.settled);
+  }
+
+  /**
+   * Moves the Lobby into a stage: sets its Deadline, tells everyone and starts whatever that stage runs.
+   *
+   * @param next - The stage to enter.
+   */
+  private enterPhase(next: Phase) {
+    this.phase = next;
+    const seconds = deadlineSeconds(next, this.timing);
+    this.deadlineAt = seconds === null ? null : this.clock.now() + seconds * MS_PER_SECOND;
+    // The read-only period after the Awards does not stretch with Relaxed timing: it is always thirty minutes.
+    if (next === "awards") this.deadlineAt = this.clock.now() + AWARDS_READ_ONLY_MS;
+    this.emit({ type: "phase", phase: next, deadlineAt: this.deadlineAt });
+    if (next === "playing-xi") this.settleXis();
+    if (next === "league") this.startLeague();
+    if (next === "eliminators") this.startEliminators();
+    if (next === "awards") this.awards = this.buildAwards();
+    if (next === "auction") {
+      this.auction = new MockAuction(
+        this.code,
+        this.people.map((person) => person.id),
+      );
+      this.record(this.auction.start(this.clock.now()));
+    }
+  }
+
+  /**
+   * Takes a Participant out of the human seats. While the Lobby is still gathering (before the Auction) their place is simply freed; afterwards a Bot
    * takes it over for good and their session may never return. If they were the Admin, another human becomes Admin;
    * if no humans remain, the Lobby ends.
    *
@@ -404,7 +440,7 @@ export class MockLobby implements LobbyAdapter {
       .filter(([, id]) => id === person.id)
       .map(([session]) => session);
     for (const session of sessions) this.publicIds.delete(session);
-    if (this.phase === "lobby") {
+    if (this.isGathering()) {
       this.people = this.people.filter((other) => other.id !== person.id);
       this.emit({ type: "left", id: person.id });
     } else {
@@ -564,7 +600,7 @@ export class MockLobby implements LobbyAdapter {
     if (cmd.type === "join") {
       if (me) return { ok: false, error: "already_joined" };
       if (this.removedViewers.has(viewer)) return { ok: false, error: "removed" };
-      if (this.phase !== "lobby") return { ok: false, error: "lobby_started" };
+      if (!this.isGathering()) return { ok: false, error: "lobby_started" };
       if (this.people.length >= MAX_PARTICIPANTS) return { ok: false, error: "lobby_full" };
       if (!isNameAllowed(cmd.name)) return { ok: false, error: "name_not_allowed" };
       if (this.people.some((person) => person.name.toLowerCase() === cmd.name.toLowerCase()))
@@ -583,6 +619,8 @@ export class MockLobby implements LobbyAdapter {
       this.people.push(person);
       this.touch(viewer);
       this.emit({ type: "joined", participant: { ...person } });
+      // Franchise selection starts as soon as the first person is in; friends can keep joining during it.
+      if (this.phase === "lobby") this.enterPhase("franchise-selection");
       return { ok: true, seq: this.seq };
     }
     if (!me) return { ok: false, error: "not_joined" };
@@ -655,28 +693,12 @@ export class MockLobby implements LobbyAdapter {
         if (this.phase === "eliminators" && !this.eliminators?.champion())
           return { ok: false, error: "not_ready" };
         if (this.phase === "franchise-selection" && !this.settled) this.botsClaimTheRest();
-        this.phase = next;
-        const seconds = deadlineSeconds(next, this.timing);
-        this.deadlineAt = seconds === null ? null : this.clock.now() + seconds * MS_PER_SECOND;
-        // The read-only period after the Awards does not stretch with Relaxed timing: it is always thirty minutes.
-        if (next === "awards") this.deadlineAt = this.clock.now() + AWARDS_READ_ONLY_MS;
-        this.emit({ type: "phase", phase: next, deadlineAt: this.deadlineAt });
-        if (next === "playing-xi") this.settleXis();
-        if (next === "league") this.startLeague();
-        if (next === "eliminators") this.startEliminators();
-        if (next === "awards") this.awards = this.buildAwards();
-        if (next === "auction") {
-          this.auction = new MockAuction(
-            this.code,
-            this.people.map((person) => person.id),
-          );
-          this.record(this.auction.start(this.clock.now()));
-        }
+        this.enterPhase(next);
         return { ok: true, seq: this.seq };
       }
       case "remove": {
         if (!me.isAdmin) return { ok: false, error: "not_admin" };
-        if (this.phase !== "lobby") return { ok: false, error: "wrong_phase" };
+        if (!this.isGathering()) return { ok: false, error: "wrong_phase" };
         if (cmd.id === me.id || !this.people.some((person) => person.id === cmd.id))
           return { ok: false, error: "no_such_participant" };
         this.people = this.people.filter((person) => person.id !== cmd.id);

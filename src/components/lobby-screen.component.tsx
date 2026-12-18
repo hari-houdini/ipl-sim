@@ -184,7 +184,14 @@ export default function LobbyScreen({
   }
 
   const me = snapshot.participants.find((person) => person.id === snapshot.you);
-  const started = snapshot.phase !== "lobby";
+  const choosing = snapshot.phase === "lobby" || snapshot.phase === "franchise-selection";
+  // Friends can join, and the Admin can remove people, until the Deadline settles Franchise selection.
+  const gathering = choosing && remaining !== 0;
+  const started = !gathering;
+  // Bots are only stand-ins for empty Franchises, so while people are still choosing the list is just the humans.
+  const visible = choosing
+    ? snapshot.participants.filter((person) => !person.isBot)
+    : snapshot.participants;
   const timing = timingLabel(snapshot.timing);
   return (
     <div
@@ -196,7 +203,7 @@ export default function LobbyScreen({
           <h2 id="code-heading">Lobby code</h2>
           <Invite code={snapshot.code} />
           <p>
-            {timing}. {snapshot.participants.length} of {snapshot.capacity} places taken.
+            {timing}. {visible.length} of {snapshot.capacity} places taken.
           </p>
         </section>
         <section aria-labelledby="people-heading">
@@ -204,12 +211,12 @@ export default function LobbyScreen({
             Participants
           </h2>
           <ul aria-label="Participants" className="sheet">
-            {snapshot.participants.map((person) => (
+            {visible.map((person) => (
               <ParticipantRow
                 key={person.id}
                 person={person}
                 isYou={person.id === snapshot.you}
-                canRemove={Boolean(me?.isAdmin) && !started && person.id !== snapshot.you}
+                canRemove={Boolean(me?.isAdmin) && gathering && person.id !== snapshot.you}
                 onRemove={(person) => setRemoving({ id: person.id, name: person.name })}
                 extra={
                   snapshot.phase === "auction"
@@ -390,11 +397,12 @@ function StageSection({
   const stageOver = stageIsOver(snapshot, remainingMs === 0);
   const me = snapshot.participants.find((person) => person.id === snapshot.you);
   const inLobby = snapshot.phase === "lobby";
-  const lockedCount = snapshot.participants.filter((person) => person.locked).length;
+  const owners = snapshot.participants.filter((person) => !person.isBot);
+  const lockedCount = owners.filter((person) => person.locked).length;
+  const openPlaces = snapshot.capacity - owners.length;
   const nextStep =
     upcoming === null ? null : isAdmin ? (
       <AdvanceControl
-        label={inLobby ? "Start game" : undefined}
         nextLabel={PHASE_LABELS[upcoming]}
         blockedReason={advanceBlockReason(snapshot, remainingMs === 0)}
         onAdvance={onAdvance}
@@ -489,8 +497,10 @@ function StageSection({
       ) : snapshot.phase === "franchise-selection" ? (
         <PhaseInterstitial
           phase={snapshot.phase}
-          headline={`${lockedCount} of ${snapshot.participants.length} owners have a Franchise`}
-          facts={[timingLabel(snapshot.timing)]}
+          headline={`${lockedCount} of ${owners.length} owners have a Franchise`}
+          facts={
+            openPlaces > 0 && remainingMs !== 0 ? [`${openPlaces} places still open to join`] : []
+          }
         >
           {nextStep}
         </PhaseInterstitial>

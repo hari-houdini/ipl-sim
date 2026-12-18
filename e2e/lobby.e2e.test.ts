@@ -14,7 +14,9 @@ test.describe("create and join a Lobby in real browsers", () => {
     await expect(host.getByText(/Relaxed timing/)).toBeVisible();
     const code = (await host.locator(".code-plate").textContent()) ?? "";
     expect(code).toMatch(/^[A-Z2-9]{6}$/);
-    await expect(host.getByRole("button", { name: "Start game" })).toBeVisible();
+    // There is no Start step: choosing a Franchise opens as soon as the Lobby exists.
+    await expect(host.getByRole("heading", { name: "Franchise selection" })).toBeVisible();
+    await expect(host.getByRole("button", { name: "Start game" })).toHaveCount(0);
 
     const friend = await (await browser.newContext()).newPage();
     await friend.goto("/");
@@ -24,7 +26,7 @@ test.describe("create and join a Lobby in real browsers", () => {
     await friend.locator("#join-name").fill("Ann");
     await friend.getByRole("button", { name: "Join Lobby" }).click();
     await expect(friend.getByRole("list", { name: "Participants" })).toContainText("Ann");
-    await expect(friend.getByRole("button", { name: "Start game" })).toHaveCount(0);
+    await expect(friend.getByRole("heading", { name: "Franchise selection" })).toBeVisible();
 
     // The host sees the friend arrive without reloading.
     await expect(host.getByRole("list", { name: "Participants" })).toContainText("Ann");
@@ -54,7 +56,7 @@ test.describe("create and join a Lobby in real browsers", () => {
 });
 
 test.describe("moving on from the Lobby", () => {
-  test("the Admin starts the game; everyone sees the stage, the countdown and who moves on", async ({
+  test("the Lobby opens on Franchise selection; everyone sees the stage, the countdown and who moves on", async ({
     browser,
   }) => {
     const host = await (await browser.newContext()).newPage();
@@ -69,11 +71,6 @@ test.describe("moving on from the Lobby", () => {
     await expect(friend.locator("[data-hydrated=true]")).toBeVisible();
     await friend.locator("#lobby-join-name").fill("Ann");
     await friend.getByRole("button", { name: "Join Lobby" }).click();
-    await expect(
-      friend.getByText(/Waiting for the Admin to move on to the Franchise selection/),
-    ).toBeVisible();
-
-    await host.getByRole("button", { name: "Start game" }).click();
     await expect(host.getByRole("heading", { name: "Franchise selection" })).toBeVisible();
     await expect(host.locator(".dock").getByText("Time left")).toBeVisible();
     const advance = host.getByRole("button", { name: "Advance to Auction" });
@@ -113,8 +110,12 @@ test.describe("dropping out", () => {
     await friend.getByRole("button", { name: "Join Lobby" }).click();
     await expect(friend.getByRole("button", { name: "Leave Lobby" })).toBeVisible();
 
-    await host.getByRole("button", { name: "Start game" }).click();
-    await expect(friend.getByRole("heading", { name: "Franchise selection" })).toBeVisible();
+    await friend.getByRole("radio", { name: /Mumbai Indians \(MI\)/ }).check();
+    await friend.getByRole("button", { name: "Lock Franchise" }).click();
+    await host.getByRole("radio", { name: /Chennai Super Kings \(CSK\)/ }).check();
+    await host.getByRole("button", { name: "Lock Franchise" }).click();
+    await host.getByRole("button", { name: "Advance to Auction" }).click();
+    await expect(friend.getByRole("heading", { name: "Auction" })).toBeVisible();
 
     await friend.getByRole("button", { name: "Leave Lobby" }).click();
     await expect(friend.getByText(/A Bot has taken over your Franchise/)).toBeVisible();
@@ -150,7 +151,6 @@ test.describe("Franchise selection", () => {
     await expect(friend.locator("[data-hydrated=true]")).toBeVisible();
     await friend.locator("#lobby-join-name").fill("Ann");
     await friend.getByRole("button", { name: "Join Lobby" }).click();
-    await host.getByRole("button", { name: "Start game" }).click();
 
     await friend.getByRole("radio", { name: /Mumbai Indians \(MI\)/ }).check();
     await friend.getByRole("button", { name: "Lock Franchise" }).click();
@@ -199,7 +199,6 @@ test.describe("the Auction", () => {
     await expect(friend.locator("[data-hydrated=true]")).toBeVisible();
     await friend.locator("#lobby-join-name").fill("Ann");
     await friend.getByRole("button", { name: "Join Lobby" }).click();
-    await host.getByRole("button", { name: "Start game" }).click();
     await friend.getByRole("radio", { name: /Mumbai Indians \(MI\)/ }).check();
     await friend.getByRole("button", { name: "Lock Franchise" }).click();
     await host.getByRole("radio", { name: /Chennai Super Kings \(CSK\)/ }).check();

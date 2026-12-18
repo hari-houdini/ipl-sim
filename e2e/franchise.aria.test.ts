@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 /**
- * Opens a Lobby as its Admin, starts the game and waits for Franchise selection.
+ * Opens a Lobby as its Admin and waits for Franchise selection, which starts as soon as the Lobby exists.
  *
  * @param page - The Admin's page.
  */
@@ -10,7 +10,6 @@ async function inSelection(page: Page) {
   await expect(page.locator("[data-hydrated=true]")).toBeVisible();
   await page.locator("#create-name").fill("Hari");
   await page.getByRole("button", { name: "Create Lobby" }).click();
-  await page.getByRole("button", { name: "Start game" }).click();
   await expect(page.getByRole("group", { name: "Choose your Franchise" })).toBeVisible();
 }
 
@@ -63,7 +62,7 @@ test.describe("Franchise selection accessibility tree", () => {
           - text: Franchise selection
           - heading "0 of 1 owners have a Franchise" [level=3]
           - list:
-            - listitem: Standard timing
+            - listitem: 9 places still open to join
           - button "Advance to Auction" [disabled]
           - paragraph: "Next: Auction"
           - paragraph: Waiting for Hari to Lock a Franchise, or for the Deadline to pass.
@@ -119,7 +118,7 @@ test.describe("Franchise selection accessibility tree", () => {
           - text: Franchise selection
           - heading "0 of 1 owners have a Franchise" [level=3]
           - list:
-            - listitem: Standard timing
+            - listitem: 9 places still open to join
           - button "Advance to Auction" [disabled]
           - paragraph: "Next: Auction"
           - paragraph: Waiting for Hari to Lock a Franchise, or for the Deadline to pass.

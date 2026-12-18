@@ -75,7 +75,7 @@ test.describe("moving on from the Lobby", () => {
 
     await host.getByRole("button", { name: "Start game" }).click();
     await expect(host.getByRole("heading", { name: "Franchise selection" })).toBeVisible();
-    await expect(host.getByText(/Time left in Franchise selection/)).toBeVisible();
+    await expect(host.locator(".dock").getByText("Time left")).toBeVisible();
     const advance = host.getByRole("button", { name: "Advance to Auction" });
     await expect(advance).toHaveAttribute("aria-disabled", "true");
     await expect(host.getByText(/Waiting for Hari and Ann to Lock a Franchise/)).toBeVisible();

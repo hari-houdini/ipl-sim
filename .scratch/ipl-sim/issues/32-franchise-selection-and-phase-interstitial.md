@@ -30,3 +30,10 @@
 - [ ] Under reduced motion and the motion toggle, every animation has a static replacement
 - [ ] Every Astro-specific change cites its docs page, and the PR names the Modern Web Guidance guides consulted
 - [ ] Coverage stays at 90% or more; lint and typecheck pass
+
+## Implementation notes (2026-12-18)
+
+- Picked the **Shuffle** plaque with the **Bottom dock**. User decisions that change the criteria above: a taken plaque shows **just the owner's name** (no "Held by"; screen readers still hear "taken by Ann"), the countdown, Lock and Unlock live in a **floating dock** that wears the **picked or Locked team's colours** (default turf colour until then), there is **no "Hurry" tag**, and the clock's **heartbeat speeds up** in the last minute (1 s) and last ten seconds (0.45 s) for someone who has not Locked. Because the beat is motion, a visible line says "Lock a Franchise before time is up", and the beat has static replacements under reduced motion and Pause motion.
+- Grid is auto-fill from tablet (about four across beside the Lobby rail) and five from 90rem, two on phones; the ticket's "code in Barlow Condensed, name in Lora" was replaced by the reference look (bold sans).
+- Built: `dock-pulse.service`, `phase-interstitial.component` (used for Franchise selection), the plaque picker with the dock, aria snapshots in `e2e/franchise.aria.test.ts`.
+- **Not done or not verified:** the interstitial is only used for Franchise selection (other Phases keep their current advance and waiting blocks); screenshots at 360, 768, 1440 and 2560 px; 200% text and 320 px reflow; a real screen reader; contrast measured on every plaque colour (axe passes on the Lobby page); Astro docs and Modern Web Guidance not consulted; `/code-review` not run.

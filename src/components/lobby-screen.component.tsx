@@ -24,9 +24,20 @@ import type { LobbyTransport } from "./lobby-transport.types";
 import { applyDeltas, describeChanges } from "./lobby-view.service";
 import { formatLakh } from "./money.service";
 import ParticipantRow from "./participant-row.component";
+import PhaseInterstitial from "./phase-interstitial.component";
 import PlayingXi from "./playing-xi.component";
 import SquadView from "./squad-view.component";
 import WaitingForAdmin from "./waiting-for-admin.component";
+
+/**
+ * Says how long Deadlines are in this Lobby, in words.
+ *
+ * @param timing - "relaxed" or "standard", as the Lobby view reports it.
+ * @returns The phrase shown to people.
+ */
+function timingLabel(timing: string): string {
+  return timing === "relaxed" ? "Relaxed timing (Deadlines doubled)" : "Standard timing";
+}
 
 /** The Awards screen, loaded only when the Awards start so it does not count towards the initial JavaScript. */
 const Awards = lazy(() => import("./awards.component"));
@@ -174,10 +185,12 @@ export default function LobbyScreen({
 
   const me = snapshot.participants.find((person) => person.id === snapshot.you);
   const started = snapshot.phase !== "lobby";
-  const timing =
-    snapshot.timing === "relaxed" ? "Relaxed timing (Deadlines doubled)" : "Standard timing";
+  const timing = timingLabel(snapshot.timing);
   return (
-    <div data-hydrated={hydrated} className="lobby">
+    <div
+      data-hydrated={hydrated}
+      className={snapshot.phase === "franchise-selection" ? "lobby lobby-docked" : "lobby"}
+    >
       <div className="lobby-rail">
         <section className="glass-panel lobby-invite" aria-labelledby="code-heading">
           <h2 id="code-heading">Lobby code</h2>
@@ -377,10 +390,22 @@ function StageSection({
   const stageOver = stageIsOver(snapshot, remainingMs === 0);
   const me = snapshot.participants.find((person) => person.id === snapshot.you);
   const inLobby = snapshot.phase === "lobby";
+  const lockedCount = snapshot.participants.filter((person) => person.locked).length;
+  const nextStep =
+    upcoming === null ? null : isAdmin ? (
+      <AdvanceControl
+        label={inLobby ? "Start game" : undefined}
+        nextLabel={PHASE_LABELS[upcoming]}
+        blockedReason={advanceBlockReason(snapshot, remainingMs === 0)}
+        onAdvance={onAdvance}
+      />
+    ) : stageOver ? (
+      <WaitingForAdmin nextLabel={PHASE_LABELS[upcoming]} blurb={PHASE_BLURBS[upcoming]} />
+    ) : null;
   return (
     <section aria-labelledby="stage-heading">
       {inLobby ? null : <h2 id="stage-heading">{PHASE_LABELS[snapshot.phase]}</h2>}
-      {remainingMs === null ? null : (
+      {remainingMs === null || snapshot.phase === "franchise-selection" ? null : (
         <DeadlineCountdown
           label={`Time left in ${PHASE_LABELS[snapshot.phase]}`}
           remainingMs={remainingMs}
@@ -391,6 +416,7 @@ function StageSection({
           participants={snapshot.participants}
           youId={snapshot.you}
           isFinal={remainingMs === 0}
+          remainingMs={remainingMs}
           onLock={onLock}
           onUnlock={onUnlock}
         />
@@ -460,16 +486,17 @@ function StageSection({
             releases.
           </p>
         )
-      ) : isAdmin ? (
-        <AdvanceControl
-          label={inLobby ? "Start game" : undefined}
-          nextLabel={PHASE_LABELS[upcoming]}
-          blockedReason={advanceBlockReason(snapshot, remainingMs === 0)}
-          onAdvance={onAdvance}
-        />
-      ) : stageOver ? (
-        <WaitingForAdmin nextLabel={PHASE_LABELS[upcoming]} blurb={PHASE_BLURBS[upcoming]} />
-      ) : null}
+      ) : snapshot.phase === "franchise-selection" ? (
+        <PhaseInterstitial
+          phase={snapshot.phase}
+          headline={`${lockedCount} of ${snapshot.participants.length} owners have a Franchise`}
+          facts={[timingLabel(snapshot.timing)]}
+        >
+          {nextStep}
+        </PhaseInterstitial>
+      ) : (
+        nextStep
+      )}
     </section>
   );
 }

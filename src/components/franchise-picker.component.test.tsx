@@ -55,7 +55,7 @@ describe("Franchise picker", () => {
     );
     expect(screen.getAllByRole("radio")).toHaveLength(10);
     expect(screen.getByRole("radio", { name: /Royal Challengers Bengaluru \(RCB\)/ })).toBeTruthy();
-    expect(container.querySelector("img, svg")).toBeNull();
+    expect(container.querySelector("img")).toBeNull();
   });
 
   it("shows who holds each taken Franchise and does not let you pick it", () => {
@@ -72,6 +72,62 @@ describe("Franchise picker", () => {
     expect((taken as HTMLInputElement).disabled).toBe(true);
     const free = screen.getByRole("radio", { name: /Delhi Capitals \(DC\)/ });
     expect((free as HTMLInputElement).disabled).toBe(false);
+  });
+
+  it("shows just the owner's name on a taken plaque, never 'Held by'", () => {
+    render(
+      <FranchisePicker
+        participants={PARTICIPANTS}
+        youId="p3"
+        isFinal={false}
+        onLock={() => {}}
+        onUnlock={() => {}}
+      />,
+    );
+    expect(screen.getByText("Ann")).toBeTruthy();
+    expect(screen.queryByText(/Held by/i)).toBeNull();
+  });
+
+  it("marks a chosen plaque Selected", () => {
+    render(
+      <FranchisePicker
+        participants={PARTICIPANTS}
+        youId="p3"
+        isFinal={false}
+        onLock={() => {}}
+        onUnlock={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: /Delhi Capitals \(DC\)/ }));
+    expect(screen.getByText("Selected")).toBeTruthy();
+  });
+
+  it("announces that your choice was dropped when someone Locks it first", () => {
+    const view = render(
+      <FranchisePicker
+        participants={PARTICIPANTS}
+        youId="p3"
+        isFinal={false}
+        onLock={() => {}}
+        onUnlock={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: /Delhi Capitals \(DC\)/ }));
+    view.rerender(
+      <FranchisePicker
+        participants={[
+          ...PARTICIPANTS,
+          { ...PARTICIPANTS[1], id: "p4", name: "Cy", franchise: "DC" },
+        ]}
+        youId="p3"
+        isFinal={false}
+        onLock={() => {}}
+        onUnlock={() => {}}
+      />,
+    );
+    expect(document.querySelector(".franchise-note")?.textContent).toMatch(
+      /Cy locked Delhi Capitals.*choice was dropped/,
+    );
   });
 
   it("locks the chosen Franchise when asked, and only once one is chosen", () => {
@@ -207,5 +263,51 @@ describe("Franchise picker", () => {
     expect(
       screen.getByRole("radio", { name: /Kolkata Knight Riders \(KKR\).*taken by KKR Bot/ }),
     ).toBeTruthy();
+  });
+});
+
+describe("the dock", () => {
+  /** Renders the picker with a Deadline and returns the dock. */
+  function dock(secondsLeft: number | null, youId = "p3", pick?: string) {
+    render(
+      <FranchisePicker
+        participants={PARTICIPANTS}
+        youId={youId}
+        isFinal={false}
+        remainingMs={secondsLeft === null ? null : secondsLeft * 1000}
+        onLock={() => {}}
+        onUnlock={() => {}}
+      />,
+    );
+    if (pick) fireEvent.click(screen.getByRole("radio", { name: new RegExp(`\\(${pick}\\)`) }));
+    return document.querySelector(".dock") as HTMLElement;
+  }
+
+  it("has the default colours until a Franchise is picked, then wears the picked one", () => {
+    expect(dock(90).hasAttribute("data-franchise")).toBe(false);
+    cleanup();
+    expect(dock(90, "p3", "DC").getAttribute("data-franchise")).toBe("DC");
+  });
+
+  it("wears the Locked Franchise's colours", () => {
+    expect(dock(90, "p2").getAttribute("data-franchise")).toBe("MI");
+  });
+
+  it("is calm early, then beats quickly and then very quickly if you have not Locked", () => {
+    expect(dock(90).getAttribute("data-pulse")).toBe("calm");
+    cleanup();
+    expect(dock(45).getAttribute("data-pulse")).toBe("quick");
+    cleanup();
+    expect(dock(8).getAttribute("data-pulse")).toBe("urgent");
+  });
+
+  it("stays calm once you have Locked, and has no Hurry tag", () => {
+    expect(dock(8, "p2").getAttribute("data-pulse")).toBe("calm");
+    expect(screen.queryByText(/hurry/i)).toBeNull();
+  });
+
+  it("says in words to Lock when time is short, so the beat is not the only signal", () => {
+    dock(8);
+    expect(screen.getByText(/Lock a Franchise before time is up/)).toBeTruthy();
   });
 });

@@ -1690,3 +1690,435 @@ html {
     box-shadow: var(--glass-raised-shadow);
   }
 }
+
+/* Franchise selection: frosted plaques ("Shuffle"), a floating themed dock and the phase interstitial. */
+.franchise-picker {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0 0 7rem;
+  border: 0;
+}
+.franchise-picker legend {
+  padding: 0;
+  margin-block-end: var(--space-4);
+  font: 700 var(--text-lg) / 1.2 var(--font-body);
+}
+.plaques {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-2) var(--space-1);
+  list-style: none;
+}
+@media (min-width: 48rem) {
+  .plaques {
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+    gap: var(--space-6);
+  }
+}
+@media (min-width: 90rem) {
+  .plaques {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.plaque[data-franchise="CSK"],
+.dock[data-franchise="CSK"] {
+  --tint: var(--accent-csk);
+}
+.plaque[data-franchise="MI"],
+.dock[data-franchise="MI"] {
+  --tint: var(--accent-mi);
+}
+.plaque[data-franchise="RCB"],
+.dock[data-franchise="RCB"] {
+  --tint: var(--accent-rcb);
+}
+.plaque[data-franchise="KKR"],
+.dock[data-franchise="KKR"] {
+  --tint: var(--accent-kkr);
+}
+.plaque[data-franchise="DC"],
+.dock[data-franchise="DC"] {
+  --tint: var(--accent-dc);
+}
+.plaque[data-franchise="PBKS"],
+.dock[data-franchise="PBKS"] {
+  --tint: var(--accent-pbks);
+}
+.plaque[data-franchise="RR"],
+.dock[data-franchise="RR"] {
+  --tint: var(--accent-rr);
+}
+.plaque[data-franchise="SRH"],
+.dock[data-franchise="SRH"] {
+  --tint: var(--accent-srh);
+}
+.plaque[data-franchise="GT"],
+.dock[data-franchise="GT"] {
+  --tint: var(--accent-gt);
+}
+.plaque[data-franchise="LSG"],
+.dock[data-franchise="LSG"] {
+  --tint: var(--accent-lsg);
+}
+.tile {
+  position: relative;
+  display: block;
+  min-block-size: 11.5rem;
+  border-radius: 24px;
+  isolation: isolate;
+}
+.tile input {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.tile input:disabled {
+  cursor: not-allowed;
+}
+.plaque {
+  --tint: var(--color-text);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  padding: 1.1rem 1.15rem;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--color-surface-raised) 92%, transparent);
+  box-shadow:
+    0 16px 30px -20px #000,
+    inset 0 1px 0 rgb(255 255 255 / 0.18);
+  transition:
+    transform var(--motion-slow) var(--motion-ease),
+    box-shadow var(--motion-base),
+    opacity var(--motion-base),
+    filter var(--motion-base);
+}
+@supports (backdrop-filter: blur(1px)) and (background: color-mix(in srgb, red, blue)) {
+  .plaque {
+    background:
+      linear-gradient(145deg, color-mix(in srgb, var(--tint) 26%, transparent) 0, transparent 78%),
+      linear-gradient(rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.05)), rgb(5 11 8 / 0.62);
+    -webkit-backdrop-filter: blur(22px) saturate(1.5);
+    backdrop-filter: blur(22px) saturate(1.5);
+  }
+}
+.plaque::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 40%,
+    rgb(255 255 255 / 0.16) 50%,
+    transparent 60%
+  );
+  transform: translateX(-120%);
+  animation: row-sheen 7s ease-in-out infinite;
+  pointer-events: none;
+}
+.tile:nth-child(2n) .plaque::after {
+  animation-delay: 1.2s;
+}
+.tile:nth-child(3n) .plaque::after {
+  animation-delay: 2.4s;
+}
+.plaque-pill {
+  position: absolute;
+  inset-block-start: 1rem;
+  inset-inline-start: 1rem;
+  padding: 0.25rem 0.85rem;
+  border-radius: var(--radius-pill);
+  background: var(--tint);
+  color: var(--color-on-accent);
+  font: 700 0.95rem / 1.25 var(--font-body);
+}
+.plaque-mark {
+  position: absolute;
+  inset-block-start: -0.2em;
+  inset-inline-end: -0.12em;
+  font: 800 clamp(4.6rem, 3rem + 6vw, 7rem) / 1 var(--font-body);
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--tint) 22%, transparent);
+  -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent 95%);
+  mask-image: linear-gradient(180deg, #000 45%, transparent 95%);
+  pointer-events: none;
+  user-select: none;
+}
+.plaque-lock {
+  position: absolute;
+  inset-block-start: 1.05rem;
+  inset-inline-end: 1.1rem;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+}
+.plaque-name {
+  position: relative;
+  font: 700 1.2rem / 1.2 var(--font-body);
+  overflow-wrap: break-word;
+}
+.plaque-status {
+  position: relative;
+  align-self: flex-start;
+  color: #c9dbd0;
+  font-size: 1rem;
+}
+.tile.held .plaque {
+  opacity: 0.72;
+  filter: saturate(0.7);
+}
+.tile.held .plaque-status {
+  padding: 0.15rem 0.75rem;
+  border: 1px solid rgb(255 255 255 / 0.45);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-weight: 600;
+}
+.tile input:focus-visible + .plaque {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
+}
+.tile:not(.held):hover .plaque,
+.tile.selected .plaque {
+  transform: perspective(700px) rotateX(4deg) rotateY(-5deg) translateY(-4px);
+}
+.tile.selected .plaque {
+  box-shadow:
+    0 0 0 2px var(--tint),
+    0 0 34px -4px color-mix(in srgb, var(--tint) 60%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+.tile.selected .plaque-status::before {
+  content: "✓ ";
+}
+.franchise-note {
+  min-block-size: 1.5rem;
+  margin: var(--space-3) 0 0;
+  color: var(--color-link);
+}
+.dock {
+  --tint: var(--color-accent);
+  --beat: 0s;
+  position: fixed;
+  inset-inline: var(--space-3);
+  inset-block-end: var(--space-3);
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  max-inline-size: 36rem;
+  margin-inline: auto;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--tint) 55%, rgb(255 255 255 / 0.2));
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--color-surface-raised) 94%, transparent);
+  box-shadow:
+    0 18px 40px -14px #000,
+    inset 0 1px 0 rgb(255 255 255 / 0.22);
+}
+@supports (backdrop-filter: blur(1px)) and (background: color-mix(in srgb, red, blue)) {
+  .dock {
+    background:
+      linear-gradient(120deg, color-mix(in srgb, var(--tint) 22%, transparent), transparent 70%),
+      rgb(5 11 8 / 0.74);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+  }
+}
+.dock[data-pulse="quick"] {
+  --beat: 1s;
+}
+.dock[data-pulse="urgent"] {
+  --beat: 0.45s;
+}
+.dock .countdown {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.dock .countdown p {
+  margin: 0;
+}
+.dock .clock {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.dock[data-pulse="quick"] .clock,
+.dock[data-pulse="urgent"] .clock {
+  color: color-mix(in srgb, var(--tint) 60%, #fff);
+  animation: heartbeat var(--beat) ease-in-out infinite;
+}
+@keyframes heartbeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  20% {
+    transform: scale(1.14);
+  }
+  40% {
+    transform: scale(1);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+}
+.dock-message {
+  flex: 1 1 9rem;
+  margin: 0;
+  font-family: var(--font-read);
+}
+.dock .button {
+  margin-inline-start: auto;
+  background: var(--tint);
+  color: var(--color-on-accent);
+}
+.dock .button:disabled {
+  background: none;
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+}
+.dock .button-quiet {
+  background: none;
+  border-color: var(--color-border);
+  color: var(--color-link);
+}
+/* The phase interstitial: pill, illustration, headline, facts and the next step. */
+.interstitial {
+  display: grid;
+  gap: var(--space-6);
+  align-items: center;
+  margin-block-start: var(--space-6);
+  padding: var(--space-6);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--color-surface-raised) 92%, transparent);
+  overflow: hidden;
+}
+@supports (backdrop-filter: blur(1px)) and (background: color-mix(in srgb, red, blue)) {
+  .interstitial {
+    background:
+      linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--color-accent) 14%, transparent),
+        transparent 70%
+      ),
+      rgb(5 11 8 / 0.62);
+    -webkit-backdrop-filter: blur(22px) saturate(1.4);
+    backdrop-filter: blur(22px) saturate(1.4);
+  }
+}
+@media (min-width: 48rem) {
+  .interstitial {
+    grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
+    padding: var(--space-8);
+    gap: var(--space-8);
+  }
+}
+.phase-art {
+  inline-size: 100%;
+  max-inline-size: 12rem;
+  justify-self: center;
+  color: var(--color-accent);
+}
+.phase-art * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.art-ring {
+  animation: art-spin 18s linear infinite;
+}
+.art-ring-slow {
+  animation: art-spin 11s linear infinite reverse;
+}
+@keyframes art-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.3rem 0.9rem;
+  border: 1.5px solid rgb(255 255 255 / 0.4);
+  border-radius: var(--radius-pill);
+  font: 700 var(--text-sm) / 1.2 var(--font-body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.status-pill i {
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.interstitial h3 {
+  margin: var(--space-4) 0 var(--space-3);
+  font: 700 var(--text-xl) / 1.15 var(--font-read);
+}
+.interstitial-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+}
+.interstitial .advance {
+  position: static;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+@media (forced-colors: active) {
+  .plaque,
+  .dock,
+  .interstitial {
+    backdrop-filter: none;
+    background: Canvas;
+    border-color: CanvasText;
+    color: CanvasText;
+  }
+  .plaque-mark {
+    display: none;
+  }
+  .plaque-pill {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .plaque,
+  .dock,
+  .interstitial {
+    background: var(--color-surface-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+:where(html[data-motion="paused"]) :is(.dock .clock, .art-ring, .art-ring-slow),
+:where(html[data-motion="paused"]) .plaque::after {
+  animation: none;
+}
+
+/* While the floating dock is showing, leave room under the page so nothing is stuck behind it. */
+.lobby-docked {
+  padding-block-end: 8rem;
+}

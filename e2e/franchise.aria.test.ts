@@ -58,14 +58,6 @@ test.describe("Franchise selection accessibility tree", () => {
           - status
           - paragraph: You haven't chosen a Franchise yet.
           - button "Lock Franchise" [disabled]
-        - region "0 of 1 owners have a Franchise":
-          - text: Franchise selection
-          - heading "0 of 1 owners have a Franchise" [level=3]
-          - list:
-            - listitem: 9 places still open to join
-          - button "Advance to Auction" [disabled]
-          - paragraph: "Next: Auction"
-          - paragraph: Waiting for Hari to Lock a Franchise, or for the Deadline to pass.
     `);
   });
 
@@ -114,14 +106,17 @@ test.describe("Franchise selection accessibility tree", () => {
           - status
           - paragraph: You picked Mumbai Indians. Lock it so nobody else can take it.
           - button "Lock Franchise"
-        - region "0 of 1 owners have a Franchise":
-          - text: Franchise selection
-          - heading "0 of 1 owners have a Franchise" [level=3]
-          - list:
-            - listitem: 9 places still open to join
-          - button "Advance to Auction" [disabled]
-          - paragraph: "Next: Auction"
-          - paragraph: Waiting for Hari to Lock a Franchise, or for the Deadline to pass.
+    `);
+  });
+
+  test("the invite panel holds the next step and Leave Lobby", async ({ page }) => {
+    await inSelection(page);
+    await expect(page.locator(".lobby-invite")).toMatchAriaSnapshot(`
+      - heading "Lobby code" [level=2]
+      - button "Advance to Auction" [disabled]
+      - paragraph: "Next: Auction"
+      - paragraph: Waiting for Hari to Lock a Franchise, or for the Deadline to pass.
+      - button "Leave Lobby"
     `);
   });
 });

@@ -44,3 +44,9 @@
 - **Humans only.** While people are choosing, the Participants list, the places-taken count and the "owners have a Franchise" headline count humans only. A Franchise held by a Bot reads "Taken" on its plaque; the Bot is never named.
 - **Plaque grid.** Every card is at least 14rem wide (`--plaque-min`), with an auto-fill grid so whole cards wrap onto the next row as space shrinks; one column on a 360 px phone, no sideways scroll.
 - The interstitial's fact is now "N places still open to join" (it is useful now that people can join during selection).
+
+## Follow-up changes, round 2 (2026-12-19)
+
+- **Interstitial removed** (component, tests and CSS deleted); the Franchise selection stage no longer shows that section.
+- **The advance button (or the waiting message) and Leave Lobby now live in the invite panel** (`.lobby-invite`), in every stage, under a divider. The old phone-only sticky advance dock was removed with it.
+- **Columns aligned:** the rail and main now start on one line and share one heading rhythm (the shell's extra space above `h2` is cancelled inside the Lobby); plaque and row lists lost their inner padding and the row's left offset, so left and right edges line up. The picker's legend is visually hidden (the stage heading already says it).

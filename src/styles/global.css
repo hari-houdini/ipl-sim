@@ -1309,6 +1309,29 @@ html[data-motion="paused"] .live::after {
   align-content: start;
   min-inline-size: 0;
 }
+/* Both columns start on the same line and use the same heading rhythm: no extra space above a heading, so the first
+   thing in each column sits at the top of the row. */
+.shell-main .lobby h2 {
+  margin-block: 0 var(--space-3);
+}
+/* The code, Lobby actions and Leave Lobby stay together at the foot of the invite panel. */
+.lobby-actions {
+  display: grid;
+  gap: var(--space-3);
+  margin-block-start: var(--space-4);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+}
+.lobby-actions .button {
+  inline-size: 100%;
+}
+.lobby-actions .advance {
+  display: grid;
+  gap: var(--space-2);
+}
+.lobby-actions .advance p {
+  margin: 0;
+}
 @media (min-width: 48rem) {
   .lobby {
     grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr);
@@ -1361,7 +1384,7 @@ html[data-motion="paused"] .live::after {
   display: grid;
   gap: var(--space-4);
   margin: 0;
-  padding: var(--space-2) 0;
+  padding: 0;
   list-style: none;
 }
 .row {
@@ -1375,7 +1398,7 @@ html[data-motion="paused"] .live::after {
   align-items: center;
   gap: var(--space-1) var(--space-4);
   min-block-size: 7.25rem;
-  margin-inline: 0.55rem 1.7rem;
+  margin-inline: 0 1.7rem;
   padding: var(--space-4) 1.25rem;
   border: 1px solid rgb(255 255 255 / 0.16);
   border-radius: 24px;
@@ -1673,35 +1696,17 @@ html[data-motion="paused"] .live::after {
   color: #2b0a0e;
 }
 
-/* On phones the Admin's advance control stays reachable at the bottom as a glass dock. Focused things scroll clear of it. */
+/* Focused things scroll clear of the floating dock. */
 html {
   scroll-padding-block-end: 8rem;
 }
-@media (max-width: 47.99rem) {
-  .lobby-main .advance {
-    position: sticky;
-    inset-block-end: var(--space-2);
-    z-index: 5;
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--glass-raised-border);
-    border-radius: var(--radius);
-    background: var(--glass-raised-bg);
-    backdrop-filter: var(--glass-raised-filter);
-    box-shadow: var(--glass-raised-shadow);
-  }
-}
 
-/* Franchise selection: frosted plaques ("Shuffle"), a floating themed dock and the phase interstitial. */
+/* Franchise selection: frosted plaques ("Shuffle") and a floating themed dock. */
 .franchise-picker {
   min-inline-size: 0;
   margin: 0;
-  padding: 0 0 7rem;
-  border: 0;
-}
-.franchise-picker legend {
   padding: 0;
-  margin-block-end: var(--space-4);
-  font: 700 var(--text-lg) / 1.2 var(--font-body);
+  border: 0;
 }
 .plaques {
   /* Every card is at least 14rem wide; as the space shrinks, whole cards wrap onto the next row instead of squeezing. */
@@ -1710,7 +1715,7 @@ html {
   grid-template-columns: repeat(auto-fill, minmax(min(var(--plaque-min), 100%), 1fr));
   gap: var(--space-4);
   margin: 0;
-  padding: var(--space-2) var(--space-1);
+  padding: 0;
   list-style: none;
 }
 @media (min-width: 48rem) {
@@ -1991,101 +1996,9 @@ html {
   border-color: var(--color-border);
   color: var(--color-link);
 }
-/* The phase interstitial: pill, illustration, headline, facts and the next step. */
-.interstitial {
-  display: grid;
-  gap: var(--space-6);
-  align-items: center;
-  margin-block-start: var(--space-6);
-  padding: var(--space-6);
-  border: 1px solid rgb(255 255 255 / 0.16);
-  border-radius: 28px;
-  background: color-mix(in srgb, var(--color-surface-raised) 92%, transparent);
-  overflow: hidden;
-}
-@supports (backdrop-filter: blur(1px)) and (background: color-mix(in srgb, red, blue)) {
-  .interstitial {
-    background:
-      linear-gradient(
-        145deg,
-        color-mix(in srgb, var(--color-accent) 14%, transparent),
-        transparent 70%
-      ),
-      rgb(5 11 8 / 0.62);
-    -webkit-backdrop-filter: blur(22px) saturate(1.4);
-    backdrop-filter: blur(22px) saturate(1.4);
-  }
-}
-@media (min-width: 48rem) {
-  .interstitial {
-    grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
-    padding: var(--space-8);
-    gap: var(--space-8);
-  }
-}
-.phase-art {
-  inline-size: 100%;
-  max-inline-size: 12rem;
-  justify-self: center;
-  color: var(--color-accent);
-}
-.phase-art * {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.art-ring {
-  animation: art-spin 18s linear infinite;
-}
-.art-ring-slow {
-  animation: art-spin 11s linear infinite reverse;
-}
-@keyframes art-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.3rem 0.9rem;
-  border: 1.5px solid rgb(255 255 255 / 0.4);
-  border-radius: var(--radius-pill);
-  font: 700 var(--text-sm) / 1.2 var(--font-body);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.status-pill i {
-  inline-size: 0.55rem;
-  block-size: 0.55rem;
-  border-radius: 50%;
-  background: var(--color-accent);
-}
-.interstitial h3 {
-  margin: var(--space-4) 0 var(--space-3);
-  font: 700 var(--text-xl) / 1.15 var(--font-read);
-}
-.interstitial-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-6);
-  margin: 0 0 var(--space-4);
-  padding: 0;
-  list-style: none;
-  color: var(--color-text-muted);
-}
-.interstitial .advance {
-  position: static;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  backdrop-filter: none;
-}
 @media (forced-colors: active) {
   .plaque,
-  .dock,
-  .interstitial {
+  .dock {
     backdrop-filter: none;
     background: Canvas;
     border-color: CanvasText;
@@ -2102,14 +2015,13 @@ html {
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .plaque,
-  .dock,
-  .interstitial {
+  .dock {
     background: var(--color-surface-raised);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }
-:where(html[data-motion="paused"]) :is(.dock .clock, .art-ring, .art-ring-slow),
+:where(html[data-motion="paused"]) :is(.dock .clock),
 :where(html[data-motion="paused"]) .plaque::after {
   animation: none;
 }

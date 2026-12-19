@@ -24,7 +24,6 @@ import type { LobbyTransport } from "./lobby-transport.types";
 import { applyDeltas, describeChanges } from "./lobby-view.service";
 import { formatLakh } from "./money.service";
 import ParticipantRow from "./participant-row.component";
-import PhaseInterstitial from "./phase-interstitial.component";
 import PlayingXi from "./playing-xi.component";
 import SquadView from "./squad-view.component";
 import WaitingForAdmin from "./waiting-for-admin.component";
@@ -205,6 +204,23 @@ export default function LobbyScreen({
           <p>
             {timing}. {visible.length} of {snapshot.capacity} places taken.
           </p>
+          {me ? (
+            <div className="lobby-actions">
+              <NextStep
+                snapshot={snapshot}
+                isAdmin={me.isAdmin}
+                remainingMs={remaining}
+                onAdvance={() => act({ type: "advance" })}
+              />
+              <button
+                type="button"
+                className="button button-quiet"
+                onClick={() => act({ type: "leave" })}
+              >
+                Leave Lobby
+              </button>
+            </div>
+          ) : null}
         </section>
         <section aria-labelledby="people-heading">
           <h2 id="people-heading" tabIndex={-1}>
@@ -257,30 +273,17 @@ export default function LobbyScreen({
             />
           )
         ) : (
-          <>
-            <StageSection
-              snapshot={snapshot}
-              isAdmin={me.isAdmin}
-              remainingMs={remaining}
-              onAdvance={() => act({ type: "advance" })}
-              onLock={(franchise) => act({ type: "lock", franchise })}
-              onUnlock={() => act({ type: "unlock" })}
-              onBid={(lot, amountLakh) => act({ type: "bid", lot, amountLakh })}
-              onLockXi={(xi, impactPlayer) => act({ type: "setXI", xi, impactPlayer })}
-              onVoteSkip={() => act({ type: "voteSkip" })}
-              now={now}
-              tickMs={clockTickMs}
-            />
-            <p>
-              <button
-                type="button"
-                className="button button-quiet"
-                onClick={() => act({ type: "leave" })}
-              >
-                Leave Lobby
-              </button>
-            </p>
-          </>
+          <StageSection
+            snapshot={snapshot}
+            remainingMs={remaining}
+            onLock={(franchise) => act({ type: "lock", franchise })}
+            onUnlock={() => act({ type: "unlock" })}
+            onBid={(lot, amountLakh) => act({ type: "bid", lot, amountLakh })}
+            onLockXi={(xi, impactPlayer) => act({ type: "setXI", xi, impactPlayer })}
+            onVoteSkip={() => act({ type: "voteSkip" })}
+            now={now}
+            tickMs={clockTickMs}
+          />
         )}
       </div>
       <ConfirmDialog
@@ -342,8 +345,8 @@ function JoinForm({ name, onName, onJoin }: JoinFormProps) {
   );
 }
 
-/** The inputs of the stage section. */
-interface StageSectionProps {
+/** The inputs of the next-step control. */
+interface NextStepProps {
   /** The Lobby as this person sees it. */
   snapshot: Snapshot;
   /** Whether this person is the Admin. */
@@ -352,6 +355,39 @@ interface StageSectionProps {
   remainingMs: number | null;
   /** Called when the Admin presses the advance button. */
   onAdvance: () => void;
+}
+
+/**
+ * What a Participant is told about moving on: the Admin gets the advance button (naming the next stage and linking the
+ * reason when it must wait), everyone else a waiting message once the stage is over. It lives in the invite panel so
+ * the main action and Leave Lobby always sit in one place.
+ *
+ * @param props - The Lobby, whether this person is Admin, the time left and the advance callback.
+ * @returns The control, the waiting message or nothing.
+ */
+function NextStep({ snapshot, isAdmin, remainingMs, onAdvance }: NextStepProps) {
+  const upcoming = nextPhase(snapshot.phase);
+  if (upcoming === null) return null;
+  if (isAdmin) {
+    return (
+      <AdvanceControl
+        nextLabel={PHASE_LABELS[upcoming]}
+        blockedReason={advanceBlockReason(snapshot, remainingMs === 0)}
+        onAdvance={onAdvance}
+      />
+    );
+  }
+  return stageIsOver(snapshot, remainingMs === 0) ? (
+    <WaitingForAdmin nextLabel={PHASE_LABELS[upcoming]} blurb={PHASE_BLURBS[upcoming]} />
+  ) : null;
+}
+
+/** The inputs of the stage section. */
+interface StageSectionProps {
+  /** The Lobby as this person sees it. */
+  snapshot: Snapshot;
+  /** Milliseconds left to the Deadline, or null when the stage has none. */
+  remainingMs: number | null;
   /** Called with a Franchise code when this person Locks it. */
   onLock: (franchise: string) => void;
   /** Called when this person Unlocks their Franchise. */
@@ -369,19 +405,16 @@ interface StageSectionProps {
 }
 
 /**
- * What a Participant sees for the current stage: its name, the Deadline countdown if it has one, the Franchise picker
- * in Franchise selection, and then either the
- * Admin's advance control or a message that the Admin moves things on. The countdown only informs; running out of time
- * never moves the stage on.
+ * What a Participant sees for the current stage: its name, the Deadline countdown if it has one and whatever that stage
+ * shows (the Franchise picker, the Auction and so on). The countdown only informs; running out of time never moves the
+ * stage on.
  *
- * @param props - The Lobby, whether this person is Admin, the time left and the advance, Lock and Unlock callbacks.
+ * @param props - The Lobby, the time left and the stage's callbacks.
  * @returns The stage section.
  */
 function StageSection({
   snapshot,
-  isAdmin,
   remainingMs,
-  onAdvance,
   onLock,
   onUnlock,
   onBid,
@@ -394,22 +427,8 @@ function StageSection({
   const { yourXi } = snapshot;
   const seeds = qualifiersOf(leagueTable(FRANCHISE_CODES, snapshot.league?.revealed ?? []));
   const finalWon = championOf(snapshot.eliminators?.matches ?? []) !== null;
-  const stageOver = stageIsOver(snapshot, remainingMs === 0);
   const me = snapshot.participants.find((person) => person.id === snapshot.you);
   const inLobby = snapshot.phase === "lobby";
-  const owners = snapshot.participants.filter((person) => !person.isBot);
-  const lockedCount = owners.filter((person) => person.locked).length;
-  const openPlaces = snapshot.capacity - owners.length;
-  const nextStep =
-    upcoming === null ? null : isAdmin ? (
-      <AdvanceControl
-        nextLabel={PHASE_LABELS[upcoming]}
-        blockedReason={advanceBlockReason(snapshot, remainingMs === 0)}
-        onAdvance={onAdvance}
-      />
-    ) : stageOver ? (
-      <WaitingForAdmin nextLabel={PHASE_LABELS[upcoming]} blurb={PHASE_BLURBS[upcoming]} />
-    ) : null;
   return (
     <section aria-labelledby="stage-heading">
       {inLobby ? null : <h2 id="stage-heading">{PHASE_LABELS[snapshot.phase]}</h2>}
@@ -494,19 +513,7 @@ function StageSection({
             releases.
           </p>
         )
-      ) : snapshot.phase === "franchise-selection" ? (
-        <PhaseInterstitial
-          phase={snapshot.phase}
-          headline={`${lockedCount} of ${owners.length} owners have a Franchise`}
-          facts={
-            openPlaces > 0 && remainingMs !== 0 ? [`${openPlaces} places still open to join`] : []
-          }
-        >
-          {nextStep}
-        </PhaseInterstitial>
-      ) : (
-        nextStep
-      )}
+      ) : null}
     </section>
   );
 }

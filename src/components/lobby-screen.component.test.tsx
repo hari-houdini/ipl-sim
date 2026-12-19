@@ -306,10 +306,13 @@ describe("moving between stages", () => {
     expect(screen.queryByRole("radio")).toBeNull();
   });
 
-  it("says how many places are still open to friends while people are choosing", async () => {
+  it("keeps the advance button, the waiting message and Leave Lobby together in the invite panel", async () => {
     const hub = lobbyWithAnn();
-    show(hub, "ann");
-    expect(await screen.findByText("8 places still open to join")).toBeTruthy();
+    show(hub, "host");
+    const panel = within((await screen.findByText("Lobby code")).closest("section") as HTMLElement);
+    expect(panel.getByRole("button", { name: "Advance to Auction" })).toBeTruthy();
+    expect(panel.getByRole("button", { name: "Leave Lobby" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
   });
 
   it("shows everyone else a waiting message that says what comes next", async () => {

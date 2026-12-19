@@ -78,7 +78,9 @@ export default function FranchisePicker({
   const theme = dockFranchise(locked ? (me?.franchise ?? null) : null, pick);
   return (
     <fieldset className="franchise-picker">
-      <legend>{locked ? "Your Franchise" : "Choose your Franchise"}</legend>
+      <legend className="visually-hidden">
+        {locked ? "Your Franchise" : "Choose your Franchise"}
+      </legend>
       <ul className="franchises plaques">
         {FRANCHISES.map((franchise) => {
           const holder = holderOf(franchise.code);

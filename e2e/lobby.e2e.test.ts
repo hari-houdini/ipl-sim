@@ -1,5 +1,20 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
+/** The floating invite button, and the floating people button (named with the count). */
+const INVITE = "Invite friends";
+const PEOPLE = /^People, \d+ in the Lobby$/;
+
+/**
+ * Opens one of the floating panels if it is not open already.
+ *
+ * @param page - The browser page.
+ * @param name - The name of the floating button to press.
+ */
+async function open(page: Page, name: string | RegExp) {
+  const button = page.getByRole("button", { name });
+  if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
+}
 
 test.describe("create and join a Lobby in real browsers", () => {
   test("a host creates a Lobby, a friend joins by code and the host removes them", async ({
@@ -11,6 +26,7 @@ test.describe("create and join a Lobby in real browsers", () => {
     await host.locator("#create-name").fill("Hari");
     await host.getByRole("radio", { name: /Relaxed/ }).check();
     await host.getByRole("button", { name: "Create Lobby" }).click();
+    await open(host, INVITE);
     await expect(host.getByText(/Relaxed timing/)).toBeVisible();
     const code = (await host.locator(".code-plate").textContent()) ?? "";
     expect(code).toMatch(/^[A-Z2-9]{6}$/);
@@ -25,10 +41,12 @@ test.describe("create and join a Lobby in real browsers", () => {
     await friend.getByLabel("Lobby code").fill(code.toLowerCase());
     await friend.locator("#join-name").fill("Ann");
     await friend.getByRole("button", { name: "Join Lobby" }).click();
+    await open(friend, PEOPLE);
     await expect(friend.getByRole("list", { name: "Participants" })).toContainText("Ann");
     await expect(friend.getByRole("heading", { name: "Franchise selection" })).toBeVisible();
 
     // The host sees the friend arrive without reloading.
+    await open(host, PEOPLE);
     await expect(host.getByRole("list", { name: "Participants" })).toContainText("Ann");
     const audit = await new AxeBuilder({ page: host })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -73,6 +91,7 @@ test.describe("moving on from the Lobby", () => {
     await friend.getByRole("button", { name: "Join Lobby" }).click();
     await expect(host.getByRole("heading", { name: "Franchise selection" })).toBeVisible();
     await expect(host.locator(".dock").getByText("Time left")).toBeVisible();
+    await open(host, INVITE);
     const advance = host.getByRole("button", { name: "Advance to Auction" });
     await expect(advance).toHaveAttribute("aria-disabled", "true");
     await expect(host.getByText(/Waiting for Hari and Ann to Lock a Franchise/)).toBeVisible();
@@ -83,6 +102,7 @@ test.describe("moving on from the Lobby", () => {
     await expect(host.getByRole("heading", { name: "Franchise selection" })).toBeVisible();
 
     await expect(friend.getByRole("heading", { name: "Franchise selection" })).toBeVisible();
+    await open(friend, INVITE);
     await expect(friend.getByText(/Waiting for the Admin to move on to the Auction/)).toBeVisible();
     await expect(friend.getByRole("button", { name: /Advance/ })).toHaveCount(0);
     const audit = await new AxeBuilder({ page: friend })
@@ -108,15 +128,18 @@ test.describe("dropping out", () => {
     await expect(friend.locator("[data-hydrated=true]")).toBeVisible();
     await friend.locator("#lobby-join-name").fill("Ann");
     await friend.getByRole("button", { name: "Join Lobby" }).click();
+    await open(friend, INVITE);
     await expect(friend.getByRole("button", { name: "Leave Lobby" })).toBeVisible();
 
     await friend.getByRole("radio", { name: /Mumbai Indians \(MI\)/ }).check();
     await friend.getByRole("button", { name: "Lock Franchise" }).click();
     await host.getByRole("radio", { name: /Chennai Super Kings \(CSK\)/ }).check();
     await host.getByRole("button", { name: "Lock Franchise" }).click();
+    await open(host, INVITE);
     await host.getByRole("button", { name: "Advance to Auction" }).click();
     await expect(friend.getByRole("heading", { name: "Auction" })).toBeVisible();
 
+    await open(friend, INVITE);
     await friend.getByRole("button", { name: "Leave Lobby" }).click();
     await expect(friend.getByText(/A Bot has taken over your Franchise/)).toBeVisible();
     await expect(friend.getByRole("button", { name: "Join Lobby" })).toHaveCount(0);
@@ -128,6 +151,7 @@ test.describe("dropping out", () => {
     expect(audit.violations.map((violation) => violation.id)).toEqual([]);
 
     await expect(host.getByText("Bot", { exact: true })).toHaveCount(0);
+    await open(host, INVITE);
     await host.getByRole("button", { name: "Leave Lobby" }).click();
     await expect(host.getByText(/A Bot has taken over your Franchise/)).toBeVisible();
     await friend.goto(`/lobby/${code}`);
@@ -163,6 +187,7 @@ test.describe("Franchise selection", () => {
       .analyze();
     expect(audit.violations.map((violation) => violation.id)).toEqual([]);
 
+    await open(host, INVITE);
     const advance = host.getByRole("button", { name: "Advance to Auction" });
     await expect(advance).toHaveAttribute("aria-disabled", "true");
     await friend.getByRole("button", { name: "Unlock" }).click();
@@ -172,9 +197,11 @@ test.describe("Franchise selection", () => {
 
     await host.getByRole("radio", { name: /Mumbai Indians \(MI\)/ }).check();
     await host.getByRole("button", { name: "Lock Franchise" }).click();
+    await open(host, INVITE);
     await expect(advance).not.toHaveAttribute("aria-disabled", "true");
     await advance.click();
     await expect(host.getByRole("heading", { name: "Auction" })).toBeVisible();
+    await open(host, PEOPLE);
     await expect(
       host.getByRole("list", { name: "Participants" }).getByRole("listitem"),
     ).toHaveCount(10);
@@ -203,6 +230,7 @@ test.describe("the Auction", () => {
     await friend.getByRole("button", { name: "Lock Franchise" }).click();
     await host.getByRole("radio", { name: /Chennai Super Kings \(CSK\)/ }).check();
     await host.getByRole("button", { name: "Lock Franchise" }).click();
+    await open(host, INVITE);
     await host.getByRole("button", { name: "Advance to Auction" }).click();
 
     await expect(host.getByText(/Bidding opens in/)).toBeVisible();
@@ -232,6 +260,7 @@ test.describe("the Auction", () => {
 
     // The last valid bidder wins when the countdown ends, and the next Lot opens.
     await expect(host.getByText(/Lot 2 of/)).toBeVisible({ timeout: 20_000 });
+    await open(host, PEOPLE);
     await expect(host.getByText(/1 of 15/).first()).toBeVisible();
   });
 });

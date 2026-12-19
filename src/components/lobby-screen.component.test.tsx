@@ -68,8 +68,8 @@ describe("the Lobby list", () => {
       expect.stringContaining("Hari"),
       expect.stringContaining("Ann"),
     ]);
-    expect(people[0].textContent).toMatch(/Admin/);
-    expect(people[1].textContent).toMatch(/You/);
+    expect(people[0].textContent).toMatch(/\(Admin\)/);
+    expect(people[1].textContent).toMatch(/\(you\)/);
     expect(screen.getByText(/2 of 10/)).toBeTruthy();
   });
 
@@ -134,12 +134,14 @@ describe("who sees which controls", () => {
     await waitFor(() => expect(screen.queryByText("Ann")).toBeNull());
   });
 
-  it("moves focus to the Participants heading after a removal, so it is not lost", async () => {
+  it("moves focus to the people button after a removal, so it is not lost", async () => {
     const hub = lobbyWithAnn();
     show(hub, "host");
     fireEvent.click(await screen.findByRole("button", { name: "Remove Ann" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Participants")));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: /^People, / })),
+    );
   });
 
   it("keeps a Participant when the Admin cancels the removal", async () => {
@@ -309,7 +311,7 @@ describe("moving between stages", () => {
   it("keeps the advance button, the waiting message and Leave Lobby together in the invite panel", async () => {
     const hub = lobbyWithAnn();
     show(hub, "host");
-    const panel = within((await screen.findByText("Lobby code")).closest("section") as HTMLElement);
+    const panel = within(await screen.findByRole("region", { name: "Invite friends" }));
     expect(panel.getByRole("button", { name: "Advance to Auction" })).toBeTruthy();
     expect(panel.getByRole("button", { name: "Leave Lobby" })).toBeTruthy();
     expect(screen.queryByRole("heading", { level: 3 })).toBeNull();

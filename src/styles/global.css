@@ -1293,28 +1293,23 @@ html[data-motion="paused"] .live::after {
   transition: none;
 }
 
-/* Lobby: a rail (code, invite, Participants) beside the main area from tablet width up, one column on phones.
-   The rail comes first in the page, so reading order and focus order match the picture. */
+/* Lobby: the main area is the whole page; the invite and the people live in floating buttons (see .lobby-fabs). */
 .lobby {
-  --row-sheen-duration: 7s;
-  --shackle-delay: 0.4s;
   --stagger: 80ms;
   display: grid;
   gap: var(--space-4);
 }
-.lobby-rail,
 .lobby-main {
   display: grid;
   gap: var(--space-4);
   align-content: start;
   min-inline-size: 0;
 }
-/* Both columns start on the same line and use the same heading rhythm: no extra space above a heading, so the first
-   thing in each column sits at the top of the row. */
+/* Headings inside the Lobby sit flush at the top of their panel. */
 .shell-main .lobby h2 {
   margin-block: 0 var(--space-3);
 }
-/* The code, Lobby actions and Leave Lobby stay together at the foot of the invite panel. */
+/* The next step and Leave Lobby stay together at the foot of the invite panel. */
 .lobby-actions {
   display: grid;
   gap: var(--space-3);
@@ -1331,12 +1326,6 @@ html[data-motion="paused"] .live::after {
 }
 .lobby-actions .advance p {
   margin: 0;
-}
-@media (min-width: 48rem) {
-  .lobby {
-    grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr);
-    align-items: start;
-  }
 }
 
 /* The invite: a plate of cells for the code (decoration; a screen reader hears the spelled-out text), then the buttons and the full link. */
@@ -1377,108 +1366,7 @@ html[data-motion="paused"] .live::after {
   overflow-wrap: anywhere;
 }
 
-/* Participant rows ("Side sticker"): frosted glass tinted with the Franchise colour on a diagonal, a pill, the name
-   over a lock and status, a badge, a big faint code in the corner and a trash button half outside the right edge.
-   A smoky base under the tint keeps text at 4.5:1 or better on every Franchise colour. */
-.sheet {
-  display: grid;
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.row {
-  --row-color: transparent;
-  --row-tint: 0.26;
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: "pill who" "badge badge";
-  align-items: center;
-  gap: var(--space-1) var(--space-4);
-  min-block-size: 7.25rem;
-  margin-inline: 0 1.7rem;
-  padding: var(--space-4) 1.25rem;
-  border: 1px solid rgb(255 255 255 / 0.16);
-  border-radius: 24px;
-  background: color-mix(in srgb, var(--color-surface-raised) 92%, transparent);
-  box-shadow:
-    0 16px 32px -20px #000,
-    inset 0 1px 0 rgb(255 255 255 / 0.2);
-  animation: row-rise var(--motion-slow) var(--motion-ease) both;
-}
-@supports (backdrop-filter: blur(1px)) and (background: color-mix(in srgb, red, blue)) {
-  .row {
-    background:
-      linear-gradient(
-        135deg,
-        color-mix(in srgb, var(--row-color) calc(var(--row-tint) * 100%), transparent) 0,
-        transparent 75%
-      ),
-      linear-gradient(rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.05)), rgb(5 11 8 / 0.6);
-    -webkit-backdrop-filter: blur(24px) saturate(1.5);
-    backdrop-filter: blur(24px) saturate(1.5);
-  }
-  .row-open {
-    background:
-      linear-gradient(rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.03)), rgb(5 9 8 / 0.62);
-  }
-}
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .row,
-  .row-open {
-    background: var(--color-surface-raised);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-.row[data-franchise="CSK"] {
-  --row-color: var(--accent-csk);
-}
-.row[data-franchise="MI"] {
-  --row-color: var(--accent-mi);
-}
-.row[data-franchise="RCB"] {
-  --row-color: var(--accent-rcb);
-}
-.row[data-franchise="KKR"] {
-  --row-color: var(--accent-kkr);
-}
-.row[data-franchise="DC"] {
-  --row-color: var(--accent-dc);
-}
-.row[data-franchise="PBKS"] {
-  --row-color: var(--accent-pbks);
-}
-.row[data-franchise="RR"] {
-  --row-color: var(--accent-rr);
-}
-.row[data-franchise="SRH"] {
-  --row-color: var(--accent-srh);
-}
-.row[data-franchise="GT"] {
-  --row-color: var(--accent-gt);
-}
-.row[data-franchise="LSG"] {
-  --row-color: var(--accent-lsg);
-}
 /* The entrance staggers by position; inline styles are blocked by the page's content security policy. */
-.row:nth-child(2) {
-  animation-delay: calc(var(--stagger) * 1);
-}
-.row:nth-child(3) {
-  animation-delay: calc(var(--stagger) * 2);
-}
-.row:nth-child(4) {
-  animation-delay: calc(var(--stagger) * 3);
-}
-.row:nth-child(5) {
-  animation-delay: calc(var(--stagger) * 4);
-}
-.row:nth-child(n + 6) {
-  animation-delay: calc(var(--stagger) * 5);
-}
 .code-plate span:nth-child(2) {
   animation-delay: calc(var(--stagger) * 0.75);
 }
@@ -1494,33 +1382,6 @@ html[data-motion="paused"] .live::after {
 .code-plate span:nth-child(6) {
   animation-delay: calc(var(--stagger) * 3.75);
 }
-@keyframes row-rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
-.row-glass {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  border-radius: inherit;
-  pointer-events: none;
-}
-.row-glass::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    105deg,
-    transparent 40%,
-    rgb(255 255 255 / 0.14) 50%,
-    transparent 60%
-  );
-  transform: translateX(-120%);
-  animation: row-sheen var(--row-sheen-duration) ease-in-out infinite;
-}
 @keyframes row-sheen {
   0%,
   60% {
@@ -1530,133 +1391,13 @@ html[data-motion="paused"] .live::after {
     transform: translateX(120%);
   }
 }
-.watermark {
-  position: absolute;
-  inset-block-start: -0.22em;
-  inset-inline-end: -0.1em;
-  font: 800 clamp(4.5rem, 2.5rem + 9vw, 7.5rem) / 1 var(--font-body);
-  letter-spacing: -0.05em;
-  white-space: nowrap;
-  color: color-mix(in srgb, var(--row-color) 20%, transparent);
-  -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent 95%);
-  mask-image: linear-gradient(180deg, #000 40%, transparent 95%);
-  user-select: none;
-}
-.franchise-pill {
-  grid-area: pill;
-  min-inline-size: 4.6rem;
-  padding: 0.4rem 0.9rem;
-  border-radius: var(--radius-pill);
-  background: var(--row-color);
-  color: var(--color-on-accent);
-  font: 700 1.15rem / 1.1 var(--font-body);
-  text-align: center;
-}
-.row-open .franchise-pill {
-  border: 1.5px dashed rgb(255 255 255 / 0.34);
-  background: none;
-  color: var(--color-text-muted);
-}
-.row-who {
-  grid-area: who;
-  min-inline-size: 0;
-}
-.row-name {
-  display: block;
-  font: 700 1.4rem / 1.15 var(--font-body);
-  overflow-wrap: anywhere;
-}
-.row-status,
-.row-extra {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin-top: 0.2rem;
-  color: #c9dbd0;
-  font-size: 1.05rem;
-}
-.row-status svg {
-  inline-size: 1.1rem;
-  block-size: 1.1rem;
-  flex: none;
-}
-.row-status span {
-  white-space: nowrap;
-}
-.shackle {
-  transform-origin: 50% 100%;
-  animation: lock-shut var(--motion-slow) var(--motion-ease) both;
-  animation-delay: var(--shackle-delay);
-}
-@keyframes lock-shut {
+@keyframes row-rise {
   from {
-    transform: translateY(-3px);
+    opacity: 0;
+    transform: translateY(12px);
   }
-}
-.row-badges {
-  grid-area: badge;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  justify-content: flex-start;
-}
-.row-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.85rem;
-  border: 1.5px solid rgb(255 255 255 / 0.45);
-  border-radius: var(--radius-pill);
-  font: 700 0.95rem / 1.2 var(--font-body);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.row-badge svg {
-  inline-size: 1.15rem;
-  block-size: 1.15rem;
-}
-.row-trash {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-end: -1.45rem;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  inline-size: 2.9rem;
-  block-size: 2.9rem;
-  margin-block-start: -1.45rem;
-  padding: 0;
-  border: 1px solid rgb(255 190 190 / 0.5);
-  border-radius: 50%;
-  background: color-mix(in srgb, #3a0d12 72%, transparent);
-  color: #ffc9c9;
-  box-shadow:
-    0 10px 22px -8px #000,
-    inset 0 1px 0 rgb(255 255 255 / 0.25);
-  cursor: pointer;
-  transition: transform var(--motion-base) var(--motion-ease);
-}
-@supports (backdrop-filter: blur(1px)) {
-  .row-trash {
-    -webkit-backdrop-filter: blur(14px) saturate(1.5);
-    backdrop-filter: blur(14px) saturate(1.5);
-  }
-}
-.row-trash svg {
-  inline-size: 1.35rem;
-  block-size: 1.35rem;
-}
-.row-trash:hover {
-  transform: scale(1.08);
-}
-.row-trash:active {
-  transform: scale(0.95);
 }
 @media (forced-colors: active) {
-  .row,
-  .row-trash,
-  .franchise-pill,
-  .row-badge,
   .confirm-dialog,
   .button-danger {
     backdrop-filter: none;
@@ -1665,12 +1406,8 @@ html[data-motion="paused"] .live::after {
     color: CanvasText;
     forced-color-adjust: auto;
   }
-  .watermark {
-    display: none;
-  }
 }
-:where(html[data-motion="paused"]) :is(.row, .shackle, .code-plate span),
-:where(html[data-motion="paused"]) .row-glass::after {
+:where(html[data-motion="paused"]) .code-plate span {
   animation: none;
 }
 
@@ -2029,4 +1766,377 @@ html {
 /* While the floating dock is showing, leave room under the page so nothing is stuck behind it. */
 .lobby-docked {
   padding-block-end: 8rem;
+}
+
+/* Floating buttons ("Speed dial"): a people button with a small invite button beside it, bottom right. The people open
+   upwards as name chips beside round avatars; the invite opens as a glass card. Closed panels are inert and invisible. */
+.lobby-fabs {
+  --fab-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --fab-spring: cubic-bezier(0.34, 1.45, 0.5, 1);
+  --fab-gold: #ffd36b;
+  position: fixed;
+  inset-inline-end: var(--space-4);
+  inset-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  z-index: 7;
+  display: grid;
+  justify-items: end;
+}
+/* While the Franchise dock is showing the buttons sit above it. */
+.lobby-docked .lobby-fabs {
+  inset-block-end: calc(7rem + env(safe-area-inset-bottom, 0px));
+}
+/* On phones the dock wraps onto two lines, so the buttons rise higher. */
+@media (max-width: 36rem) {
+  .lobby-docked .lobby-fabs {
+    inset-block-end: calc(10.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+.fab-buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.fab {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--glass-raised-border);
+  border-radius: 50%;
+  background: var(--glass-raised-bg);
+  -webkit-backdrop-filter: var(--glass-raised-filter);
+  backdrop-filter: var(--glass-raised-filter);
+  box-shadow: var(--glass-raised-shadow);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: transform 0.3s var(--fab-spring);
+}
+.fab:active {
+  transform: scale(0.94);
+}
+.fab-small {
+  inline-size: 3rem;
+  block-size: 3rem;
+}
+.fab-main {
+  inline-size: 3.75rem;
+  block-size: 3.75rem;
+  border-color: rgb(255 255 255 / 0.3);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.fab-main::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--color-accent);
+  border-radius: inherit;
+  animation: fab-ping 2.8s var(--fab-ease) infinite;
+  pointer-events: none;
+}
+.fab-main[aria-expanded="true"]::before {
+  animation: none;
+  opacity: 0;
+}
+@keyframes fab-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  70%,
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+.fab-icon {
+  display: grid;
+  place-items: center;
+  grid-area: 1 / 1;
+  transition:
+    transform 0.4s var(--fab-spring),
+    opacity 0.2s;
+}
+.fab-icon svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+.fab-icon-close,
+.fab[aria-expanded="true"] .fab-icon-open {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.6);
+}
+.fab[aria-expanded="true"] .fab-icon-close {
+  opacity: 1;
+  transform: none;
+}
+.fab-count {
+  position: absolute;
+  inset-block-start: -0.25rem;
+  inset-inline-end: -0.25rem;
+  display: grid;
+  place-items: center;
+  min-inline-size: 1.4rem;
+  block-size: 1.4rem;
+  padding-inline: 0.3rem;
+  border-radius: var(--radius-pill);
+  background: #fff;
+  color: #03140b;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.3s var(--fab-spring);
+}
+.fab[aria-expanded="true"] .fab-count {
+  transform: scale(0);
+}
+
+/* The invite card and the people dial open upwards from the buttons. */
+.fab-panel,
+.fab-people {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: calc(100% + var(--space-3));
+}
+.fab-people {
+  inline-size: max-content;
+  max-inline-size: calc(100vw - 2 * var(--space-4));
+}
+.fab-panel {
+  inline-size: min(22rem, calc(100vw - 2 * var(--space-4)));
+  max-block-size: calc(100dvh - 12rem);
+  overflow-y: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--glass-raised-border);
+  border-radius: 24px;
+  background: var(--glass-raised-bg);
+  -webkit-backdrop-filter: var(--glass-raised-filter);
+  backdrop-filter: var(--glass-raised-filter);
+  box-shadow: var(--glass-raised-shadow);
+  transform-origin: 100% 100%;
+  transition:
+    opacity 0.25s var(--fab-ease),
+    transform 0.4s var(--fab-spring),
+    visibility 0s linear 0.4s;
+}
+.fab-panel[inert],
+.fab-people[inert] {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(14px) scale(0.96);
+}
+.fab-panel:not([inert]) {
+  transition-delay: 0s;
+}
+.fab-details {
+  margin: 0;
+}
+.fab-dial {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-3);
+  max-block-size: calc(100dvh - 12rem);
+  margin: 0;
+  /* Room above the first avatar for the Admin's crown. */
+  padding: 1.5rem var(--space-1) var(--space-1);
+  overflow-y: auto;
+  list-style: none;
+}
+.fab-person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  transition:
+    opacity 0.25s var(--fab-ease) var(--fab-delay, 0s),
+    transform 0.45s var(--fab-spring) var(--fab-delay, 0s),
+    visibility 0s linear 0.45s;
+}
+.fab-dial[inert] .fab-person {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(18px) scale(0.9);
+}
+.fab-dial:not([inert]) .fab-person {
+  transition-delay: var(--fab-delay, 0s), var(--fab-delay, 0s), 0s;
+}
+/* The person nearest the buttons appears first, then the rest rise after them. Inline styles are blocked by the page's content security policy. */
+.fab-person:nth-last-child(2) {
+  --fab-delay: 50ms;
+}
+.fab-person:nth-last-child(3) {
+  --fab-delay: 100ms;
+}
+.fab-person:nth-last-child(4) {
+  --fab-delay: 150ms;
+}
+.fab-person:nth-last-child(5) {
+  --fab-delay: 200ms;
+}
+.fab-person:nth-last-child(n + 6) {
+  --fab-delay: 250ms;
+}
+.fab-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--glass-raised-border);
+  border-radius: 14px;
+  background: var(--glass-raised-bg);
+  -webkit-backdrop-filter: var(--glass-raised-filter);
+  backdrop-filter: var(--glass-raised-filter);
+  box-shadow: var(--glass-raised-shadow);
+}
+.fab-chip:not(:has(.fab-remove)) {
+  padding-inline-end: var(--space-4);
+}
+.fab-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fab-extra {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.fab-remove {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  padding: 0;
+  border: 1px solid rgb(255 190 190 / 0.4);
+  border-radius: 50%;
+  background: color-mix(in srgb, #3a0d12 72%, transparent);
+  color: #ffc9c9;
+  cursor: pointer;
+  transition: transform 0.3s var(--fab-spring);
+}
+.fab-remove svg {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+}
+.fab-remove:hover {
+  transform: scale(1.1);
+}
+.fab-avatar {
+  --tint: var(--color-border);
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border: 2px solid color-mix(in srgb, var(--tint) 70%, #fff);
+  border-radius: 50%;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--tint) 45%, #0b1510), #0b1510 135%);
+  box-shadow:
+    0 8px 16px -8px #000,
+    0 0 0 4px rgb(6 17 12 / 0.55);
+  color: #fff;
+  font: 700 1.3rem / 1 var(--font-name);
+}
+.fab-avatar[data-franchise="CSK"] {
+  --tint: var(--accent-csk);
+}
+.fab-avatar[data-franchise="MI"] {
+  --tint: var(--accent-mi);
+}
+.fab-avatar[data-franchise="RCB"] {
+  --tint: var(--accent-rcb);
+}
+.fab-avatar[data-franchise="KKR"] {
+  --tint: var(--accent-kkr);
+}
+.fab-avatar[data-franchise="DC"] {
+  --tint: var(--accent-dc);
+}
+.fab-avatar[data-franchise="PBKS"] {
+  --tint: var(--accent-pbks);
+}
+.fab-avatar[data-franchise="RR"] {
+  --tint: var(--accent-rr);
+}
+.fab-avatar[data-franchise="SRH"] {
+  --tint: var(--accent-srh);
+}
+.fab-avatar[data-franchise="GT"] {
+  --tint: var(--accent-gt);
+}
+.fab-avatar[data-franchise="LSG"] {
+  --tint: var(--accent-lsg);
+}
+
+/* The Admin's crown floats over their avatar and gives off a slow twinkle. */
+.crown {
+  position: absolute;
+  inset-block-start: -1.4rem;
+  inset-inline-start: 50%;
+  inline-size: 1.9rem;
+  block-size: 1.9rem;
+  margin-inline-start: -0.95rem;
+  color: var(--fab-gold);
+  filter: drop-shadow(0 2px 5px rgb(255 190 40 / 0.55));
+  transform-origin: 50% 100%;
+  animation: crown-float 3.4s ease-in-out infinite;
+}
+.crown::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 8%;
+  inset-inline-end: -4%;
+  inline-size: 22%;
+  block-size: 22%;
+  background: #fff;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: crown-twinkle 3.4s ease-in-out infinite;
+}
+@keyframes crown-float {
+  0%,
+  100% {
+    transform: translateY(1px) rotate(-7deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(6deg);
+  }
+}
+@keyframes crown-twinkle {
+  0%,
+  55%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+:where(html[data-motion="paused"]) .fab-main::before,
+:where(html[data-motion="paused"]) .crown,
+:where(html[data-motion="paused"]) .crown::after {
+  animation: none;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .fab,
+  .fab-panel,
+  .fab-chip {
+    background: var(--color-surface-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .fab,
+  .fab-panel,
+  .fab-chip,
+  .fab-avatar,
+  .fab-remove {
+    backdrop-filter: none;
+    background: Canvas;
+    border: 1px solid CanvasText;
+    color: CanvasText;
+    forced-color-adjust: auto;
+  }
 }

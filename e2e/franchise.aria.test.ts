@@ -109,14 +109,21 @@ test.describe("Franchise selection accessibility tree", () => {
     `);
   });
 
-  test("the invite panel holds the next step and Leave Lobby", async ({ page }) => {
+  test("the invite panel holds the code, timing, next step and Leave Lobby", async ({ page }) => {
     await inSelection(page);
-    await expect(page.locator(".lobby-invite")).toMatchAriaSnapshot(`
-      - heading "Lobby code" [level=2]
-      - button "Advance to Auction" [disabled]
-      - paragraph: "Next: Auction"
-      - paragraph: Waiting for Hari to Lock a Franchise, or for the Deadline to pass.
-      - button "Leave Lobby"
+    await page.getByRole("button", { name: "Invite friends" }).click();
+    await expect(page.locator(".fab-invite")).toMatchAriaSnapshot(`
+      - region "Invite friends":
+        - heading "Invite friends" [level=2]
+        - text: /Lobby code.*/
+        - button "Copy link"
+        - paragraph
+        - paragraph: /http.*/
+        - paragraph: Standard timing. 1 of 10 places taken.
+        - button "Advance to Auction" [disabled]
+        - paragraph: "Next: Auction"
+        - paragraph: Waiting for Hari to Lock a Franchise, or for the Deadline to pass.
+        - button "Leave Lobby"
     `);
   });
 });

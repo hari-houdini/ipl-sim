@@ -50,3 +50,9 @@
 - **Interstitial removed** (component, tests and CSS deleted); the Franchise selection stage no longer shows that section.
 - **The advance button (or the waiting message) and Leave Lobby now live in the invite panel** (`.lobby-invite`), in every stage, under a divider. The old phone-only sticky advance dock was removed with it.
 - **Columns aligned:** the rail and main now start on one line and share one heading rhythm (the shell's extra space above `h2` is cancelled inside the Lobby); plaque and row lists lost their inner padding and the row's left offset, so left and right edges line up. The picker's legend is visually hidden (the stage heading already says it).
+
+## Follow-up, round 3: floating buttons (Speed dial)
+
+- The invite panel and the Participants list moved out of the page into two floating buttons, bottom right (`lobby-fabs.component.tsx`). The people button opens a speed dial of name chips beside round avatars; the small invite button opens a glass card with the code, Copy link, Share (where available), timing, Advance to Auction (Admin only) and Leave Lobby.
+- The Admin wears a floating crown instead of an Admin badge; there is no You badge. Screen readers hear "(Admin)" and "(you)" after the name.
+- One panel is open at a time; Escape and a press outside close it, and closed panels are inert. `ParticipantRow` and its styles are gone.

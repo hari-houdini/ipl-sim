@@ -17,13 +17,12 @@ import DeadlineCountdown from "./deadline-countdown.component";
 import Eliminators from "./eliminators.component";
 import FranchisePicker from "./franchise-picker.component";
 import { useHydrated } from "./hydration.service";
-import Invite from "./invite.component";
 import League from "./league.component";
 import { type FriendlyMessage, LEFT_MESSAGE, messageFor } from "./lobby-error-message.service";
+import LobbyFabs from "./lobby-fabs.component";
 import type { LobbyTransport } from "./lobby-transport.types";
 import { applyDeltas, describeChanges } from "./lobby-view.service";
 import { formatLakh } from "./money.service";
-import ParticipantRow from "./participant-row.component";
 import PlayingXi from "./playing-xi.component";
 import SquadView from "./squad-view.component";
 import WaitingForAdmin from "./waiting-for-admin.component";
@@ -197,53 +196,46 @@ export default function LobbyScreen({
       data-hydrated={hydrated}
       className={snapshot.phase === "franchise-selection" ? "lobby lobby-docked" : "lobby"}
     >
-      <div className="lobby-rail">
-        <section className="glass-panel lobby-invite" aria-labelledby="code-heading">
-          <h2 id="code-heading">Lobby code</h2>
-          <Invite code={snapshot.code} />
-          <p>
-            {timing}. {visible.length} of {snapshot.capacity} places taken.
-          </p>
-          {me ? (
-            <div className="lobby-actions">
-              <NextStep
-                snapshot={snapshot}
-                isAdmin={me.isAdmin}
-                remainingMs={remaining}
-                onAdvance={() => act({ type: "advance" })}
-              />
-              <button
-                type="button"
-                className="button button-quiet"
-                onClick={() => act({ type: "leave" })}
-              >
-                Leave Lobby
-              </button>
-            </div>
-          ) : null}
-        </section>
-        <section aria-labelledby="people-heading">
-          <h2 id="people-heading" tabIndex={-1}>
-            Participants
-          </h2>
-          <ul aria-label="Participants" className="sheet">
-            {visible.map((person) => (
-              <ParticipantRow
-                key={person.id}
-                person={person}
-                isYou={person.id === snapshot.you}
-                canRemove={Boolean(me?.isAdmin) && gathering && person.id !== snapshot.you}
-                onRemove={(person) => setRemoving({ id: person.id, name: person.name })}
-                extra={
-                  snapshot.phase === "auction"
-                    ? `${formatLakh(person.purseLakh)}, ${person.squad.length} of ${SQUAD_SIZE}`
-                    : undefined
-                }
-              />
-            ))}
-          </ul>
-        </section>
-      </div>
+      <LobbyFabs
+        code={snapshot.code}
+        details={`${timing}. ${visible.length} of ${snapshot.capacity} places taken.`}
+        people={visible.map((person) => ({
+          id: person.id,
+          name: person.name,
+          franchise: person.franchise,
+          locked: person.locked,
+          isAdmin: person.isAdmin,
+          isYou: person.id === snapshot.you,
+          extra:
+            snapshot.phase === "auction"
+              ? `${formatLakh(person.purseLakh)}, ${person.squad.length} of ${SQUAD_SIZE}`
+              : undefined,
+        }))}
+        removableIds={
+          me?.isAdmin && gathering
+            ? visible.filter((person) => person.id !== snapshot.you).map((person) => person.id)
+            : []
+        }
+        onRemove={setRemoving}
+      >
+        {me ? (
+          <>
+            <NextStep
+              snapshot={snapshot}
+              isAdmin={me.isAdmin}
+              remainingMs={remaining}
+              onAdvance={() => act({ type: "advance" })}
+            />
+            <button
+              type="button"
+              className="button button-quiet"
+              onClick={() => act({ type: "leave" })}
+            >
+              Leave Lobby
+            </button>
+          </>
+        ) : null}
+      </LobbyFabs>
       <div className="lobby-main">
         {offline ? <p className="muted">Reconnecting…</p> : null}
         <p role="status" className="visually-hidden">
@@ -293,8 +285,8 @@ export default function LobbyScreen({
         onConfirm={() => {
           if (removing) act({ type: "remove", id: removing.id });
           setRemoving(null);
-          // The row and its trash button are about to go, so put focus on the list's heading instead of losing it.
-          document.getElementById("people-heading")?.focus();
+          // The row and its trash button are about to go, so put focus on the people button instead of losing it.
+          document.getElementById("people-fab")?.focus();
         }}
         onCancel={() => setRemoving(null)}
       >

@@ -7,10 +7,7 @@ Timers fill in defaults for slow Participants; they never advance the Phase.
 
 ```mermaid
 flowchart TD
-    A(["Admin creates Lobby"]) --> B["Participants join with a display name"]
-    B --> C{"Admin starts?"}
-    C -- "no" --> B
-    C -- "yes" --> D["Franchise selection<br/>pick, Lock, Unlock and re-pick until the deadline<br/>first to Lock wins, live taken state"]
+    A(["Admin creates Lobby"]) --> D["Franchise selection starts at once<br/>friends can keep joining with a display name until the deadline<br/>pick, Lock, Unlock and re-pick, first to Lock wins, live taken state"]
     D --> D2["Deadline hit: unlocked Participants get a random free Franchise<br/>bots claim the rest, only after humans have locked"]
     D2 --> E{"Admin advances"}
     E --> F["Auction<br/>empty squads, predetermined base prices<br/>bids race a per-lot timer"]

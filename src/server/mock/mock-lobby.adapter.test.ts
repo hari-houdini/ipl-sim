@@ -37,7 +37,6 @@ describe("golden scenario", () => {
       clock.advance(1000);
       lobby.send("b", { type: "join", name: "Ann" });
       clock.advance(1000);
-      lobby.send("a", { type: "advance" });
       clock.advance(500);
       lobby.send("b", { type: "lock", franchise: "MI" });
       lobby.send("a", { type: "lock", franchise: "CSK" });
@@ -75,8 +74,9 @@ describe("golden scenario", () => {
     });
     expect(first.deltas.map((delta) => [delta.seq, delta.at, delta.type])).toEqual([
       [1, 0, "joined"],
-      [2, 1000, "joined"],
-      [3, 2000, "phase"],
+      // Franchise selection starts as soon as the first person is in.
+      [2, 0, "phase"],
+      [3, 1000, "joined"],
       [4, 2500, "locked"],
       [5, 2500, "locked"],
       [6, 2500, "unlocked"],
@@ -115,8 +115,9 @@ describe("rejected commands", () => {
     });
   });
 
-  it("rejects joining after the Lobby phase has ended", () => {
+  it("rejects joining once the Auction has started", () => {
     const lobby = lobbyWithHari();
+    lobby.send("a", { type: "lock", franchise: "MI" });
     lobby.send("a", { type: "advance" });
     expect(lobby.send("b", { type: "join", name: "Ann" })).toEqual({
       ok: false,
@@ -152,7 +153,6 @@ describe("Deadlines", () => {
     const lobby = new MockLobby(clock, "ABC234", timing);
     lobby.send("a", { type: "join", name: "Hari" });
     lobby.send("b", { type: "join", name: "Ann" });
-    lobby.send("a", { type: "advance" });
     lobby.send("a", { type: "lock", franchise: "MI" });
     return { clock, lobby };
   }
@@ -200,7 +200,7 @@ describe("Presence", () => {
   const grace = RECONNECT_GRACE_MS;
 
   /**
-   * Starts a started game (Franchise selection) with Hari (Admin), Ann and Bo.
+   * Opens a Lobby in Franchise selection with Hari (Admin), Ann and Bo, none of them Locked yet.
    *
    * @returns The clock and the Lobby.
    */
@@ -210,6 +210,19 @@ describe("Presence", () => {
     lobby.send("a", { type: "join", name: "Hari" });
     lobby.send("b", { type: "join", name: "Ann" });
     lobby.send("c", { type: "join", name: "Bo" });
+    return { clock, lobby };
+  }
+
+  /**
+   * Plays on to the Auction with Hari (CSK), Ann (MI) and Bo (RCB), after which nobody can join and leavers become Bots.
+   *
+   * @returns The clock and the Lobby.
+   */
+  function inAuction() {
+    const { clock, lobby } = started();
+    lobby.send("a", { type: "lock", franchise: "CSK" });
+    lobby.send("b", { type: "lock", franchise: "MI" });
+    lobby.send("c", { type: "lock", franchise: "RCB" });
     lobby.send("a", { type: "advance" });
     return { clock, lobby };
   }
@@ -243,8 +256,7 @@ describe("Presence", () => {
   });
 
   it("after the grace period a Bot takes over their place and they cannot come back", () => {
-    const { clock, lobby } = started();
-    lobby.send("b", { type: "lock", franchise: "MI" });
+    const { clock, lobby } = inAuction();
     stayConnected(clock, lobby, ["a", "c"], grace + POLL_STEP_MS);
     const view = seen(lobby, "a");
     expect(view.participants.find((person) => person.name === "Ann")).toMatchObject({
@@ -258,14 +270,14 @@ describe("Presence", () => {
       ok: false,
       error: "replaced",
     });
-    const resume = lobby.connect("a", 4);
+    const resume = lobby.connect("a", 0);
     expect(resume.kind === "deltas" && resume.deltas.map((delta) => delta.type)).toContain(
       "botTookOver",
     );
   });
 
   it("an explicit Leave after the game starts hands their place to a Bot straight away", () => {
-    const { lobby } = started();
+    const { lobby } = inAuction();
     expect(lobby.send("c", { type: "leave" }).ok).toBe(true);
     expect(seen(lobby, "a").participants.find((person) => person.name === "Bo")?.isBot).toBe(true);
     expect(lobby.connect("c")).toEqual({ kind: "replaced" });
@@ -273,7 +285,8 @@ describe("Presence", () => {
 
   it("before the game starts, leaving or dropping just frees the place, and people may rejoin", () => {
     const clock = new FakeClock();
-    const lobby = new MockLobby(clock, "ABC234");
+    // Relaxed timing, so the 180 second Deadline is still ahead when the 60 second grace period runs out.
+    const lobby = new MockLobby(clock, "ABC234", "relaxed");
     lobby.send("a", { type: "join", name: "Hari" });
     lobby.send("b", { type: "join", name: "Ann" });
     stayConnected(clock, lobby, ["a"], grace + POLL_STEP_MS);
@@ -282,7 +295,7 @@ describe("Presence", () => {
   });
 
   it("passes the Admin role to another human, never to a Bot, and says so", () => {
-    const { lobby } = started();
+    const { lobby } = inAuction();
     lobby.send("a", { type: "leave" });
     const view = seen(lobby, "b");
     expect(view.participants.find((person) => person.isAdmin)?.name).toBe("Ann");
@@ -291,17 +304,17 @@ describe("Presence", () => {
     expect(seen(lobby, "c").participants.find((person) => person.isAdmin)?.name).toBe("Bo");
   });
 
-  it("does not make the Admin wait for Bots to Lock", () => {
+  it("does not make the Admin wait for people who left", () => {
     const { lobby } = started();
     lobby.send("a", { type: "lock", franchise: "MI" });
     lobby.send("b", { type: "leave" });
     lobby.send("c", { type: "leave" });
-    // Both leavers are Bots now and have not Locked; the one human has.
+    // Both leavers' places were freed, and the one person left has Locked.
     expect(lobby.send("a", { type: "advance" }).ok).toBe(true);
   });
 
   it("ends the Lobby when no humans remain, but still tells each leaver a Bot took over", () => {
-    const { lobby } = started();
+    const { lobby } = inAuction();
     lobby.send("b", { type: "leave" });
     lobby.send("c", { type: "leave" });
     expect(lobby.send("a", { type: "leave" }).ok).toBe(true);
@@ -314,7 +327,7 @@ describe("Presence", () => {
   });
 
   it("ends the Lobby when every human has been away for longer than the grace period", () => {
-    const { clock, lobby } = started();
+    const { clock, lobby } = inAuction();
     clock.advance(grace + 1);
     // Coming back this late is too late: everyone has already been replaced by Bots.
     expect(lobby.connect("stranger")).toEqual({ kind: "ended" });
@@ -334,7 +347,6 @@ describe("Franchise selection", () => {
     lobby.send("a", { type: "join", name: "Hari" });
     lobby.send("b", { type: "join", name: "Ann" });
     lobby.send("c", { type: "join", name: "Bo" });
-    lobby.send("a", { type: "advance" });
     return { clock, lobby };
   }
 
@@ -408,16 +420,25 @@ describe("Franchise selection", () => {
     expect(view.participants.filter((person) => person.isBot)).toHaveLength(7);
   });
 
-  it("gives a Bot that took over before Locking a Franchise too", () => {
+  it("frees the place of someone who leaves during selection, and Bots fill it at the Deadline", () => {
     const { clock, lobby } = selecting();
     lobby.send("c", { type: "leave" });
+    expect(hariSees(lobby).participants.map((person) => person.name)).toEqual(["Hari", "Ann"]);
     stayConnected(clock, lobby, ["a", "b"], 91_000);
     const view = hariSees(lobby);
-    expect(view.participants.find((person) => person.name === "Bo")).toMatchObject({
-      isBot: true,
-      locked: true,
-    });
+    expect(view.participants.find((person) => person.name === "Bo")).toBeUndefined();
+    expect(view.participants.filter((person) => !person.isBot)).toHaveLength(2);
     expect(new Set(view.participants.map((person) => person.franchise)).size).toBe(10);
+  });
+
+  it("lets friends keep joining during selection, but not once the Bots have filled the places", () => {
+    const { clock, lobby } = selecting();
+    expect(lobby.send("d", { type: "join", name: "Dee" }).ok).toBe(true);
+    stayConnected(clock, lobby, ["a", "b", "c", "d"], 91_000);
+    expect(lobby.send("e", { type: "join", name: "Eve" })).toEqual({
+      ok: false,
+      error: "lobby_started",
+    });
   });
 
   it("makes Franchises final after the Deadline", () => {

@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { openLobbyAsAdmin } from "./lobby.harness";
 import { shootAllWidths } from "./screenshots.harness";
+import { REVIEW_WIDTHS } from "./viewports.const";
 
 // Local review only: run with `pnpm test:screenshots`. CI skips it because screenshots are not committed.
 test.skip(
@@ -18,12 +20,7 @@ test("writes Home at the five review widths", async ({ page }) => {
 });
 
 test("writes the Lobby at the five review widths", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("[data-hydrated=true]")).toBeVisible();
-  await page.locator("#create-name").fill("Hari");
-  await page.getByRole("button", { name: "Create Lobby" }).click();
-  await expect(page.getByRole("group", { name: "Choose your Franchise" })).toBeVisible();
-  const lobbyPath = new URL(page.url()).pathname;
-  const files = await shootAllWidths(page, lobbyPath, "lobby");
-  expect(files).toHaveLength(5);
+  await openLobbyAsAdmin(page);
+  const files = await shootAllWidths(page, new URL(page.url()).pathname, "lobby");
+  expect(files).toHaveLength(REVIEW_WIDTHS.length);
 });

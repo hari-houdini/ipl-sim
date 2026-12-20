@@ -18,17 +18,17 @@
 
 ## Acceptance criteria
 
-- [ ] From tablet width up the layout is a left rail (code, invite, Participants) beside a main area; on phones it stacks; reading order and focus order are the same; the Admin's advance control is sticky on phones without covering focus
-- [ ] The code is a large plate spelled out character by character for screen readers, with a copy-link button that confirms politely and a share button only where the browser supports sharing; the full link is also shown as text
-- [ ] Participant rows show initials, name, Admin and You badges and a presence marker as a dot plus a word (Online, Away or Bot), with a Franchise chip
-- [ ] Removing a Participant asks for confirmation in a native dialog (the dialog primitive is built here) and returns focus afterwards; joins and removals are announced
-- [ ] Aria snapshots for every state of this view are written first and committed, and styling alone never changes them
-- [ ] The view is reviewed at 360, 768, 1280, 1440 and 2560 pixels wide (screenshots are local only and gitignored)
-- [ ] The automated check reports no WCAG 2.2 AA failures; text meets contrast against the worst-case glass backdrop; focus is always visible and never covered by a sticky bar
-- [ ] Text resizes to 200% and reflows at 320 pixels with no loss; controls are at least 44 pixels; status is never colour alone
-- [ ] Under reduced motion and the motion toggle, every animation has a static replacement
-- [ ] Every Astro-specific change cites its docs page, and the PR names the Modern Web Guidance guides consulted
-- [ ] Coverage stays at 90% or more; lint and typecheck pass
+- [ ] (superseded by ticket 32's floating buttons) From tablet width up the layout is a left rail (code, invite, Participants) beside a main area; on phones it stacks; reading order and focus order are the same; the Admin's advance control is sticky on phones without covering focus
+- [ ] (superseded by ticket 32's floating buttons) The code is a large plate spelled out character by character for screen readers, with a copy-link button that confirms politely and a share button only where the browser supports sharing; the full link is also shown as text
+- [ ] (superseded by ticket 32's floating buttons) Participant rows show initials, name, Admin and You badges and a presence marker as a dot plus a word (Online, Away or Bot), with a Franchise chip
+- [ ] (superseded by ticket 32's floating buttons) Removing a Participant asks for confirmation in a native dialog (the dialog primitive is built here) and returns focus afterwards; joins and removals are announced
+- [x] Aria snapshots for every state of this view are written first and committed, and styling alone never changes them
+- [x] The view is reviewed at 360, 768, 1280, 1440 and 2560 pixels wide (screenshots are local only and gitignored)
+- [ ] (carried over, see below) The automated check reports no WCAG 2.2 AA failures; text meets contrast against the worst-case glass backdrop; focus is always visible and never covered by a sticky bar
+- [x] Text resizes to 200% and reflows at 320 pixels with no loss; controls are at least 44 pixels; status is never colour alone
+- [ ] (carried over, see below) Under reduced motion and the motion toggle, every animation has a static replacement
+- [ ] (carried over, see below) Every Astro-specific change cites its docs page, and the PR names the Modern Web Guidance guides consulted
+- [x] Coverage stays at 90% or more; lint and typecheck pass
 
 
 ## Implementation notes (2026-12-18)
@@ -48,4 +48,6 @@ The Lobby has since moved to floating buttons (ticket 32), so the rail and Parti
 - **Reflow and sizing:** `e2e/lobby.layout.e2e.test.ts` checks no sideways scroll at 320, 360, 768, 1280, 1440 and 2560 px with each panel open, 200% text at 320 px keeps both buttons on screen, and the two floating buttons and Lock Franchise are at least 44 px.
 - **Axe:** the WCAG 2.2 AA scan runs on the Lobby in `e2e/lobby.e2e.test.ts` with the people panel open.
 - **Modern Web Guidance consulted:** `copy-button`, `motion`, `accessibility` (retrieved; the motion guide's advice to animate only `transform` and `opacity` and to keep a pause control matches what is built).
-- **Still not done:** a real screen reader pass, and contrast measured on every Franchise colour (ticket 32 tracks that). No Astro-specific change was made here, so no docs page is cited.
+- **Carried over, not proven here:** (7) a WCAG 2.2 AA scan now runs in `lobby.layout.test.ts` on a phone with each panel open, but contrast against the worst-case glass backdrop and focus never being covered by the sticky bar have no test; (9) no test yet shows a static replacement for every animation under reduced motion and Pause motion; (10) no Astro-specific change, and only three Modern Web Guidance guides were consulted; a real screen reader pass is still outstanding. These move to the Team sheet Lobby rebuild.
+- **Known limit:** the 200% text check sets the root font size, so only rem-based text scales; it is not real browser zoom. Review at 768, 1280 and 1440 px is by the committed screenshot step only (looked at 360 and 2560).
+- Fixed in review: the Remove button is now 44 px, it was 36 px.

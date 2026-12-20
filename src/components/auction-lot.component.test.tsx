@@ -1,9 +1,20 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AuctionView } from "../server/protocol/protocol.schema";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { AuctionView, ParticipantView } from "../server/protocol/protocol.schema";
 import AuctionLot from "./auction-lot.component";
 
+beforeAll(() => {
+  // jsdom has no dialogs yet, so give it the methods the drawers use.
+  HTMLDialogElement.prototype.show = function show() {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.showModal = HTMLDialogElement.prototype.show;
+  HTMLDialogElement.prototype.close = function close() {
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  };
+});
 afterEach(cleanup);
 
 /** The Lot used in the tests: bidding opens at 3 000 and closes at 18 000 on the server's clock. */
@@ -27,7 +38,7 @@ const LOT: NonNullable<AuctionView["lot"]> = {
 };
 
 /** The Participants in the tests: Hari (the viewer) and Ann. */
-const PEOPLE = [
+const PEOPLE: ParticipantView[] = [
   {
     id: "p1",
     name: "Hari",
@@ -67,6 +78,8 @@ function show(
     finished?: boolean;
     result?: NonNullable<AuctionView["lastResult"]>;
     upcoming?: AuctionView["upcoming"];
+    people?: ParticipantView[];
+    lotsDone?: number;
   } = {},
 ) {
   const onBid = overrides.onBid ?? vi.fn();
@@ -75,14 +88,14 @@ function show(
     <AuctionLot
       auction={{
         lot: overrides.finished ? null : lot,
-        lotsDone: 1,
+        lotsDone: overrides.lotsDone ?? 1,
         lotsTotal: 24,
         finished: overrides.finished ?? false,
         lastResult: overrides.result ?? null,
         upcoming: overrides.upcoming ?? [],
       }}
       serverNow={overrides.serverNow ?? 5000}
-      participants={PEOPLE}
+      participants={overrides.people ?? PEOPLE}
       youId={overrides.youId ?? "p1"}
       onBid={onBid}
       now={() => 0}
@@ -96,8 +109,9 @@ describe("the Lot on the block", () => {
   it("shows only the permitted facts: Role, capped status, country, Base Price and overall rating", () => {
     show();
     expect(screen.getByRole("heading", { name: "Fixture Cricketer 1" })).toBeTruthy();
-    for (const fact of ["Batter", "India", "Capped", "₹2 crore", "95"]) {
-      expect(screen.getAllByText(fact).length).toBeGreaterThan(0);
+    const facts = screen.getByRole("list", { name: "Facts" });
+    for (const fact of ["Batter", "India", "Capped", "Base ₹2 crore", "Overall rating", "95"]) {
+      expect(within(facts).getByText(fact)).toBeTruthy();
     }
     expect(screen.queryByText(/batting|bowling|fielding|clutch|consistency/i)).toBeNull();
   });
@@ -134,7 +148,7 @@ describe("the Lot on the block", () => {
 
   it("names someone else as the leader", () => {
     show({ lot: { currentBidLakh: 200, leaderId: "p2", nextBidLakh: 225 } });
-    expect(screen.getByText(/Ann/)).toBeTruthy();
+    expect(screen.getByText("Led by Ann.")).toBeTruthy();
   });
 
   it("says why you cannot bid when the price is more than your Purse", () => {
@@ -145,7 +159,7 @@ describe("the Lot on the block", () => {
   it("shows your Purse and Squad counters", () => {
     show();
     expect(screen.getByText(/Your Purse/)).toBeTruthy();
-    expect(screen.getByText("₹100 crore")).toBeTruthy();
+    expect(screen.getAllByText("₹100 crore").length).toBeGreaterThan(0);
     expect(screen.getByText(/0 of 15/)).toBeTruthy();
   });
 
@@ -185,7 +199,7 @@ describe("the Lot on the block", () => {
     expect(screen.getByText("Marquee Set")).toBeTruthy();
   });
 
-  it("lists the upcoming Lots in order with only the permitted facts, read only", () => {
+  it("lists the upcoming Lots in order with only the permitted facts, read only, in the Left drawer", () => {
     show({
       upcoming: [
         {
@@ -198,7 +212,8 @@ describe("the Lot on the block", () => {
         },
       ],
     });
-    const items = screen
+    fireEvent.click(screen.getByRole("button", { name: /Left/ }));
+    const items = within(screen.getByRole("dialog", { name: "Lots left" }))
       .getAllByRole("listitem")
       .filter((item) => /Next One|Then Two/.test(item.textContent ?? ""));
     expect(items.map((item) => item.textContent)).toEqual([
@@ -218,5 +233,163 @@ describe("the Lot on the block", () => {
   it("says when every Lot is done", () => {
     show({ finished: true });
     expect(screen.getByText(/All Lots are done/)).toBeTruthy();
+  });
+});
+
+/** A Participant with a Squad entry, for the rail and drawers. */
+const BOUGHT = {
+  cricketer: { ...LOT.cricketer, id: "c-9", name: "Bought Bowler", role: "Bowler" as const },
+  priceLakh: 450,
+  autoFilled: false,
+};
+
+describe("the stage after a Lot ends", () => {
+  /**
+   * Shows the Lot, then delivers a new result as the server would.
+   *
+   * @param winnerId - Who won, or null for unsold.
+   */
+  function showThenResult(winnerId: string | null) {
+    const base = {
+      lot: LOT,
+      lotsDone: 1,
+      lotsTotal: 24,
+      finished: false,
+      upcoming: [],
+    };
+    const result = {
+      lot: 1,
+      cricketerName: "Fixture Cricketer 9",
+      cricketer: { ...LOT.cricketer, name: "Fixture Cricketer 9" },
+      winnerId,
+      amountLakh: winnerId ? 700 : null,
+    };
+    const props = {
+      serverNow: 5000,
+      participants: PEOPLE,
+      youId: "p1",
+      onBid: vi.fn(),
+      now: () => 0,
+      tickMs: 1000,
+    };
+    const view = render(<AuctionLot auction={{ ...base, lastResult: null }} {...props} />);
+    view.rerender(<AuctionLot auction={{ ...base, lastResult: result }} {...props} />);
+  }
+
+  it("keeps the same place and shows the sash and the sale in words for screen readers", () => {
+    showThenResult("p2");
+    const stage = screen.getByRole("region", { name: "Current Lot" });
+    expect(within(stage).getByRole("heading", { name: "Fixture Cricketer 9" })).toBeTruthy();
+    expect(within(stage).getByText("Sold for")).toBeTruthy();
+    expect(within(stage).getByText("₹7 crore")).toBeTruthy();
+    expect(stage.getAttribute("data-mode")).toBe("sold");
+    expect(stage.querySelector(".sash")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("shows no sale as unsold, in the same place", () => {
+    showThenResult(null);
+    const stage = screen.getByRole("region", { name: "Current Lot" });
+    expect(stage.getAttribute("data-mode")).toBe("unsold");
+    expect(within(stage).getByText("No sale")).toBeTruthy();
+  });
+
+  it("goes back to the live Lot after the hold", () => {
+    vi.useFakeTimers();
+    showThenResult("p2");
+    act(() => vi.advanceTimersByTime(3000));
+    vi.useRealTimers();
+    expect(screen.getByRole("region", { name: "Current Lot" }).getAttribute("data-mode")).toBe(
+      "live",
+    );
+  });
+});
+
+describe("the end of the Auction", () => {
+  it("fills the same stage with the totals and who the Lobby is waiting for", () => {
+    show({ finished: true, people: [{ ...PEOPLE[0], squad: [BOUGHT] }, PEOPLE[1]] });
+    const stage = screen.getByRole("region", { name: "Auction complete" });
+    expect(stage.getAttribute("data-mode")).toBe("done");
+    expect(within(stage).getByRole("heading", { name: "Auction Complete" })).toBeTruthy();
+    expect(within(stage).getByText(/Waiting for Hari \(Admin\)/)).toBeTruthy();
+  });
+});
+
+describe("a Participant who is out", () => {
+  const full = Array.from({ length: 15 }, (_, place) => ({
+    ...BOUGHT,
+    cricketer: { ...BOUGHT.cricketer, id: `c-${place}` },
+  }));
+
+  it("sees the reason as a picture, spoken only to screen readers, and no Bid button", () => {
+    show({ people: [{ ...PEOPLE[0], squad: full }, PEOPLE[1]] });
+    expect(screen.queryByRole("button", { name: /^Bid/ })).toBeNull();
+    expect(screen.getByText(/You are out of this Auction/)).toBeTruthy();
+    expect(screen.getByText(/Your Squad is full: 15 of 15/)).toBeTruthy();
+    expect(screen.queryByText(/^Out: /)).toBeNull();
+  });
+
+  it("explains an empty Purse the same way", () => {
+    show({ people: [{ ...PEOPLE[0], purseLakh: 5 }, PEOPLE[1]] });
+    expect(screen.getByText(/Your Purse is empty/)).toBeTruthy();
+  });
+
+  it("marks the plaque for the Participant who is out, in words for screen readers", () => {
+    show({ people: [PEOPLE[0], { ...PEOPLE[1], squad: full }] });
+    expect(
+      screen.getByRole("button", { name: /Ann.*out of the Auction: Squad full/ }),
+    ).toBeTruthy();
+  });
+});
+
+describe("the Participants rail", () => {
+  it("shows every Participant with their Franchise, Purse and Squad, and marks You and the top bid in words", () => {
+    show({ lot: { currentBidLakh: 200, leaderId: "p2", nextBidLakh: 225 } });
+    const rail = screen.getByRole("list", { name: "Franchises in the Auction" });
+    const plaques = within(rail).getAllByRole("button");
+    expect(plaques).toHaveLength(2);
+    expect(plaques[0].textContent).toMatch(/Chennai Super Kings/);
+    expect(plaques[0].textContent).toMatch(/\(You\)/);
+    expect(plaques[1].textContent).toMatch(/top bid/);
+  });
+
+  it("opens a Participant's Squad by Role with the price paid", () => {
+    show({ people: [PEOPLE[0], { ...PEOPLE[1], squad: [BOUGHT] }] });
+    fireEvent.click(screen.getByRole("button", { name: /Mumbai Indians/ }));
+    const drawer = screen.getByRole("dialog", { name: "Mumbai Indians" });
+    expect(within(drawer).getByRole("heading", { name: "Bowler" })).toBeTruthy();
+    expect(within(drawer).getByText("Bought Bowler")).toBeTruthy();
+    expect(within(drawer).getByText("₹4.5 crore")).toBeTruthy();
+  });
+
+  it("closes the drawer with Close and returns focus to the plaque", () => {
+    show();
+    const plaque = screen.getByRole("button", { name: /Mumbai Indians/ });
+    plaque.focus();
+    fireEvent.click(plaque);
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "Mumbai Indians" })).getByRole("button", {
+        name: "Close",
+      }),
+    );
+    expect(document.activeElement).toBe(plaque);
+  });
+});
+
+describe("the score bug", () => {
+  it("counts sold, unsold and left Lots", () => {
+    show({ lotsDone: 3, people: [{ ...PEOPLE[0], squad: [BOUGHT] }, PEOPLE[1]] });
+    const bug = screen.getByRole("list", { name: "Auction status" });
+    expect(within(bug).getByRole("button", { name: /1 Sold/ })).toBeTruthy();
+    expect(bug.textContent).toMatch(/2\s*Unsold/);
+    expect(within(bug).getByRole("button", { name: /21 Left/ })).toBeTruthy();
+  });
+
+  it("lists the sold Cricketers with their buyer and price in the Sold drawer", () => {
+    show({ people: [{ ...PEOPLE[0], squad: [BOUGHT] }, PEOPLE[1]] });
+    fireEvent.click(screen.getByRole("button", { name: /Sold/ }));
+    const drawer = screen.getByRole("dialog", { name: "Sold" });
+    expect(within(drawer).getByText("Bought Bowler")).toBeTruthy();
+    expect(within(drawer).getByText("CSK")).toBeTruthy();
+    expect(within(drawer).getByText("₹4.5 crore")).toBeTruthy();
   });
 });

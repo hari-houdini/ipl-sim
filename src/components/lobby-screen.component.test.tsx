@@ -165,7 +165,7 @@ describe("who sees which controls", () => {
     hub.send("ABC234", "ann", { type: "lock", franchise: "MI" });
     hub.send("ABC234", "host", { type: "advance" });
     show(hub, "host");
-    await screen.findByText("Ann");
+    await screen.findAllByText("Ann");
     expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
   });
 
@@ -394,7 +394,7 @@ describe("when people drop out", () => {
 
   it("announces a Bot taking over politely, without badging anyone as a Bot", async () => {
     const hub = startedGame("host");
-    await screen.findByText("Ann");
+    await screen.findAllByText("Ann");
     hub.send("ABC234", "ann", { type: "leave" });
     await waitFor(() => expect(announced()).toMatch(/Ann left, and a Bot took over/));
     expect(screen.queryByText("Bot")).toBeNull();
@@ -561,7 +561,7 @@ describe("the Auction", () => {
   it("shows your Squad requirements and the queue while bidding", async () => {
     inAuction("ann");
     expect(await screen.findByRole("list", { name: "Squad requirements" })).toBeTruthy();
-    expect(screen.getByRole("list", { name: "Upcoming Lots" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Left/ })).toBeTruthy();
   });
 
   it("after the last Lot, shows the auto-filled Squad and waits for the Admin", async () => {

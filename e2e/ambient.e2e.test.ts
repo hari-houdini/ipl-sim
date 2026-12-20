@@ -63,7 +63,7 @@ test.describe("ambient background", () => {
   test("takes the accent of the Locked Franchise", async ({ page }) => {
     await page.goto("/");
     await setPage(page, { "data-franchise": "CSK" });
-    await expect.poll(() => accent(page)).toBe(asRgb("#ffd23f"));
+    await expect.poll(() => accent(page)).toBe(asRgb("#f9cd05"));
   });
 
   test("goes gold for Awards whatever the Franchise", async ({ page }) => {

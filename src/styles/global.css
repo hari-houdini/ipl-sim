@@ -1,3 +1,5 @@
+@import "./auction.module.css";
+
 /* Turf: a dark, minimal, glass-surfaced pitch at night. Dark only (no light theme).
    Every colour pair is checked for WCAG 2.2 AA in tests. Fonts come from Astro's Fonts API (astro.config.mjs). */
 :root {
@@ -30,18 +32,51 @@
   --glass-raised-border: rgb(191 255 219 / 0.28);
   --glass-raised-shadow: 0 24px 44px -24px #000, inset 0 1px 0 rgb(191 255 219 / 0.16);
 
-  /* One accent per Franchise code, from our own palette (no team colours or logos). */
+  /* One colour set per Franchise code. --brand-* is the exact brand colour (fills only) and --brand-ink-* the text
+     colour that reads on it (4.5:1 or more). --accent-* is the same hue lightened until it reads as small text on the
+     dark glass (4.5:1), and --accent-mid-* until it reads as lines, glows and large text (3:1). Always shown beside the
+     Franchise code, never alone. */
   --accent-default: #8fa0c0;
-  --accent-csk: #ffd23f;
-  --accent-mi: #4aa3ff;
-  --accent-rcb: #ff5a5f;
-  --accent-kkr: #b388ff;
-  --accent-dc: #4dd0e1;
-  --accent-pbks: #ff8a65;
-  --accent-rr: #ff6fb5;
-  --accent-srh: #ffa726;
-  --accent-gt: #7fdbca;
-  --accent-lsg: #9ccc65;
+  --brand-csk: #f9cd05;
+  --brand-mi: #005fa2;
+  --brand-rcb: #e63329;
+  --brand-kkr: #3a225d;
+  --brand-dc: #213f7d;
+  --brand-rr: #254aa5;
+  --brand-srh: #f7a721;
+  --brand-lsg: #a72056;
+  --brand-gt: #1b2133;
+  --brand-pbks: #ed1d24;
+  --brand-ink-csk: #000;
+  --brand-ink-mi: #fff;
+  --brand-ink-rcb: #000;
+  --brand-ink-kkr: #fff;
+  --brand-ink-dc: #fff;
+  --brand-ink-rr: #fff;
+  --brand-ink-srh: #000;
+  --brand-ink-lsg: #fff;
+  --brand-ink-gt: #fff;
+  --brand-ink-pbks: #000;
+  --accent-csk: #f9cd05;
+  --accent-mi: #50b7ff;
+  --accent-rcb: #f29792;
+  --accent-kkr: #bca5de;
+  --accent-dc: #96afe3;
+  --accent-rr: #95ade7;
+  --accent-srh: #f7a721;
+  --accent-lsg: #eb94b7;
+  --accent-gt: #a3adce;
+  --accent-pbks: #f69396;
+  --accent-mid-csk: #f9cd05;
+  --accent-mid-mi: #0092f9;
+  --accent-mid-rcb: #eb5f57;
+  --accent-mid-kkr: #a180d0;
+  --accent-mid-dc: #6a8dd8;
+  --accent-mid-rr: #6c8dde;
+  --accent-mid-srh: #f7a721;
+  --accent-mid-lsg: #e16194;
+  --accent-mid-gt: #7e8dbb;
+  --accent-mid-pbks: #f2565b;
 
   /* Type: Lora reads, Barlow works, Barlow Condensed names. The custom properties come from astro.config.mjs. */
   --font-read: var(--font-lora), Georgia, serif;
@@ -435,6 +470,68 @@ a {
 }
 .chip[data-franchise="LSG"] {
   --accent: var(--accent-lsg);
+}
+
+/* Team tokens: any element with data-franchise gets the Franchise's brand fill, its ink, and its readable tones. */
+[data-franchise="CSK"] {
+  --team: var(--brand-csk);
+  --team-ink: var(--brand-ink-csk);
+  --team-lit: var(--accent-csk);
+  --team-mid: var(--accent-mid-csk);
+}
+[data-franchise="MI"] {
+  --team: var(--brand-mi);
+  --team-ink: var(--brand-ink-mi);
+  --team-lit: var(--accent-mi);
+  --team-mid: var(--accent-mid-mi);
+}
+[data-franchise="RCB"] {
+  --team: var(--brand-rcb);
+  --team-ink: var(--brand-ink-rcb);
+  --team-lit: var(--accent-rcb);
+  --team-mid: var(--accent-mid-rcb);
+}
+[data-franchise="KKR"] {
+  --team: var(--brand-kkr);
+  --team-ink: var(--brand-ink-kkr);
+  --team-lit: var(--accent-kkr);
+  --team-mid: var(--accent-mid-kkr);
+}
+[data-franchise="DC"] {
+  --team: var(--brand-dc);
+  --team-ink: var(--brand-ink-dc);
+  --team-lit: var(--accent-dc);
+  --team-mid: var(--accent-mid-dc);
+}
+[data-franchise="PBKS"] {
+  --team: var(--brand-pbks);
+  --team-ink: var(--brand-ink-pbks);
+  --team-lit: var(--accent-pbks);
+  --team-mid: var(--accent-mid-pbks);
+}
+[data-franchise="RR"] {
+  --team: var(--brand-rr);
+  --team-ink: var(--brand-ink-rr);
+  --team-lit: var(--accent-rr);
+  --team-mid: var(--accent-mid-rr);
+}
+[data-franchise="SRH"] {
+  --team: var(--brand-srh);
+  --team-ink: var(--brand-ink-srh);
+  --team-lit: var(--accent-srh);
+  --team-mid: var(--accent-mid-srh);
+}
+[data-franchise="GT"] {
+  --team: var(--brand-gt);
+  --team-ink: var(--brand-ink-gt);
+  --team-lit: var(--accent-gt);
+  --team-mid: var(--accent-mid-gt);
+}
+[data-franchise="LSG"] {
+  --team: var(--brand-lsg);
+  --team-ink: var(--brand-ink-lsg);
+  --team-lit: var(--accent-lsg);
+  --team-mid: var(--accent-mid-lsg);
 }
 
 /* Forms, buttons and notices. Controls are at least 44 pixels high and wide. */

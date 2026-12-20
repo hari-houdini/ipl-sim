@@ -212,7 +212,9 @@ describe("design foundation", () => {
 
   it("keeps the neutral ambient colour the same in the registered property and the token", async () => {
     const { css } = await load("/design");
-    const initial = css.match(/initial-value:\s*(#[0-9a-fA-F]{3,6})/)?.[1]?.toLowerCase();
+    const initial = css
+      .match(/@property --ambient-accent\s*{[^}]*initial-value:\s*(#[0-9a-fA-F]{3,6})/)?.[1]
+      ?.toLowerCase();
     expect(initial).toBe(token(css, "ambient-neutral").toLowerCase());
   });
 

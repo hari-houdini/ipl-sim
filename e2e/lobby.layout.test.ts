@@ -6,6 +6,7 @@ import {
   openLobbyAsAdmin,
   PEOPLE_BUTTON,
   readLobbyCode,
+  settleFiniteAnimations,
 } from "./lobby.harness";
 import {
   MIN_REFLOW_WIDTH,
@@ -94,17 +95,7 @@ test.describe("Lobby layout and sizing", () => {
     await openLobbyAsAdmin(page);
     for (const name of [INVITE_BUTTON, PEOPLE_BUTTON]) {
       await page.getByRole("button", { name }).click();
-      // Let one-off entrance animations finish: text still fading in cannot be judged for contrast.
-      await page.evaluate(() =>
-        Promise.all(
-          document
-            .getAnimations()
-            .filter(
-              (animation) => animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY,
-            )
-            .map((animation) => animation.finished.catch(() => undefined)),
-        ),
-      );
+      await settleFiniteAnimations(page);
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
         .analyze();

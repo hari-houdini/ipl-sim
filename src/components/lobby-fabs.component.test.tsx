@@ -108,7 +108,6 @@ describe("the floating buttons", () => {
     show();
     fireEvent.click(peopleButton());
     expect(screen.getByText("MI").closest("li")?.textContent).toContain("Ann");
-    expect(screen.getByText("Franchise")).toBeTruthy();
     expect(screen.getAllByText("Franchise")).toHaveLength(1);
   });
 

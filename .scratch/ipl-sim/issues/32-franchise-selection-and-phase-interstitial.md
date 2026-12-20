@@ -25,8 +25,8 @@
 - [x] The Admin's advance button names the next Phase and links the reason when it is unavailable
 - [x] Aria snapshots for every state of this view are written first and committed, and styling alone never changes them
 - [x] The view is reviewed at 360, 768, 1280, 1440 and 2560 pixels wide (screenshots are local only and gitignored)
-- [x] The automated check reports no WCAG 2.2 AA failures; text meets contrast against the worst-case glass backdrop; focus is always visible and never covered by a sticky bar
-- [x] Text resizes to 200% and reflows at 320 pixels with no loss; controls are at least 44 pixels; status is never colour alone
+- [ ] (carried over: axe passes with a plaque selected, one held, and the invite and people panels open with a Locked person, but there is no per-colour contrast figure and Bot-held dimmed plaques are not scanned separately) The automated check reports no WCAG 2.2 AA failures; text meets contrast against the worst-case glass backdrop; focus is always visible and never covered by a sticky bar
+- [x] (checked on the floating buttons, the dock and the first plaque with the root text at 200%, which is not real browser zoom) Text resizes to 200% and reflows at 320 pixels with no loss; controls are at least 44 pixels; status is never colour alone
 - [x] Under reduced motion and the motion toggle, every animation has a static replacement
 - [x] (Modern Web Guidance consulted; no Astro-specific change) Every Astro-specific change cites its docs page, and the PR names the Modern Web Guidance guides consulted
 - [x] Coverage stays at 90% or more; lint and typecheck pass
@@ -61,9 +61,9 @@
 
 - **Franchise in words:** each Locked person's chip in the people panel now shows their Franchise code, read out as "Franchise MI". Before, it was only an avatar tint hidden from screen readers (colour alone). Ticket 31's "Franchise chip" criterion is met this way.
 - **Real bug found and fixed:** Pause motion did not stop the dock clock's heartbeat. The pause rule was wrapped in `:where()` and lost to the more specific beat rule. It now wins. The same fault applied when the system asks for reduced motion, because the page then starts paused.
-- **New checks (`e2e/franchise.a11y.test.ts`):** the clock beats with motion allowed and holds still under reduced motion and after Pause motion; no infinite animation runs anywhere under reduced motion or pause (with a plaque selected); the last plaque is never hidden behind the dock at 360 and 1280 px; a WCAG 2.2 AA scan passes with a plaque selected and another held by a friend (this covers contrast for the selected and held plaque colours; the ten open plaques were already scanned).
+- **New checks (`e2e/franchise.a11y.test.ts`):** the clock beats with motion allowed and holds still under reduced motion and after Pause motion; no infinite animation runs anywhere under reduced motion or pause (with a plaque selected); the last plaque is never hidden behind the dock at 360 and 1280 px; a WCAG 2.2 AA scan passes with a plaque selected, another held, and each panel open with a Locked person listed; the plaque radios and the Unlock button are at least 44 px; the people panel's aria snapshot shows "Franchise CSK" for a Locked person. The beat tests force `data-pulse` because the real thresholds are unit-tested in `dock-pulse.service.test.ts`.
 - **Announcements:** joins, leaves and removals are spoken through `describeChanges`, covered in `lobby-view.service.test.ts`.
 - **Stale comment** on `LobbyScreen` (it said the Admin gets Start) rewritten.
 - **Modern Web Guidance:** `accessibility`, `motion` and `copy-button` (the last two from ticket 31). No Astro-specific change, so no Astro docs page is cited.
 - **Superseded, by user decision:** five-column grid and Barlow Condensed/Lora (reference look instead), "Held by", and the phase interstitial (removed). Phases other than Franchise selection never got it.
-- **Still not done:** a real screen reader pass, and a per-colour contrast number for each of the ten held-plaque colours (axe passed on the one held plaque and the ten open ones; a Bot-held plaque is dimmed to 72% opacity and was not scanned separately).
+- **Still not done (carried over):** a real screen reader pass, and a per-colour contrast number for each of the ten held-plaque colours (axe passed on the one held plaque and the ten open ones; a Bot-held plaque is dimmed to 72% opacity and was not scanned separately), so the contrast criterion above stays unticked.

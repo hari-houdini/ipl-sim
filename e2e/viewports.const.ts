@@ -12,3 +12,9 @@ export const MIN_TARGET_SIZE = 44;
 
 /** The text size used to check that a page copes with people enlarging their text. */
 export const ZOOMED_TEXT_SIZE = "200%";
+
+/** The small phone width, the first review width. */
+export const PHONE_WIDTH = REVIEW_WIDTHS[0];
+
+/** The laptop width, the third review width. */
+export const LAPTOP_WIDTH = REVIEW_WIDTHS[2];

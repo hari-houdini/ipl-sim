@@ -5,7 +5,7 @@
 **Blocked by:**
 - 30: Ambient background
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Parent:** the UI redesign spec in the same folder (`ui-redesign-spec.md`).
 
@@ -37,3 +37,15 @@
 - Built: `invite` (code plate, spelled-out code, copy with polite status, Share only where supported), `participant-row`, `confirm-dialog`, and a rail plus main layout; the Admin's advance control is a sticky glass dock on phones.
 - Checked: unit, component and e2e tests, lint, typecheck; looked at 390 and 1280 px in the browser.
 - **Not done / not verified:** aria snapshots, screenshots at 360, 768 and 2560 px, 200% text and 320 px reflow, a real screen reader, the Lobby layout choice (the rail layout was used without a comparison pick).
+
+
+## Closing the open items (2026-12-20)
+
+The Lobby has since moved to floating buttons (ticket 32), so the rail and Participant-row criteria above are superseded by that round; the checks below were run against the screen as it ships now.
+
+- **Aria snapshots:** `e2e/lobby.aria.test.ts` snapshots the closed buttons, the people panel (Admin first, no Remove for yourself), the people panel with a friend and its Remove button, and the Remove confirmation dialog. The invite panel is in `e2e/franchise.aria.test.ts`.
+- **Widths:** `pnpm test:screenshots` now writes the Lobby at 360, 768, 1280, 1440 and 2560 px (local only, gitignored). Looked at 360 and 2560: no clipping; at 2560 the floating buttons sit at the far right edge, away from the 1200 px content column.
+- **Reflow and sizing:** `e2e/lobby.layout.e2e.test.ts` checks no sideways scroll at 320, 360, 768, 1280, 1440 and 2560 px with each panel open, 200% text at 320 px keeps both buttons on screen, and the two floating buttons and Lock Franchise are at least 44 px.
+- **Axe:** the WCAG 2.2 AA scan runs on the Lobby in `e2e/lobby.e2e.test.ts` with the people panel open.
+- **Modern Web Guidance consulted:** `copy-button`, `motion`, `accessibility` (retrieved; the motion guide's advice to animate only `transform` and `opacity` and to keep a pause control matches what is built).
+- **Still not done:** a real screen reader pass, and contrast measured on every Franchise colour (ticket 32 tracks that). No Astro-specific change was made here, so no docs page is cited.

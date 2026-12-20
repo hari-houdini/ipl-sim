@@ -18,10 +18,10 @@
 
 ## Acceptance criteria
 
-- [ ] (superseded by ticket 32's floating buttons) From tablet width up the layout is a left rail (code, invite, Participants) beside a main area; on phones it stacks; reading order and focus order are the same; the Admin's advance control is sticky on phones without covering focus
-- [ ] (superseded by ticket 32's floating buttons) The code is a large plate spelled out character by character for screen readers, with a copy-link button that confirms politely and a share button only where the browser supports sharing; the full link is also shown as text
-- [ ] (superseded by ticket 32's floating buttons) Participant rows show initials, name, Admin and You badges and a presence marker as a dot plus a word (Online, Away or Bot), with a Franchise chip
-- [ ] (superseded by ticket 32's floating buttons) Removing a Participant asks for confirmation in a native dialog (the dialog primitive is built here) and returns focus afterwards; joins and removals are announced
+- [x] (superseded by ticket 32's floating buttons; closed there) From tablet width up the layout is a left rail (code, invite, Participants) beside a main area; on phones it stacks; reading order and focus order are the same; the Admin's advance control is sticky on phones without covering focus
+- [x] (superseded by ticket 32's floating buttons; closed there) The code is a large plate spelled out character by character for screen readers, with a copy-link button that confirms politely and a share button only where the browser supports sharing; the full link is also shown as text
+- [x] (superseded by ticket 32's floating buttons; closed there) Participant rows show initials, name, Admin and You badges and a presence marker as a dot plus a word (Online, Away or Bot), with a Franchise chip
+- [x] (superseded by ticket 32's floating buttons; closed there) Removing a Participant asks for confirmation in a native dialog (the dialog primitive is built here) and returns focus afterwards; joins and removals are announced
 - [x] Aria snapshots for every state of this view are written first and committed, and styling alone never changes them
 - [x] The view is reviewed at 360, 768, 1280, 1440 and 2560 pixels wide (screenshots are local only and gitignored)
 - [ ] (carried over, see below) The automated check reports no WCAG 2.2 AA failures; text meets contrast against the worst-case glass backdrop; focus is always visible and never covered by a sticky bar

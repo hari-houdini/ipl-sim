@@ -57,7 +57,7 @@ describe("mock Lobby routes", () => {
     ]);
 
     const delta = await body(
-      await fetch(`${BASE}/mock/${created.code}/connect?lastSeq=1`, { headers: { cookie: host } }),
+      await fetch(`${BASE}/mock/${created.code}/connect?lastSeq=2`, { headers: { cookie: host } }),
     );
     expect(delta.deltas).toMatchObject([{ type: "joined" }]);
   });
@@ -79,7 +79,7 @@ describe("mock Lobby routes", () => {
     });
     expect(await body(removed)).toMatchObject({ ok: true });
     const after = await body(
-      await fetch(`${BASE}/mock/${created.code}/connect?lastSeq=2`, {
+      await fetch(`${BASE}/mock/${created.code}/connect?lastSeq=3`, {
         headers: { cookie: friend },
       }),
     );

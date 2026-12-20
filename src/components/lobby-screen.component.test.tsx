@@ -23,6 +23,18 @@ afterEach(cleanup);
 const FAST_POLL_MS = 10;
 
 /**
+ * Reads everything the polite announcement areas currently say.
+ *
+ * @returns Their text, joined.
+ */
+function announcedNow() {
+  return screen
+    .getAllByRole("status", { hidden: true })
+    .map((area) => area.textContent)
+    .join(" ");
+}
+
+/**
  * Makes a hub with a Lobby ABC234 whose Admin is `host` ("Hari") and one friend `ann` ("Ann").
  *
  * @returns The hub.
@@ -56,8 +68,8 @@ describe("the Lobby list", () => {
       expect.stringContaining("Hari"),
       expect.stringContaining("Ann"),
     ]);
-    expect(people[0].textContent).toMatch(/Admin/);
-    expect(people[1].textContent).toMatch(/You/);
+    expect(people[0].textContent).toMatch(/\(Admin\)/);
+    expect(people[1].textContent).toMatch(/\(you\)/);
     expect(screen.getByText(/2 of 10/)).toBeTruthy();
   });
 
@@ -74,7 +86,7 @@ describe("the Lobby list", () => {
     await screen.findByText("Ann");
     hub.send("ABC234", "bo", { type: "join", name: "Bo" });
     await screen.findByText("Bo");
-    await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/Bo joined/));
+    await waitFor(() => expect(announcedNow()).toMatch(/Bo joined/));
   });
 
   it("updates live when someone is removed", async () => {
@@ -84,16 +96,16 @@ describe("the Lobby list", () => {
     await screen.findByText("Bo");
     hub.send("ABC234", "host", { type: "remove", id: publicId(hub, "ABC234", "bo") });
     await waitFor(() => expect(screen.queryByText("Bo")).toBeNull());
-    expect(screen.getByRole("status").textContent).toMatch(/Bo was removed by the Admin/);
+    expect(announcedNow()).toMatch(/Bo was removed by the Admin/);
   });
 });
 
 describe("who sees which controls", () => {
-  it("shows Start and Remove only to the Admin", async () => {
+  it("shows Remove only to the Admin, and no Start step at all", async () => {
     const hub = lobbyWithAnn();
     show(hub, "host");
     await screen.findByText("Ann");
-    expect(screen.getByRole("button", { name: "Start game" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start game" })).toBeNull();
     expect(screen.getByRole("button", { name: "Remove Ann" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Remove Hari" })).toBeNull();
     cleanup();
@@ -122,12 +134,14 @@ describe("who sees which controls", () => {
     await waitFor(() => expect(screen.queryByText("Ann")).toBeNull());
   });
 
-  it("moves focus to the Participants heading after a removal, so it is not lost", async () => {
+  it("moves focus to the people button after a removal, so it is not lost", async () => {
     const hub = lobbyWithAnn();
     show(hub, "host");
     fireEvent.click(await screen.findByRole("button", { name: "Remove Ann" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Participants")));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: /^People, / })),
+    );
   });
 
   it("keeps a Participant when the Admin cancels the removal", async () => {
@@ -139,13 +153,37 @@ describe("who sees which controls", () => {
     expect(screen.getByText("Ann")).toBeTruthy();
   });
 
-  it("starts the game for everyone and takes the controls away", async () => {
+  it("starts Franchise selection as soon as someone is in the Lobby", async () => {
     const hub = lobbyWithAnn();
     show(hub, "host");
-    fireEvent.click(await screen.findByRole("button", { name: "Start game" }));
     expect(await screen.findByRole("heading", { name: "Franchise selection" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Start game" })).toBeNull();
+  });
+
+  it("takes Remove away once the Auction has started", async () => {
+    const hub = lobbyWithAnn();
+    hub.send("ABC234", "host", { type: "lock", franchise: "CSK" });
+    hub.send("ABC234", "ann", { type: "lock", franchise: "MI" });
+    hub.send("ABC234", "host", { type: "advance" });
+    show(hub, "host");
+    await screen.findByText("Ann");
     expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
+  });
+
+  it("shows only the human players while people are choosing, never the Bots", async () => {
+    const { hub, clock } = hubWithClock("ABC234");
+    hub.create("host", { name: "Hari", timing: "standard" });
+    hub.send("ABC234", "ann", { type: "join", name: "Ann" });
+    // Run out the Deadline, so the Bots fill the eight empty Franchises while the stage is still Franchise selection.
+    for (let tick = 0; tick < 19; tick += 1) {
+      clock.advance(5000);
+      hub.connect("ABC234", "host");
+      hub.connect("ABC234", "ann");
+    }
+    show(hub, "ann");
+    await screen.findByText("Ann");
+    expect(screen.queryByText(/Bot/)).toBeNull();
+    expect(screen.getByText(/2 of 10 places taken/)).toBeTruthy();
+    expect(screen.getAllByText("Taken").length).toBe(8);
   });
 });
 
@@ -171,7 +209,6 @@ describe("moving between stages", () => {
     hub.create("host", { name: "Hari", timing });
     hub.send("ABC234", "ann", { type: "join", name: "Ann" });
     hub.send("ABC234", "bo", { type: "join", name: "Bo" });
-    hub.send("ABC234", "host", { type: "advance" });
     for (const who of lockedBy) {
       hub.send("ABC234", who, {
         type: "lock",
@@ -261,11 +298,23 @@ describe("moving between stages", () => {
     expect(hub.connect("ABC234", "ann")).toMatchObject({ snapshot: { phase: "auction" } });
   });
 
-  it("shows no picker before Franchise selection or after it", async () => {
+  it("shows no picker once the Auction has started", async () => {
     const hub = lobbyWithAnn();
+    hub.send("ABC234", "host", { type: "lock", franchise: "CSK" });
+    hub.send("ABC234", "ann", { type: "lock", franchise: "MI" });
+    hub.send("ABC234", "host", { type: "advance" });
     show(hub, "ann");
-    await screen.findByText(/Waiting for the Admin/);
+    await screen.findByRole("heading", { name: "Auction" });
     expect(screen.queryByRole("radio")).toBeNull();
+  });
+
+  it("keeps the advance button, the waiting message and Leave Lobby together in the invite panel", async () => {
+    const hub = lobbyWithAnn();
+    show(hub, "host");
+    const panel = within(await screen.findByRole("region", { name: "Invite friends" }));
+    expect(panel.getByRole("button", { name: "Advance to Auction" })).toBeTruthy();
+    expect(panel.getByRole("button", { name: "Leave Lobby" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
   });
 
   it("shows everyone else a waiting message that says what comes next", async () => {
@@ -318,6 +367,9 @@ describe("when people drop out", () => {
     hub.create("host", { name: "Hari", timing: "standard" });
     hub.send("ABC234", "ann", { type: "join", name: "Ann" });
     hub.send("ABC234", "bo", { type: "join", name: "Bo" });
+    hub.send("ABC234", "host", { type: "lock", franchise: "CSK" });
+    hub.send("ABC234", "ann", { type: "lock", franchise: "MI" });
+    hub.send("ABC234", "bo", { type: "lock", franchise: "RCB" });
     hub.send("ABC234", "host", { type: "advance" });
     show(hub, viewer);
     return hub;
@@ -349,8 +401,9 @@ describe("when people drop out", () => {
   });
 
   it("makes another human the Admin when the Admin leaves, tells everyone, and gives them the controls", async () => {
-    const hub = startedGame("ann");
-    expect(await screen.findByText(/Waiting for the Admin to move on/)).toBeTruthy();
+    const hub = lobbyWithAnn();
+    show(hub, "ann");
+    expect(await screen.findByRole("heading", { name: "Franchise selection" })).toBeTruthy();
     hub.send("ABC234", "host", { type: "leave" });
     expect(await screen.findByRole("button", { name: "Advance to Auction" })).toBeTruthy();
     expect(announced()).toMatch(/Ann is now the Admin/);
@@ -390,6 +443,8 @@ describe("when people drop out", () => {
 
   it("shows a clear 'this Lobby has ended' screen once no humans remain", async () => {
     const hub = lobbyWithAnn();
+    hub.send("ABC234", "host", { type: "lock", franchise: "CSK" });
+    hub.send("ABC234", "ann", { type: "lock", franchise: "MI" });
     hub.send("ABC234", "host", { type: "advance" });
     show(hub, "stranger");
     await screen.findByText(/started/i);
@@ -423,7 +478,6 @@ describe("the Auction", () => {
     const { hub, clock } = hubWithClock("ABC234");
     hub.create("host", { name: "Hari", timing: "standard" });
     hub.send("ABC234", "ann", { type: "join", name: "Ann" });
-    hub.send("ABC234", "host", { type: "advance" });
     hub.send("ABC234", "host", { type: "lock", franchise: "CSK" });
     hub.send("ABC234", "ann", { type: "lock", franchise: "MI" });
     hub.send("ABC234", "host", { type: "advance" });
@@ -548,7 +602,6 @@ describe("the Playing XI", () => {
     const { hub, clock } = hubWithClock("ABC234");
     hub.create("host", { name: "Hari", timing: "standard" });
     hub.send("ABC234", "ann", { type: "join", name: "Ann" });
-    hub.send("ABC234", "host", { type: "advance" });
     hub.send("ABC234", "host", { type: "lock", franchise: "CSK" });
     hub.send("ABC234", "ann", { type: "lock", franchise: "MI" });
     hub.send("ABC234", "host", { type: "advance" });
@@ -644,7 +697,6 @@ function inLeague(viewer: string) {
   const { hub, clock } = hubWithClock("ABC234");
   hub.create("host", { name: "Hari", timing: "standard" });
   hub.send("ABC234", "ann", { type: "join", name: "Ann" });
-  hub.send("ABC234", "host", { type: "advance" });
   hub.send("ABC234", "host", { type: "lock", franchise: "CSK" });
   hub.send("ABC234", "ann", { type: "lock", franchise: "MI" });
   hub.send("ABC234", "host", { type: "advance" });
@@ -717,6 +769,8 @@ describe("opening a Lobby link", () => {
 
   it("says the game has started instead of offering a join form", async () => {
     const hub = lobbyWithAnn();
+    hub.send("ABC234", "host", { type: "lock", franchise: "CSK" });
+    hub.send("ABC234", "ann", { type: "lock", franchise: "MI" });
     hub.send("ABC234", "host", { type: "advance" });
     show(hub, "newcomer");
     expect((await screen.findByRole("alert")).textContent).toMatch(/already started/);

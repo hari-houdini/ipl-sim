@@ -350,6 +350,7 @@ describe("joining a Lobby", () => {
 
   it("says when the game has already started", async () => {
     friendHome((hub) => {
+      hub.send("ABC234", "host", { type: "lock", franchise: "MI" });
       hub.send("ABC234", "host", { type: "advance" });
     });
     submitJoin("ABC234");

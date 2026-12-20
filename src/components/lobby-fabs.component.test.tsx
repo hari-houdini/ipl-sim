@@ -129,11 +129,10 @@ describe("the floating buttons", () => {
 
   it("keeps closed panels out of reach of the keyboard and screen readers", () => {
     show();
-    expect(
-      screen.getByRole("list", { name: "Participants", hidden: true }).hasAttribute("inert"),
-    ).toBe(true);
+    const panel = () => screen.getByRole("region", { name: "People in the Lobby", hidden: true });
+    expect(panel().hasAttribute("inert")).toBe(true);
     fireEvent.click(peopleButton());
-    expect(screen.getByRole("list", { name: "Participants" }).hasAttribute("inert")).toBe(false);
+    expect(panel().hasAttribute("inert")).toBe(false);
   });
 
   it("shows each person's extra line, such as the Auction purse", () => {

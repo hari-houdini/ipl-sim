@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import Invite from "./invite.component";
 
 /** One person as the floating people list needs them. */
@@ -38,7 +38,12 @@ interface LobbyFabsProps {
 /** Which panel is open: none, the invite, or the people. */
 type Panel = "invite" | "people" | null;
 
-/** Draws a plain icon from one path, hidden from screen readers. */
+/**
+ * Draws a plain icon from one path, hidden from screen readers.
+ *
+ * @param props - The icon's single SVG path.
+ * @returns The icon.
+ */
 function Icon({ path }: { path: string }) {
   return (
     <svg
@@ -55,12 +60,15 @@ function Icon({ path }: { path: string }) {
   );
 }
 
-/** The link, people, close and trash icons. */
+/** The SVG path for the link icon on the invite button. */
 const LINK_ICON =
   "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1";
+/** The SVG path for the people icon on the main button. */
 const PEOPLE_ICON =
   "M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.2a3.5 3.5 0 0 1 0 6.6";
+/** The SVG path for the cross shown on an open button. */
 const CLOSE_ICON = "M6 6l12 12M18 6L6 18";
+/** The SVG path for the Remove button's bin. */
 const TRASH_ICON =
   "M4 7h16M10 11v6M14 11v6M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7";
 
@@ -87,7 +95,7 @@ export default function LobbyFabs({
   const peopleToggle = useRef<HTMLButtonElement>(null);
   const inviteHeading = useRef<HTMLHeadingElement>(null);
   const peopleHeading = useRef<HTMLHeadingElement>(null);
-  const ordered = [
+  const adminFirst = [
     ...people.filter((person) => person.isAdmin),
     ...people.filter((person) => !person.isAdmin),
   ];
@@ -101,6 +109,11 @@ export default function LobbyFabs({
   // A press anywhere outside the buttons and panels closes whatever is open.
   useEffect(() => {
     if (!open) return;
+    /**
+     * Closes the open panel when the press landed outside the buttons and panels.
+     *
+     * @param event - The press on the page.
+     */
     const close = (event: Event) => {
       if (!root.current?.contains(event.target as Node)) setOpen(null);
     };
@@ -108,8 +121,21 @@ export default function LobbyFabs({
     return () => document.removeEventListener("pointerdown", close);
   }, [open]);
 
-  /** Closes the panel on Escape and puts focus back on the button that opened it. */
-  function onKeyDown(event: React.KeyboardEvent) {
+  /**
+   * Opens a panel, or closes it when it is already the open one.
+   *
+   * @param panel - The panel whose button was pressed.
+   */
+  function toggle(panel: "invite" | "people") {
+    setOpen(open === panel ? null : panel);
+  }
+
+  /**
+   * Closes the panel on Escape and puts focus back on the button that opened it.
+   *
+   * @param event - The key press bubbling up from inside the buttons and panels.
+   */
+  function onKeyDown(event: KeyboardEvent) {
     if (event.key !== "Escape" || !open) return;
     (open === "invite" ? inviteToggle : peopleToggle).current?.focus();
     setOpen(null);
@@ -131,12 +157,17 @@ export default function LobbyFabs({
         <p className="fab-details">{details}</p>
         {children ? <div className="lobby-actions">{children}</div> : null}
       </section>
-      <section id="people-panel" className="fab-people" inert={open !== "people"}>
+      <section
+        id="people-panel"
+        className="fab-people"
+        aria-labelledby="people-panel-heading"
+        inert={open !== "people"}
+      >
         <h2 id="people-panel-heading" ref={peopleHeading} tabIndex={-1} className="visually-hidden">
           People in the Lobby
         </h2>
-        <ul aria-label="Participants" className="fab-dial" inert={open !== "people"}>
-          {ordered.map((person) => (
+        <ul aria-label="Participants" className="fab-dial">
+          {adminFirst.map((person) => (
             <li key={person.id} className="fab-person">
               <span className="fab-chip">
                 <span className="fab-name">
@@ -184,7 +215,7 @@ export default function LobbyFabs({
           aria-label="Invite friends"
           aria-expanded={open === "invite"}
           aria-controls="invite-panel"
-          onClick={() => setOpen(open === "invite" ? null : "invite")}
+          onClick={() => toggle("invite")}
         >
           <span className="fab-icon fab-icon-open">
             <Icon path={LINK_ICON} />
@@ -201,7 +232,7 @@ export default function LobbyFabs({
           aria-label={`People, ${people.length} in the Lobby`}
           aria-expanded={open === "people"}
           aria-controls="people-panel"
-          onClick={() => setOpen(open === "people" ? null : "people")}
+          onClick={() => toggle("people")}
         >
           <span className="fab-icon fab-icon-open">
             <Icon path={PEOPLE_ICON} />

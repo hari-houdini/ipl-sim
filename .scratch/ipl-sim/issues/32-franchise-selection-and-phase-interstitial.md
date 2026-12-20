@@ -19,7 +19,7 @@
 ## Acceptance criteria
 
 - [ ] The Franchise grid is five columns on desktop and two on phones; each tile shows the code in Barlow Condensed, the full name in Lora and the accent as an edge glow
-- [ ] A selected tile shows a check and the word "Selected"; a taken tile is dimmed and says "Held by" and the name; native radios stay under the visuals
+- [ ] A selected tile shows a check and the word "Selected"; a taken tile is dimmed and shows the owner's name (a Bot-held one says "Taken"; see the decisions below); native radios stay under the visuals
 - [ ] Lock, Unlock and the Deadline countdown sit together; if someone Locks the Franchise you were about to pick, the choice is dropped and announced
 - [ ] The phase interstitial (status pill, a decorative inline illustration per Phase animated with CSS and hidden from assistive technology, a headline, facts from the view model only, and the Admin's button or the waiting message) is built once and used here
 - [ ] The Admin's advance button names the next Phase and links the reason when it is unavailable

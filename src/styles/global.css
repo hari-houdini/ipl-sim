@@ -1757,7 +1757,8 @@ html {
     backdrop-filter: none;
   }
 }
-:where(html[data-motion="paused"]) :is(.dock .clock),
+/* Not wrapped in :where(), so this beats the beat rules above, which are more specific. */
+html[data-motion="paused"] .dock .clock,
 :where(html[data-motion="paused"]) .plaque::after {
   animation: none;
 }
@@ -1993,6 +1994,14 @@ html {
 .fab-name {
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+.fab-franchise {
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--glass-raised-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 .fab-extra {
   color: var(--color-text-muted);

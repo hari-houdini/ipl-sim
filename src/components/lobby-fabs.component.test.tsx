@@ -104,6 +104,14 @@ describe("the floating buttons", () => {
     ]);
   });
 
+  it("says each Locked Franchise in words, so colour is never the only cue", () => {
+    show();
+    fireEvent.click(peopleButton());
+    expect(screen.getByText("MI").closest("li")?.textContent).toContain("Ann");
+    expect(screen.getByText("Franchise")).toBeTruthy();
+    expect(screen.getAllByText("Franchise")).toHaveLength(1);
+  });
+
   it("offers Remove only for the people the viewer may remove, and passes the person on", () => {
     const { onRemove } = show();
     fireEvent.click(peopleButton());

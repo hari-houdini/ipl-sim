@@ -70,8 +70,9 @@ interface LobbyScreenProps {
 }
 
 /**
- * The Lobby screen: the code, the timing, who has joined and who is Admin, updated live. The Admin also gets Start
- * and Remove controls; someone who is not in the Lobby yet gets a join form.
+ * The Lobby screen: Franchise selection and each later stage, with the code, invite and people in two floating buttons,
+ * updated live. The Admin also gets the advance button and Remove controls; someone who is not in the Lobby yet gets a
+ * join form.
  *
  * @param props - The code, the transport and the polling interval.
  * @returns The Lobby screen.

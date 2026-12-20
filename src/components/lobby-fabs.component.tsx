@@ -179,6 +179,12 @@ export default function LobbyFabs({
                     </span>
                   ) : null}
                 </span>
+                {person.locked && person.franchise ? (
+                  <span className="fab-franchise">
+                    <span className="visually-hidden">Franchise </span>
+                    {person.franchise}
+                  </span>
+                ) : null}
                 {person.extra ? <span className="fab-extra">{person.extra}</span> : null}
                 {removableIds.includes(person.id) ? (
                   <button

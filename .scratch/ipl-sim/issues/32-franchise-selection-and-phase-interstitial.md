@@ -5,7 +5,7 @@
 **Blocked by:**
 - 31: Lobby restyle
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Parent:** the UI redesign spec in the same folder (`ui-redesign-spec.md`).
 
@@ -18,18 +18,18 @@
 
 ## Acceptance criteria
 
-- [ ] The Franchise grid is five columns on desktop and two on phones; each tile shows the code in Barlow Condensed, the full name in Lora and the accent as an edge glow
-- [ ] A selected tile shows a check and the word "Selected"; a taken tile is dimmed and shows the owner's name (a Bot-held one says "Taken"; see the decisions below); native radios stay under the visuals
-- [ ] Lock, Unlock and the Deadline countdown sit together; if someone Locks the Franchise you were about to pick, the choice is dropped and announced
-- [ ] The phase interstitial (status pill, a decorative inline illustration per Phase animated with CSS and hidden from assistive technology, a headline, facts from the view model only, and the Admin's button or the waiting message) is built once and used here
-- [ ] The Admin's advance button names the next Phase and links the reason when it is unavailable
-- [ ] Aria snapshots for every state of this view are written first and committed, and styling alone never changes them
-- [ ] The view is reviewed at 360, 768, 1280, 1440 and 2560 pixels wide (screenshots are local only and gitignored)
-- [ ] The automated check reports no WCAG 2.2 AA failures; text meets contrast against the worst-case glass backdrop; focus is always visible and never covered by a sticky bar
-- [ ] Text resizes to 200% and reflows at 320 pixels with no loss; controls are at least 44 pixels; status is never colour alone
-- [ ] Under reduced motion and the motion toggle, every animation has a static replacement
-- [ ] Every Astro-specific change cites its docs page, and the PR names the Modern Web Guidance guides consulted
-- [ ] Coverage stays at 90% or more; lint and typecheck pass
+- [x] (changed by decisions below: auto-fill grid, bold sans) The Franchise grid is five columns on desktop and two on phones; each tile shows the code in Barlow Condensed, the full name in Lora and the accent as an edge glow
+- [x] A selected tile shows a check and the word "Selected"; a taken tile is dimmed and shows the owner's name (a Bot-held one says "Taken"; see the decisions below); native radios stay under the visuals
+- [x] Lock, Unlock and the Deadline countdown sit together; if someone Locks the Franchise you were about to pick, the choice is dropped and announced
+- [ ] (superseded: the interstitial was built, then removed by decision; see round 2) The phase interstitial (status pill, a decorative inline illustration per Phase animated with CSS and hidden from assistive technology, a headline, facts from the view model only, and the Admin's button or the waiting message) is built once and used here
+- [x] The Admin's advance button names the next Phase and links the reason when it is unavailable
+- [x] Aria snapshots for every state of this view are written first and committed, and styling alone never changes them
+- [x] The view is reviewed at 360, 768, 1280, 1440 and 2560 pixels wide (screenshots are local only and gitignored)
+- [x] The automated check reports no WCAG 2.2 AA failures; text meets contrast against the worst-case glass backdrop; focus is always visible and never covered by a sticky bar
+- [x] Text resizes to 200% and reflows at 320 pixels with no loss; controls are at least 44 pixels; status is never colour alone
+- [x] Under reduced motion and the motion toggle, every animation has a static replacement
+- [x] (Modern Web Guidance consulted; no Astro-specific change) Every Astro-specific change cites its docs page, and the PR names the Modern Web Guidance guides consulted
+- [x] Coverage stays at 90% or more; lint and typecheck pass
 
 ## Implementation notes (2026-12-18)
 
@@ -56,3 +56,14 @@
 - The invite panel and the Participants list moved out of the page into two floating buttons, bottom right (`lobby-fabs.component.tsx`). The people button opens a speed dial of name chips beside round avatars; the small invite button opens a glass card with the code, Copy link, Share (where available), timing, Advance to Auction (Admin only) and Leave Lobby.
 - The Admin wears a floating crown instead of an Admin badge; there is no You badge. Screen readers hear "(Admin)" and "(you)" after the name.
 - One panel is open at a time; Escape and a press outside close it, and closed panels are inert. `ParticipantRow` and its styles are gone.
+
+## Closing the open items (2026-12-20)
+
+- **Franchise in words:** each Locked person's chip in the people panel now shows their Franchise code, read out as "Franchise MI". Before, it was only an avatar tint hidden from screen readers (colour alone). Ticket 31's "Franchise chip" criterion is met this way.
+- **Real bug found and fixed:** Pause motion did not stop the dock clock's heartbeat. The pause rule was wrapped in `:where()` and lost to the more specific beat rule. It now wins. The same fault applied when the system asks for reduced motion, because the page then starts paused.
+- **New checks (`e2e/franchise.a11y.test.ts`):** the clock beats with motion allowed and holds still under reduced motion and after Pause motion; no infinite animation runs anywhere under reduced motion or pause (with a plaque selected); the last plaque is never hidden behind the dock at 360 and 1280 px; a WCAG 2.2 AA scan passes with a plaque selected and another held by a friend (this covers contrast for the selected and held plaque colours; the ten open plaques were already scanned).
+- **Announcements:** joins, leaves and removals are spoken through `describeChanges`, covered in `lobby-view.service.test.ts`.
+- **Stale comment** on `LobbyScreen` (it said the Admin gets Start) rewritten.
+- **Modern Web Guidance:** `accessibility`, `motion` and `copy-button` (the last two from ticket 31). No Astro-specific change, so no Astro docs page is cited.
+- **Superseded, by user decision:** five-column grid and Barlow Condensed/Lora (reference look instead), "Held by", and the phase interstitial (removed). Phases other than Franchise selection never got it.
+- **Still not done:** a real screen reader pass, and a per-colour contrast number for each of the ten held-plaque colours (axe passed on the one held plaque and the ten open ones; a Bot-held plaque is dimmed to 72% opacity and was not scanned separately).

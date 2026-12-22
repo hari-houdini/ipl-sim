@@ -6,6 +6,7 @@ import { SquadIcon } from "./squad-wheel.component";
 import Tip from "./tip.component";
 import { Glyph } from "./xi-parts.component";
 import type { XiPicker } from "./xi-picks.service";
+import { ARMBANDS } from "./xi-selection.service";
 
 /** The part of one place each slice of the wheel fills. */
 const SLICE_LENGTH = 0.78;
@@ -57,14 +58,14 @@ export default function XiRules({ xi }: { xi: XiPicker }) {
       art: <Glyph name="impact" />,
     },
     {
-      name: "Captain, 2× points",
+      name: `${ARMBANDS.captain.word}, ${ARMBANDS.captain.times} points`,
       have: xi.captain ? 1 : 0,
       range: "1",
       met: Boolean(xi.captain),
       art: <b>C</b>,
     },
     {
-      name: "Vice captain, 1.5× points",
+      name: `${ARMBANDS.viceCaptain.word}, ${ARMBANDS.viceCaptain.times} points`,
       have: xi.viceCaptain ? 1 : 0,
       range: "1",
       met: Boolean(xi.viceCaptain),

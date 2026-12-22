@@ -23,9 +23,20 @@ import {
  */
 function withMotion(update: () => void) {
   const focused = document.activeElement as HTMLElement | null;
+  const panel = focused?.closest("section");
+  const place = Array.from(panel?.querySelectorAll("button") ?? []).indexOf(
+    focused as HTMLButtonElement,
+  );
+  /**
+   * Makes the change at once, then puts focus back where the person was.
+   */
   const apply = () => {
     flushSync(update);
-    if (focused?.isConnected) focused.focus({ preventScroll: true });
+    if (focused?.isConnected) return focused.focus({ preventScroll: true });
+    // The pressed button left with its row, so take the one now in its place, or the panel itself.
+    if (!panel || place < 0) return;
+    const left = panel.querySelectorAll("button");
+    (left[Math.min(place, left.length - 1)] ?? panel).focus({ preventScroll: true });
   };
   const still =
     !document.startViewTransition ||
@@ -78,12 +89,40 @@ export function useXiPicks(
       ? "Unlock to change your XI"
       : null;
 
-  /** Looks up a Cricketer in the Squad. */
+  /**
+   * Looks up a Cricketer in the Squad.
+   *
+   * @param id - The Cricketer's id.
+   * @returns The Cricketer.
+   */
   const cricketerOf = (id: string) => byId.get(id) as CricketerView;
+  /**
+   * Names a Cricketer.
+   *
+   * @param id - The Cricketer's id.
+   * @returns Their name.
+   */
   const nameOf = (id: string) => cricketerOf(id).name;
+  /**
+   * Lists the Cricketers now in the XI.
+   *
+   * @returns Them, in batting order.
+   */
   const chosen = () => draft.xi.map(cricketerOf);
   const impact = draft.impactPlayer ? cricketerOf(draft.impactPlayer) : null;
+  /**
+   * Says why a Cricketer cannot join the XI.
+   *
+   * @param id - The Cricketer's id.
+   * @returns The reason, or null.
+   */
   const refusal = (id: string) => addRefusal(chosen(), cricketerOf(id), impact, frozen);
+  /**
+   * Says why a Cricketer cannot be the Impact Player.
+   *
+   * @param id - The Cricketer's id.
+   * @returns The reason, or null.
+   */
   const refusalAsImpact = (id: string) => impactRefusal(chosen(), cricketerOf(id), frozen);
 
   /**
@@ -112,11 +151,20 @@ export function useXiPicks(
     refusalAsImpact,
     problem: xiProblem(cricketers, draft),
     say: setSaid,
-    /** Names a Cricketer's element so the browser can slide it from its old place to its new one. */
+    /**
+     * Names a Cricketer's element so the browser can slide it from its old place to its new one.
+     *
+     * @param id - The Cricketer's id.
+     * @returns The style for the element.
+     */
     slides: (id: string) => ({
       viewTransitionName: `xi-${cricketers.findIndex((cricketer) => cricketer.id === id)}`,
     }),
-    /** Adds a Cricketer to the XI, or takes them out. */
+    /**
+     * Adds a Cricketer to the XI, or takes them out.
+     *
+     * @param id - The Cricketer's id.
+     */
     toggle: (id: string) => {
       const removing = draft.xi.includes(id);
       const reason = removing ? frozen : refusal(id);
@@ -127,15 +175,27 @@ export function useXiPicks(
         `${nameOf(id)} ${removing ? "removed from" : "added to"} the XI. ${xi.length} of ${XI_SIZE}.`,
       );
     },
-    /** Moves a Cricketer to a batting place (0 is the opener). */
+    /**
+     * Moves a Cricketer to a batting place.
+     *
+     * @param id - The Cricketer's id.
+     * @param place - Where to; 0 is the opener.
+     */
     move: (id: string, place: number) => {
-      if (frozen || place < 0 || place >= draft.xi.length || draft.xi[place] === id) return;
+      // Someone picked up may have been removed since, and must not come back.
+      if (frozen || !draft.xi.includes(id)) return;
+      if (place < 0 || place >= draft.xi.length || draft.xi[place] === id) return;
       change(
         { ...draft, xi: moveTo(draft.xi, id, place) },
         `${nameOf(id)} now bats at ${place + 1}.`,
       );
     },
-    /** Gives an armband, or takes it back. */
+    /**
+     * Gives an armband, or takes it back.
+     *
+     * @param id - The Cricketer's id.
+     * @param band - Which armband.
+     */
     wear: (id: string, band: Armband) => {
       if (frozen) return setSaid(frozen);
       const off = draft[band] === id;
@@ -144,7 +204,11 @@ export function useXiPicks(
         `${nameOf(id)} ${off ? "is no longer" : "is now"} ${ARMBANDS[band].word}.`,
       );
     },
-    /** Names the Impact Player, or clears the place. */
+    /**
+     * Names the Impact Player, or clears the place.
+     *
+     * @param id - The Cricketer's id, or null to clear.
+     */
     setImpact: (id: string | null) => {
       const reason = id ? refusalAsImpact(id) : frozen;
       if (reason) return setSaid(reason);

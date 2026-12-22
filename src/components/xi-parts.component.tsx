@@ -40,7 +40,7 @@ export function Glyph({ name }: { name: keyof typeof GLYPHS }) {
  * @param props - The words and the picture.
  * @returns The picture and its tooltip.
  */
-function Named({ word, children }: { word: string; children: ReactNode }) {
+export function Named({ word, children }: { word: string; children: ReactNode }) {
   const id = useId();
   return (
     <Tip id={id} tip={word} className="tip-start">

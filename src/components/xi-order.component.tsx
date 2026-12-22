@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
-import { Action, Armbands, Glyph, Who } from "./xi-parts.component";
+import { Action, Armbands, Glyph, Named, Who } from "./xi-parts.component";
 import type { XiPicker } from "./xi-picks.service";
 
 /** How far a pointer must travel before a press becomes a drag, in pixels. */
@@ -34,7 +34,12 @@ export default function Order({ xi }: { xi: XiPicker }) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const [held, setHeld] = useState<{ id: string; from: number } | null>(null);
 
-  /** Finds the place whose centre is nearest the pointer. */
+  /**
+   * Finds the place whose centre is nearest the pointer.
+   *
+   * @param event - The pointer move.
+   * @returns The place, counted from 0.
+   */
   const nearest = (event: PointerEvent) => {
     const distances = Array.from(root.current?.querySelectorAll("[data-row]") ?? []).map((row) => {
       const box = row.getBoundingClientRect();
@@ -48,7 +53,11 @@ export default function Order({ xi }: { xi: XiPicker }) {
     return distances.indexOf(Math.min(...distances));
   };
 
-  /** Follows the pointer while dragging, scrolling the page near its edges. */
+  /**
+   * Follows the pointer while dragging, scrolling the page near its edges.
+   *
+   * @param event - The pointer move.
+   */
   const follow = (event: PointerEvent) => {
     if (!drag) return;
     const offset = { x: event.pageX - drag.start.x, y: event.pageY - drag.start.y };
@@ -65,11 +74,17 @@ export default function Order({ xi }: { xi: XiPicker }) {
     setDrag(null);
   };
 
-  /** Picks up, or drops what is held onto this place. A press covers mouse, touch and keyboard. */
+  /**
+   * Picks up, or drops what is held onto this place. A press covers mouse, touch and keyboard.
+   *
+   * @param id - The row's Cricketer.
+   * @param index - The row's place.
+   */
   const press = (id: string, index: number) => {
     if (dragged.current) return;
     if (xi.frozen) return xi.say(xi.frozen);
-    if (!held) {
+    // Whoever was picked up may have been removed since.
+    if (!held || !xi.xi.includes(held.id)) {
       setHeld({ id, from: index });
       xi.say(`Picked up ${xi.nameOf(id)}. Press another place, or use the arrow keys.`);
       return;
@@ -79,7 +94,13 @@ export default function Order({ xi }: { xi: XiPicker }) {
     setHeld(null);
   };
 
-  /** Arrow keys move a held Cricketer; Escape returns them. */
+  /**
+   * Arrow keys move a held Cricketer; Escape returns them.
+   *
+   * @param event - The key press.
+   * @param id - The row's Cricketer.
+   * @param index - The row's place.
+   */
   const keys = (event: KeyboardEvent, id: string, index: number) => {
     if (held?.id !== id) return;
     const step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
@@ -88,11 +109,18 @@ export default function Order({ xi }: { xi: XiPicker }) {
       xi.move(id, index + step);
     } else if (event.key === "Escape") {
       xi.move(id, held.from);
+      xi.say(`${xi.nameOf(id)} put back at ${held.from + 1}.`);
       setHeld(null);
     }
   };
 
-  /** One row of the order. */
+  /**
+   * Draws one row of the order.
+   *
+   * @param id - The row's Cricketer.
+   * @param index - The row's place.
+   * @returns The row.
+   */
   const row = (id: string, index: number) => (
     <li
       key={id}
@@ -113,7 +141,7 @@ export default function Order({ xi }: { xi: XiPicker }) {
         className="drag-handle"
         aria-pressed={held?.id === id}
         aria-label={
-          held && held.id !== id
+          held && held.id !== id && xi.xi.includes(held.id)
             ? `Move ${xi.nameOf(held.id)} to number ${index + 1}`
             : `Reorder ${xi.nameOf(id)}, number ${index + 1}`
         }
@@ -172,9 +200,11 @@ export default function Order({ xi }: { xi: XiPicker }) {
         <ol className="drag-list">{xi.xi.map(row)}</ol>
       )}
       <div className="impact-slot" data-filled={xi.impactPlayer ? true : undefined}>
-        <span className="impact-mark" aria-hidden="true">
-          <Glyph name="impact" />
-        </span>
+        <Named word="Impact Player">
+          <span className="impact-mark">
+            <Glyph name="impact" />
+          </span>
+        </Named>
         {xi.impactPlayer ? (
           <>
             <span className="visually-hidden">Impact Player:</span>

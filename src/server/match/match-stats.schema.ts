@@ -203,7 +203,7 @@ export const AwardPlayerSchema = z.object({
   /** What the Franchise paid at the Auction, in lakh of rupees. */
   pricePaidLakh: z.number(),
   /** The armband they wore in their Playing XI, if any. */
-  armband: z.enum(["captain", "vice"]).optional(),
+  armband: z.enum(["captain", "viceCaptain"]).optional(),
 });
 /** What the Awards need to know about one Cricketer. */
 export type AwardPlayer = z.infer<typeof AwardPlayerSchema>;

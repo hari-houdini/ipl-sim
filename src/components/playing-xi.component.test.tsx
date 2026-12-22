@@ -53,6 +53,12 @@ const SAVED: YourXi = {
 function show({ yourXi = null as YourXi | null, late = false } = {}) {
   const onLock = vi.fn();
   const onUnlock = vi.fn();
+  /**
+   * Builds the screen with one saved XI.
+   *
+   * @param saved - What the server holds.
+   * @returns The element.
+   */
   const view = (saved: YourXi | null) => (
     <PlayingXi
       squad={SQUAD}
@@ -159,11 +165,49 @@ describe("picking the Playing XI", () => {
   it("moves a picked-up Cricketer with the arrow keys, and Escape puts them back", () => {
     show({ yourXi: SAVED });
     press("Reorder P1, number 1");
+    /**
+     * Finds P1's drag handle.
+     *
+     * @returns The button.
+     */
     const handle = () => screen.getByRole("button", { name: /^Reorder P1,/ });
     fireEvent.keyDown(handle(), { key: "ArrowDown" });
     expect(batting()?.slice(0, 2)).toEqual(["P2", "P1"]);
     fireEvent.keyDown(handle(), { key: "Escape" });
     expect(batting()?.slice(0, 2)).toEqual(["P1", "P2"]);
+  });
+
+  it("never brings back someone who was removed while picked up", () => {
+    show({ yourXi: SAVED });
+    press("Reorder P3, number 3");
+    press("Remove P3");
+    press("Reorder P1, number 1");
+    expect(batting()).toHaveLength(10);
+    expect(batting()).not.toContain("P3");
+  });
+
+  it("says where Escape put someone", () => {
+    show({ yourXi: SAVED });
+    press("Reorder P1, number 1");
+    fireEvent.keyDown(screen.getByRole("button", { name: /^Reorder P1,/ }), { key: "Escape" });
+    expect(screen.getByRole("status").textContent).toBe("P1 put back at 1.");
+  });
+
+  it("keeps keyboard focus on the same control of the next row when a row goes", () => {
+    show({ yourXi: SAVED });
+    const remove = screen.getByRole("button", { name: "Remove P3" });
+    remove.focus();
+    fireEvent.click(remove);
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Remove P4");
+  });
+
+  it("keeps focus in the panel when the last control in it goes", () => {
+    show();
+    press("Add to XI: P1");
+    const remove = screen.getByRole("button", { name: "Remove P1" });
+    remove.focus();
+    fireEvent.click(remove);
+    expect(document.activeElement).toBe(screen.getByRole("region", { name: "Batting order" }));
   });
 
   it("Locks the picks once everything is chosen, and not before", () => {

@@ -127,7 +127,7 @@ describe("weights and stages", () => {
     const [batterX, batterY, ...bowlers] = tiePlayers;
     const awards = computeAwards(
       tieSeason,
-      [{ ...batterX, armband: "captain" }, { ...batterY, armband: "vice" }, ...bowlers],
+      [{ ...batterX, armband: "captain" }, { ...batterY, armband: "viceCaptain" }, ...bowlers],
       SIMPLE,
     );
     const pointsOf = (id: string) => awards.players.find((stats) => stats.playerId === id)?.points;

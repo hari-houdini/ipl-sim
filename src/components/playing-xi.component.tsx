@@ -87,11 +87,11 @@ export default function PlayingXi({
   return (
     <div className="xi">
       <div className="split">
-        <section className="glass-panel" aria-labelledby={orderId}>
+        <section className="glass-panel" aria-labelledby={orderId} tabIndex={-1}>
           <h3 id={orderId}>Batting order</h3>
           <Order xi={xi} />
         </section>
-        <section className="glass-panel" aria-labelledby={benchId}>
+        <section className="glass-panel" aria-labelledby={benchId} tabIndex={-1}>
           <h3 id={benchId}>Bench</h3>
           <Bench xi={xi} />
         </section>

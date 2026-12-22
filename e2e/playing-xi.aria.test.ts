@@ -199,4 +199,22 @@ test.describe("Playing XI accessibility tree", () => {
           - listitem: Impact Player
     `);
   });
+
+  test("an empty Role: the bench says why nobody is listed", async ({ page }) => {
+    // P14 plays instead of P11, so all four Wicketkeepers are in the XI.
+    const xi = [...SAVED_XI.xi.slice(0, -1), "P14"];
+    await openPlayingXi(page, { ...SAVED_XI, xi, locked: false });
+    await page.getByRole("radio", { name: /^Wicketkeepers/ }).check({ force: true });
+    await expect(page.getByRole("region", { name: "Bench" })).toContainText(
+      "All 4 Wicketkeepers are in your XI.",
+    );
+  });
+
+  test("Deadline passed: Unlock is unavailable and says why", async ({ page }) => {
+    await openPlayingXi(page, { ...SAVED_XI, locked: true }, 0);
+    const unlock = page.getByRole("button", { name: "Unlock Playing XI" });
+    await expect(unlock).toHaveAttribute("aria-disabled", "true");
+    await expect(unlock).toHaveAccessibleDescription("The Deadline has passed");
+    await expect(unlock).toMatchAriaSnapshot(`- button "Unlock Playing XI" [disabled]`);
+  });
 });

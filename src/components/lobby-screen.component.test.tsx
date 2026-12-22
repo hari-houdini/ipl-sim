@@ -704,6 +704,11 @@ describe("the Playing XI", () => {
     const pick = autoPickXi(squad, hiddenRatingsOf);
     if (!pick) throw new Error("no legal XI");
     const nameOf = (id: string) => squad.find((member) => member.id === id)?.name ?? id;
+    /**
+     * Presses a button by its name.
+     *
+     * @param name - The accessible name.
+     */
     const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
     for (const id of pick.xi) press(`Add to XI: ${nameOf(id)}`);
     press(`Impact Player: ${nameOf(pick.impactPlayer)}`);

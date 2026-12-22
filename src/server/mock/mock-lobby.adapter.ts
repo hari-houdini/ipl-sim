@@ -4,6 +4,7 @@ import type { RosterEntry } from "../game/awards-view.schema";
 import type { LeagueEntry } from "../game/league.schema";
 import { autoPickXi, checkXi } from "../game/xi-rules.engine";
 import { computeAwards } from "../match/award-stats.engine";
+import type { AwardPlayer } from "../match/match-stats.schema";
 import { PURSE_LAKH } from "../protocol/auction-rules.const";
 import { isNameAllowed } from "../protocol/display-name.service";
 import { humansInMatch } from "../protocol/eliminators.service";
@@ -369,12 +370,12 @@ export class MockLobby implements LobbyAdapter {
    * Says which armband a Cricketer wears in the Playing XI that took them.
    *
    * @param id - The Cricketer's id.
-   * @returns "captain", "vice", or undefined for neither.
+   * @returns "captain", "viceCaptain", or undefined for neither.
    */
-  private armbandOf(id: string): "captain" | "vice" | undefined {
+  private armbandOf(id: string): AwardPlayer["armband"] {
     const picks = [...this.xis.values()];
     if (picks.some((pick) => pick.captain === id)) return "captain";
-    return picks.some((pick) => pick.viceCaptain === id) ? "vice" : undefined;
+    return picks.some((pick) => pick.viceCaptain === id) ? "viceCaptain" : undefined;
   }
 
   /**

@@ -103,9 +103,7 @@ html:has(.xi) {
   color: var(--color-text);
   font: 700 var(--text-base) var(--font-name);
   cursor: pointer;
-  transition:
-    transform var(--motion-fast) var(--motion-ease),
-    background-color var(--motion-base);
+  transition: transform var(--motion-fast) var(--motion-ease);
 }
 .xi-action[aria-pressed="true"] {
   background: var(--ambient-gold);

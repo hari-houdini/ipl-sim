@@ -67,6 +67,12 @@ export function moveTo(xi: readonly string[], id: string, place: number): string
  * @returns The tidied picks.
  */
 export function tidy(draft: XiDraft): XiDraft {
+  /**
+   * Keeps an id only if it is in the XI.
+   *
+   * @param id - A Cricketer id, or null.
+   * @returns The id, or null.
+   */
   const inXi = (id: string | null) => (id && draft.xi.includes(id) ? id : null);
   return {
     ...draft,

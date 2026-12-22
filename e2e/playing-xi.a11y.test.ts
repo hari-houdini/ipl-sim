@@ -9,6 +9,11 @@ import { MIN_REFLOW_WIDTH, MIN_TARGET_SIZE, REVIEW_HEIGHT, REVIEW_WIDTHS } from 
 /** The tags that make a check count as WCAG 2.2 AA. */
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
+/** Long enough to check every width in two states. */
+const SWEEP_TIMEOUT_MS = 120_000;
+/** Pointer moves in the test drag, so it is followed like a real one. */
+const DRAG_STEPS = 8;
+
 /**
  * Lists the WCAG 2.2 AA failures axe finds on a page.
  *
@@ -34,7 +39,7 @@ test.describe("Playing XI accessibility", () => {
   test("passes WCAG 2.2 AA and fits at every review width, empty and filled", async ({
     browser,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(SWEEP_TIMEOUT_MS);
     mkdirSync(SCREENSHOT_DIR, { recursive: true });
     for (const [state, yourXi] of [
       ["empty", null],
@@ -82,7 +87,7 @@ test.describe("Playing XI accessibility", () => {
     if (!from || !to) throw new Error("no handles");
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
     await page.mouse.down();
-    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: DRAG_STEPS });
     await page.mouse.up();
     await expect(page.getByRole("button", { name: "Reorder P1, number 3" })).toBeVisible();
     expect(

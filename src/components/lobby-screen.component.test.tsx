@@ -8,10 +8,11 @@ import LobbyScreen from "./lobby-screen.component";
 import type { LobbyTransport } from "./lobby-transport.types";
 
 beforeAll(() => {
-  // jsdom has no modal dialogs, so give it the two methods the confirmation uses.
+  // jsdom has no dialogs, so give it the methods the confirmation and the drawers use.
   HTMLDialogElement.prototype.showModal = function showModal() {
     this.setAttribute("open", "");
   };
+  HTMLDialogElement.prototype.show = HTMLDialogElement.prototype.showModal;
   HTMLDialogElement.prototype.close = function close() {
     this.removeAttribute("open");
   };
@@ -359,6 +360,8 @@ describe("moving between stages", () => {
     const described = document.getElementById(advance.getAttribute("aria-describedby") ?? "");
     expect(described?.textContent).toMatch(/The Auction is still under way/);
     expect(advance.closest(".tip-wrap")?.querySelector(".tip")).toBeNull();
+    // No Lot is done yet, so the ring round the button is empty rather than looking ready.
+    expect(advance.querySelector(".orb-ring circle")?.getAttribute("stroke-dashoffset")).toBe("1");
   });
 
   it("dresses the bar in your Franchise's colours, and keeps them after Franchise selection", async () => {

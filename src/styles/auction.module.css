@@ -976,6 +976,10 @@
   body:has(.bidbar:not([data-out])) .dock {
     inset-block-end: calc(7.5rem + env(safe-area-inset-bottom, 0px));
   }
+  /* Focused things scroll clear of the raised dock, not just of the foot of the screen. */
+  html:has(.bidbar:not([data-out])) {
+    scroll-padding-block-end: 12rem;
+  }
 }
 @media (min-width: 48rem) {
   body:has(.bidbar) .dock {
@@ -1151,6 +1155,9 @@
 }
 [data-kind="Auto-filled"] {
   --kind: #c9a5ff;
+}
+.squad-chips button[data-role] {
+  --kind: var(--role);
 }
 .squad-team,
 .squad-empty {

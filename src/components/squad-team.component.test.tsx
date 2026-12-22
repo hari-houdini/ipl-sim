@@ -38,6 +38,13 @@ describe("a team's players", () => {
     expect(rows().some((row) => row.hasAttribute("data-lit"))).toBe(false);
   });
 
+  it("counts each Role group and lights up its players", () => {
+    render(<SquadTeam squad={SQUAD} />);
+    expect(screen.getByRole("button", { name: "All-rounders: 0" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Bowlers: 1" }));
+    expect(rows().map((row) => row.hasAttribute("data-lit"))).toEqual([false, false, true]);
+  });
+
   it("says so when there are no players", () => {
     render(<SquadTeam squad={[]} />);
     expect(screen.getByText("No players yet")).toBeTruthy();

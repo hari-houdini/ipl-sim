@@ -19,6 +19,17 @@ const TRAITS = [
   },
 ] as const;
 
+/** What a chip can count and light up: each Role group, then each kind of player. */
+const FILTERS = [
+  ...ROLE_GROUPS.map(({ role, plural }) => ({
+    key: plural,
+    word: plural,
+    role,
+    has: (entry: SquadEntry) => entry.cricketer.role === role,
+  })),
+  ...TRAITS.map((trait) => ({ ...trait, role: undefined })),
+];
+
 /**
  * One player: a Role disc, the name, a mark for each trait and the price. Pressing the row spells the pictures out.
  *
@@ -59,14 +70,14 @@ function PlayerRow({ entry, lit }: { entry: SquadEntry; lit: boolean }) {
 }
 
 /**
- * A team's players in its drawer: the Squad wheel, a chip counting each kind of player (pressing one names it and
+ * A team's players in its drawer: the Squad wheel, a chip counting each Role group and each kind of player (pressing one names it and
  * lights those players up), and one list in Role order.
  *
  * @param props - The team's Squad.
  * @returns The wheel, the chips and the list.
  */
 export default function SquadTeam({ squad }: { squad: readonly SquadEntry[] }) {
-  const [picked, setPicked] = useState<(typeof TRAITS)[number] | null>(null);
+  const [picked, setPicked] = useState<(typeof FILTERS)[number] | null>(null);
   if (squad.length === 0) {
     return (
       <div className="squad-empty">
@@ -80,7 +91,7 @@ export default function SquadTeam({ squad }: { squad: readonly SquadEntry[] }) {
       <SquadWheel squad={squad} />
       <p className="visually-hidden">{squad.length} players.</p>
       <div className="squad-chips">
-        {TRAITS.map((trait) => {
+        {FILTERS.map((trait) => {
           const pressed = picked?.key === trait.key;
           const count = squad.filter(trait.has).length;
           return (
@@ -88,13 +99,15 @@ export default function SquadTeam({ squad }: { squad: readonly SquadEntry[] }) {
               key={trait.key}
               type="button"
               data-kind={trait.key}
+              data-role={trait.role}
               data-tip={pressed ? undefined : trait.word}
               aria-pressed={pressed}
               aria-label={`${trait.word}: ${count}`}
               onClick={() => setPicked(pressed ? null : trait)}
             >
               <SquadIcon name={trait.key} />
-              {pressed ? <span>{trait.word}</span> : null}
+              {/* Written as in the spoken name, so speech control users can say what they see. */}
+              {pressed ? <span>{`${trait.word}: `}</span> : null}
               <b>{count}</b>
             </button>
           );

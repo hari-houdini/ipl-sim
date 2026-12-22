@@ -19,8 +19,8 @@ interface SquadRulesProps {
  * @param row - The requirement.
  * @returns The sentence.
  */
-function sentence({ label, have, need, max }: RequirementRow): string {
-  return `${label}: you have ${have}. At least ${need}${max === null ? "" : `, at most ${max}`}.`;
+function sentence({ label, have, need, max, met }: RequirementRow): string {
+  return `${label}: you have ${have}. At least ${need}${max === null ? "" : `, at most ${max}`}.${met ? " Met." : ""}`;
 }
 
 /**
@@ -111,7 +111,7 @@ export default function SquadRules({ squad, auctionOver = false }: SquadRulesPro
                       <SquadIcon name={row.label as SquadIconName} />
                     </span>
                   </button>
-                  <b aria-hidden="true">{row.have}</b>
+                  <b aria-hidden="true">{row.met ? `✓ ${row.have}` : row.have}</b>
                   <small aria-hidden="true">{range(row)}</small>
                 </li>
               ))}

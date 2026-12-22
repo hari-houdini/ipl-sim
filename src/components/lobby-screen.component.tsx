@@ -403,6 +403,23 @@ interface NextStepProps {
 }
 
 /**
+ * How far a blocked stage is towards being ready, for the ring round the Advance button: Lots done in the Auction,
+ * people who have Locked in Franchise selection and the Playing XI, and empty where nothing can be counted.
+ *
+ * @param snapshot - The Lobby as this person sees it.
+ * @returns A number from 0 to 1.
+ */
+function readinessOf({ phase, auction, participants }: Snapshot): number {
+  if (phase === "auction") return auction ? auction.lotsDone / auction.lotsTotal : 0;
+  if (phase !== "franchise-selection" && phase !== "playing-xi") return 0;
+  const humans = participants.filter((person) => !person.isBot);
+  const ready = humans.filter((person) =>
+    phase === "playing-xi" ? person.xiLocked : person.locked,
+  );
+  return ready.length / humans.length;
+}
+
+/**
  * What stands in the dock for moving on: the Admin gets the Advance button, everyone else a marker saying they are
  * waiting for the Admin.
  *
@@ -419,16 +436,12 @@ function NextStep({ snapshot, isAdmin, remainingMs, onAdvance }: NextStepProps) 
     return <WaitingMarker adminName={adminName} nextLabel={PHASE_LABELS[upcoming]} quiet={quiet} />;
   }
   const blockedReason = advanceBlockReason(snapshot, remainingMs === 0);
-  const humans = snapshot.participants.filter((person) => !person.isBot);
-  const ready = humans.filter((person) =>
-    snapshot.phase === "playing-xi" ? person.xiLocked : person.locked,
-  );
   return (
     <AdvanceControl
       nextLabel={PHASE_LABELS[upcoming]}
       blockedReason={blockedReason}
       quiet={quiet}
-      progress={blockedReason ? ready.length / humans.length : 1}
+      progress={blockedReason ? readinessOf(snapshot) : 1}
       onAdvance={onAdvance}
     />
   );

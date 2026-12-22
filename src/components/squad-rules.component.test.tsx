@@ -44,6 +44,17 @@ describe("the Squad rules button", () => {
     ).toHaveLength(6);
   });
 
+  it("says when a rule is met, not only by colour", () => {
+    const keepers = [
+      squadEntry("K1", { role: "Wicketkeeper" }),
+      squadEntry("K2", { role: "Wicketkeeper" }),
+    ];
+    render(<SquadRules squad={keepers} />);
+    const rule = openRules().getByRole("button", { name: /^Wicketkeepers/ });
+    expect(rule.getAttribute("aria-label")).toMatch(/Met\.$/);
+    expect(rule.closest("li")?.querySelector("b")?.textContent).toBe("✓ 2");
+  });
+
   it("names a rule's picture when it is pressed, so touch needs no hover", () => {
     render(<SquadRules squad={[]} />);
     const rules = openRules();

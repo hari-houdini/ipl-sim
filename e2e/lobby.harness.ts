@@ -109,3 +109,20 @@ export async function friendLocksFranchise(browser: Browser, host: Page): Promis
   await expect(host.locator(".tile.held")).toBeVisible();
   return friend;
 }
+
+/**
+ * Takes a two-person Lobby (the Admin and Ann) from Franchise selection into the Auction.
+ *
+ * @param browser - The browser to open Ann's page in.
+ * @param host - The Admin's page, already in Franchise selection.
+ * @returns Ann's page.
+ */
+export async function startAuction(browser: Browser, host: Page): Promise<Page> {
+  const friend = await friendLocksFranchise(browser, host);
+  await host.getByRole("radio", { name: PICKED_FRANCHISE }).check();
+  await host.getByRole("button", { name: "Lock Franchise" }).click();
+  await host.getByRole("button", { name: INVITE_BUTTON }).click();
+  await host.getByRole("button", { name: "Advance to Auction" }).click();
+  await expect(host.getByRole("region", { name: "Current Lot" })).toBeVisible();
+  return friend;
+}

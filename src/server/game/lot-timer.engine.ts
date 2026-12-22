@@ -1,14 +1,11 @@
+import { ACCELERATED_COUNTDOWN_MS, COUNTDOWN_MS } from "../protocol/auction-rules.const";
 /** How long a Lot is shown before bidding opens, in milliseconds. */
 export const PREVIEW_MS = 3000;
-/** How long the first countdown runs once bidding opens, in milliseconds. */
-export const COUNTDOWN_MS = 15000;
 /** What the countdown is reset to on every bid, in milliseconds. */
 export const BID_RESET_MS = 8000;
 
 /** How long a Lot is shown in the accelerated round, in milliseconds. */
 export const ACCELERATED_PREVIEW_MS = 1000;
-/** How long the first countdown runs in the accelerated round, in milliseconds. */
-export const ACCELERATED_COUNTDOWN_MS = 5000;
 /** What the countdown is reset to on every bid in the accelerated round, in milliseconds. */
 export const ACCELERATED_RESET_MS = 3000;
 

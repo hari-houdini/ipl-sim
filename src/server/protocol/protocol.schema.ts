@@ -598,6 +598,8 @@ export type CricketerView = z.infer<typeof CricketerView>;
 export type AuctionLotView = z.infer<typeof AuctionLotView>;
 /** The Auction, as a TypeScript type. */
 export type AuctionView = z.infer<typeof AuctionView>;
+/** What everyone may see about one Participant, as a TypeScript type. */
+export type ParticipantView = z.infer<typeof ParticipantView>;
 /** How a Lot ended, as a TypeScript type. */
 export type LotResult = z.infer<typeof LotResult>;
 /** What the Auction does to the Lobby, as a TypeScript type. */

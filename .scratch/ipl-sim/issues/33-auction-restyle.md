@@ -5,7 +5,7 @@
 **Blocked by:**
 - 32: Franchise selection and the phase interstitial
 
-**Status:** ready-for-agent
+**Status:** in-progress (stage, bid bar, plaques, drawers and sash built; open items below)
 
 **Parent:** the UI redesign spec in the same folder (`ui-redesign-spec.md`).
 
@@ -31,3 +31,16 @@
 - [ ] Under reduced motion and the motion toggle, every animation has a static replacement
 - [ ] Every Astro-specific change cites its docs page, and the PR names the Modern Web Guidance guides consulted
 - [ ] Coverage stays at 90% or more; lint and typecheck pass
+
+## Implementation notes (what was built, and what is still open)
+
+Design chosen from the prototypes: the "Split" layout with the "Flood" treatment, plus a corner sash for Sold, Unsold and Complete. This **replaces** the SVG ring and the Sold/Unsold banner with SVG stamp in the acceptance criteria above: the clock is a draining edge bar, and the result is a sash that keeps the stage the same size.
+
+Built: `auction-stage` (stage, sash, edge bar), `auction-rail` (Franchise plaques), `auction-drawers` and `drawer` (native dialog, non-modal while live), `auction-stage.service` (pure rules, with tests), the Franchise colour tokens in `global.css` (`--brand-*`, `--brand-ink-*`, `--accent-*`, `--accent-mid-*`), and `auction.module.css` (imported by `global.css`; it is plain CSS, not a CSS module).
+
+Open:
+- **Unsold list.** The protocol has no list of unsold Cricketers, so the Unsold scorecard is a count only. It needs a view-model field from the server (a follow-up).
+- **Result hold.** The server opens the next preview straight after a Lot closes, so the stage holds the result for 2.5 s on the client and the preview is shortened by that. A real fix is a server-side hold.
+- **Left drawer** lists the next few Lots the server sends and says how many more follow.
+- Not yet reviewed at 2560 px, at 200% text size, or with a real screen reader; Modern Web Guidance and the Astro docs connector were not queried for this work (the work used only existing patterns: native `dialog`, `color-mix`, CSS `@property`).
+- Aria snapshots are in `e2e/auction.aria.test.ts` (preview, score bug, rail, drawer); the Sold and Complete states are covered by component tests and a layout-stability e2e check.

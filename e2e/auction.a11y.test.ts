@@ -22,6 +22,8 @@ async function failures(page: Page): Promise<string[]> {
 const ZOOMED_TEXT = "200%";
 /** A common small phone, where doubled text has the least room. */
 const SMALL_PHONE_WIDTH = 375;
+/** A tablet held upright whose Bid button reaches the foot of the screen, where the dock floats. */
+const TABLET = { width: 768, height: 780 };
 
 test.describe("Auction accessibility", () => {
   test("passes WCAG 2.2 AA while bidding, with a drawer open, on a phone and a laptop", async ({
@@ -80,6 +82,32 @@ test.describe("Auction accessibility", () => {
     expect(
       await friend.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
+  });
+
+  test("the game dock does not cover the Bid button on a tablet", async ({ browser, page }) => {
+    await openLobbyAsAdmin(page);
+    await startAuction(browser, page);
+    await expect(page.getByText(/Bidding is open/)).toBeVisible({ timeout: 10_000 });
+    await page.setViewportSize(TABLET);
+    // Starting the Auction left the page scrolled; the first view is the one that matters.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const bid = await page.getByRole("button", { name: /^Bid/ }).boundingBox();
+    // The Admin's dock is the widest during a Lot.
+    const buttons = page.getByRole("region", { name: "Game controls" }).getByRole("button");
+    const docked = await buttons.filter({ visible: true }).all();
+    expect(bid).not.toBeNull();
+    expect(docked.length).toBeGreaterThan(0);
+    for (const button of docked) {
+      const box = await button.boundingBox();
+      const apart =
+        !bid ||
+        !box ||
+        box.x >= bid.x + bid.width ||
+        box.x + box.width <= bid.x ||
+        box.y >= bid.y + bid.height ||
+        box.y + box.height <= bid.y;
+      expect(apart).toBe(true);
+    }
   });
 
   for (const width of [SMALL_PHONE_WIDTH, MIN_REFLOW_WIDTH]) {

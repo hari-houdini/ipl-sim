@@ -1023,6 +1023,13 @@
     margin-inline-end: var(--space-3);
   }
 }
+/* In one column the floating dock would sit on the Bid button, so the bid bar stops short of it. In pixels, because
+   the dock is: its widest during a Lot is four buttons. */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .bidbar:not([data-out]) {
+    margin-inline-end: 240px;
+  }
+}
 
 /* Squad wheel: the rules dialog behind the dock button, and a team's players in its drawer. */
 .squad-icon {

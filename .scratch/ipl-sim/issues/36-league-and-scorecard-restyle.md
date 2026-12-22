@@ -20,7 +20,7 @@
 
 - [ ] From tablet width up the standings table sits beside the result cards (newest first); on phones the table comes first; standings stay a real table with decorative team-coloured bars and your own Franchise marked with the word "You"
 - [ ] A sticky dock shows "Match N of M" and the skip vote, with the vote's effect and count in text
-- [ ] New results slide in and are announced politely; the announcement pause and the motion toggle both apply
+- [ ] New results slide in and are announced politely; the motion toggle applies
 - [ ] The League-ended screen shows who qualified, including the case where no human did
 - [ ] Scorecards stay real tables in keyboard-focusable scroll areas with a fixed name column on phones; each innings has a small SVG worm chart named by a text summary, drawn in with a CSS stroke animation and static when motion is off; Cricketer names in Barlow Condensed and numbers in Barlow
 - [ ] Aria snapshots for every state of this view are written first and committed, and styling alone never changes them

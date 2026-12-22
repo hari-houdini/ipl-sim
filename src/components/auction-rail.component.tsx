@@ -17,7 +17,12 @@ export function franchiseName(code: string): string {
   return FRANCHISES.find((franchise) => franchise.code === code)?.name ?? code;
 }
 
-/** The little pictures the plaques and the bid bar use. Decorative: the words are for screen readers. */
+/**
+ * The little pictures the plaques and the bid bar use. Decorative: the words are for screen readers.
+ *
+ * @param props - Which picture to draw.
+ * @returns The picture.
+ */
 export function Glyph({ kind }: { kind: "you" | "top" | "lock" | "coin" }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">

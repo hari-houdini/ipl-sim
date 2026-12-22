@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { ACCELERATED_COUNTDOWN_MS, COUNTDOWN_MS } from "../protocol/auction-rules.const";
 import {
-  ACCELERATED_COUNTDOWN_MS,
   ACCELERATED_PREVIEW_MS,
   ACCELERATED_RESET_MS,
   BID_RESET_MS,
   bidDelta,
-  COUNTDOWN_MS,
   canBid,
   deadlineAfterBid,
   lotDeadline,

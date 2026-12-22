@@ -169,6 +169,7 @@
   z-index: 0;
   opacity: 0;
   pointer-events: none;
+  transform-origin: left;
 }
 .stage[data-mode="sold"] .stage-poster::before {
   background: linear-gradient(100deg, var(--team-mid), transparent 85%);
@@ -906,7 +907,7 @@
 }
 @keyframes stage-flood {
   from {
-    clip-path: inset(0 100% 0 0);
+    transform: scaleX(0);
   }
 }
 @keyframes sash-in {

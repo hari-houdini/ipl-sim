@@ -1,5 +1,10 @@
 import { useId, useState } from "react";
-import { SQUAD_SIZE } from "../server/protocol/auction-rules.const";
+import {
+  ACCELERATED_COUNTDOWN_MS,
+  ACCELERATED_ROUND,
+  COUNTDOWN_MS,
+  SQUAD_SIZE,
+} from "../server/protocol/auction-rules.const";
 import type { AuctionView, Snapshot } from "../server/protocol/protocol.schema";
 import { LeftList, SoldList, SquadByRole } from "./auction-drawers.component";
 import AuctionRail, { type DrawerSpec, franchiseName, Glyph, Pips } from "./auction-rail.component";
@@ -58,7 +63,11 @@ export default function AuctionLot({
   const lot = auction.lot;
   const opensIn = useCountdown(lot?.opensAt ?? null, serverNow, { now, tickMs });
   const endsIn = useCountdown(lot?.endsAt ?? null, serverNow, { now, tickMs });
-  const anchor = useClockAnchor(`${lot?.lot}:${lot?.endsAt}:${serverNow}`, endsIn ?? 0);
+  const anchor = useClockAnchor(
+    `${lot?.lot}:${lot?.endsAt}:${serverNow}`,
+    endsIn ?? 0,
+    lot?.set === ACCELERATED_ROUND ? ACCELERATED_COUNTDOWN_MS : COUNTDOWN_MS,
+  );
   const held = useHeldResult(auction.lastResult);
   const mode = stageModeOf({ hasLot: lot !== null, finished: auction.finished, held });
   const me = participants.find((person) => person.id === youId);
@@ -209,7 +218,7 @@ export default function AuctionLot({
       <Drawer
         open={drawer !== null}
         title={drawerTitle}
-        modal={mode !== "live"}
+        modal={mode === "done"}
         onClose={() => setDrawer(null)}
       >
         {drawer?.kind === "sold" ? <SoldList entries={sold} /> : null}

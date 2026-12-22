@@ -2,7 +2,12 @@ import type { AuctionView, ParticipantView } from "../server/protocol/protocol.s
 import type { SoldEntry } from "./auction-stage.service";
 import { formatLakh } from "./money.service";
 
-/** A small Franchise code chip, in the Franchise's own colours. */
+/**
+ * A small Franchise code chip, in the Franchise's own colours.
+ *
+ * @param props - The Franchise code.
+ * @returns The chip.
+ */
 export function TeamChip({ code }: { code: string }) {
   return (
     <span className="team-chip" data-franchise={code}>

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { COUNTDOWN_MS } from "../server/protocol/auction-rules.const";
 import type { LotResult, ParticipantView, SquadEntry } from "../server/protocol/protocol.schema";
 import {
   clockFractions,
-  LOT_CLOCK_MS,
   outReasonOf,
   purseFractionOf,
   RESULT_HOLD_MS,
@@ -99,12 +99,12 @@ describe("the Purse meter", () => {
 
 describe("the draining bar", () => {
   it("starts as full as the time left is of a whole Lot clock", () => {
-    expect(clockFractions(LOT_CLOCK_MS)).toEqual({ remainMs: LOT_CLOCK_MS, frac: 1 });
-    expect(clockFractions(LOT_CLOCK_MS / 2).frac).toBe(0.5);
+    expect(clockFractions(COUNTDOWN_MS)).toEqual({ remainMs: COUNTDOWN_MS, frac: 1 });
+    expect(clockFractions(COUNTDOWN_MS / 2).frac).toBe(0.5);
   });
 
   it("never goes past full or below empty", () => {
-    expect(clockFractions(LOT_CLOCK_MS * 2).frac).toBe(1);
+    expect(clockFractions(COUNTDOWN_MS * 2).frac).toBe(1);
     expect(clockFractions(-40)).toEqual({ remainMs: 0, frac: 0 });
   });
 });

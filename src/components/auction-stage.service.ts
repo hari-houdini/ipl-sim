@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { PURSE_LAKH, SQUAD_SIZE } from "../server/protocol/auction-rules.const";
+import { COUNTDOWN_MS, PURSE_LAKH, SQUAD_SIZE } from "../server/protocol/auction-rules.const";
 import type { LotResult, ParticipantView } from "../server/protocol/protocol.schema";
 import { LOWEST_BASE_PRICE_LAKH } from "../server/protocol/squad-rules.const";
 
 /** How long the stage keeps showing how the last Lot ended before it moves on, in milliseconds. */
 export const RESULT_HOLD_MS = 2500;
-
-/** The longest a Lot's clock runs (the first countdown), in milliseconds; the draining bar starts full at this length. */
-export const LOT_CLOCK_MS = 15_000;
 
 /** Why a Participant can no longer bid. */
 export type OutReason = "Squad full" | "Purse empty";
@@ -23,8 +20,6 @@ export interface SoldEntry {
   priceLakh: number;
   /** The buyer's Franchise code. */
   buyerCode: string;
-  /** The buyer's name. */
-  buyerName: string;
 }
 
 /**
@@ -68,7 +63,6 @@ export function soldEntries(participants: readonly ParticipantView[]): SoldEntry
               cricketer: entry.cricketer,
               priceLakh: entry.priceLakh,
               buyerCode: person.franchise as string,
-              buyerName: person.name,
             })),
     )
     .sort((first, second) => second.priceLakh - first.priceLakh);
@@ -133,11 +127,12 @@ export interface ClockFractions {
  * Works out how full the draining bar starts: the share of a full Lot clock that is left.
  *
  * @param remainingMs - Milliseconds left on the Lot.
+ * @param fullMs - How long this Lot's whole clock runs.
  * @returns The time left and the starting fill.
  */
-export function clockFractions(remainingMs: number): ClockFractions {
+export function clockFractions(remainingMs: number, fullMs = COUNTDOWN_MS): ClockFractions {
   const remainMs = Math.max(0, Math.round(remainingMs));
-  return { remainMs, frac: Math.min(1, remainMs / LOT_CLOCK_MS) };
+  return { remainMs, frac: Math.min(1, remainMs / fullMs) };
 }
 
 /** The draining bar's numbers, held steady while the clock runs. */
@@ -154,10 +149,16 @@ export interface ClockAnchor extends ClockFractions {
  *
  * @param key - What identifies this run of the clock (the Lot and its closing time).
  * @param remainingMs - Milliseconds left right now.
+ * @param fullMs - How long this Lot's whole clock runs.
  * @returns The anchored numbers, plus the fill right now.
  */
-export function useClockAnchor(key: string, remainingMs: number): ClockAnchor {
+export function useClockAnchor(
+  key: string,
+  remainingMs: number,
+  fullMs = COUNTDOWN_MS,
+): ClockAnchor {
   const anchor = useRef<{ key: string; value: ClockFractions } | null>(null);
-  if (anchor.current?.key !== key) anchor.current = { key, value: clockFractions(remainingMs) };
-  return { key, ...anchor.current.value, nowFrac: clockFractions(remainingMs).frac };
+  if (anchor.current?.key !== key)
+    anchor.current = { key, value: clockFractions(remainingMs, fullMs) };
+  return { key, ...anchor.current.value, nowFrac: clockFractions(remainingMs, fullMs).frac };
 }

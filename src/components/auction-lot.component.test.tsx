@@ -304,6 +304,44 @@ describe("the stage after a Lot ends", () => {
   });
 });
 
+describe("an open drawer", () => {
+  it("stays non-modal while a Lot's result is shown, so focus and announcements carry on", () => {
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, "showModal");
+    const base = { lot: LOT, lotsDone: 1, lotsTotal: 24, finished: false, upcoming: [] };
+    const props = {
+      serverNow: 5000,
+      participants: PEOPLE,
+      youId: "p1",
+      onBid: vi.fn(),
+      now: () => 0,
+      tickMs: 1000,
+    };
+    const view = render(<AuctionLot auction={{ ...base, lastResult: null }} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: /Sold/ }));
+    const result = {
+      lot: 1,
+      cricketerName: LOT.cricketer.name,
+      cricketer: LOT.cricketer,
+      winnerId: "p2",
+      amountLakh: 700,
+    };
+    view.rerender(<AuctionLot auction={{ ...base, lastResult: result }} {...props} />);
+    expect(screen.getByRole("region", { name: "Current Lot" }).getAttribute("data-mode")).toBe(
+      "sold",
+    );
+    expect(showModal).not.toHaveBeenCalled();
+    showModal.mockRestore();
+  });
+});
+
+describe("the clock bar", () => {
+  it("starts full when an Accelerated round Lot opens with its whole, shorter clock", () => {
+    show({ lot: { set: "Accelerated round", opensAt: 0, endsAt: 10_000 } });
+    const bar = document.querySelector<HTMLElement>(".stage-edge-fill");
+    expect(bar?.style.getPropertyValue("--frac")).toBe("1");
+  });
+});
+
 describe("the end of the Auction", () => {
   it("fills the same stage with the totals and who the Lobby is waiting for", () => {
     show({ finished: true, people: [{ ...PEOPLE[0], squad: [BOUGHT] }, PEOPLE[1]] });

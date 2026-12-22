@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { ACCELERATED_ROUND } from "../server/protocol/auction-rules.const";
+import { MS_PER_SECOND } from "../server/protocol/phase-flow.const";
 import type {
   AuctionLotView,
   CricketerView,
@@ -146,7 +147,7 @@ export default function AuctionStage({
                 </span>
                 <span className="stage-state">
                   {previewing
-                    ? `Bidding opens in ${Math.ceil((opensIn ?? 0) / 1000)} seconds.`
+                    ? `Bidding opens in ${Math.ceil((opensIn ?? 0) / MS_PER_SECOND)} seconds.`
                     : "Bidding is open."}
                 </span>
               </>

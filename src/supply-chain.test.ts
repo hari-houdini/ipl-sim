@@ -36,8 +36,10 @@ const parseExemptions = (workspace: string): Exemption[] => {
   if (start === -1) return [];
   const end = lines.findIndex((l, i) => i > start && /^\S/.test(l));
   return lines.slice(start + 1, end === -1 ? undefined : end).flatMap((line) => {
+    if (!/^\s+-/.test(line)) return [];
     const m = line.match(/^\s+-\s+["']?([^"'\s#]+)["']?\s*(?:#.*?(\d{4}-\d{2}-\d{2}))?/);
-    return m ? [{ name: m[1], date: m[2] }] : [];
+    // An entry the pattern cannot read is kept, without a date, so the date check reports it.
+    return [{ name: m?.[1] ?? line.trim(), date: m?.[2] }];
   });
 };
 
@@ -96,7 +98,8 @@ describe("pnpm install safety settings", () => {
   const exemptions = parseExemptions(ws);
 
   it("lists its exemptions in a form the guard can read", () => {
-    expect(exemptions.length).toBeGreaterThan(0);
+    // Either `[]` or one `- name@version` per line; an inline list would slip past the parser.
+    expect(ws).toMatch(/^minimumReleaseAgeExclude:[ \t]*(\[\])?[ \t]*(#.*)?$/m);
   });
 
   it("gives every exemption a publish date", () => {

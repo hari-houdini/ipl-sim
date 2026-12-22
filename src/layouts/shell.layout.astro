@@ -46,17 +46,32 @@ const { title, ownHeading = false, phase, franchise } = Astro.props;
     <header class="shell-header">
       <div class="shell-bar">
         <span class="shell-title">IPL Sim</span>
-        <button type="button" class="button-secondary" data-motion-toggle aria-pressed="false">Pause motion</button>
-        <p class="shell-notice muted">
-          <strong>{NOTICE_HEADLINE}</strong> {NOTICE_BODY}{" "}
-          <a href={TAKEDOWN_PATH}>{TAKEDOWN_LINK_TEXT}</a>
-        </p>
+        <span class="tip-wrap tip-below" data-tip-wrap>
+          <button type="button" class="motion-switch" data-motion-toggle aria-pressed="false" aria-label="Pause motion">
+            <span class="motion-thumb" aria-hidden="true"></span>
+            <svg class="motion-glyph motion-glyph-wave" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M2 12c2.4-6 4.8-6 7.2 0s4.8 6 7.2 0 3.4-4.2 5.6-3" pathLength="1" />
+            </svg>
+            <svg class="motion-glyph motion-glyph-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M9 6v12M15 6v12" />
+            </svg>
+          </button>
+          <span class="tip" data-motion-tip aria-hidden="true">Pause motion</span>
+        </span>
       </div>
     </header>
     <main id="main" class="shell-main" tabindex="-1">
       {!ownHeading && <h1>{title}</h1>}
       <slot />
     </main>
+    <footer class="shell-footer">
+      <div class="panel shell-card">
+        <p class="shell-notice muted">
+          <strong>{NOTICE_HEADLINE}</strong> {NOTICE_BODY}
+        </p>
+        <a class="shell-takedown" href={TAKEDOWN_PATH}>{TAKEDOWN_LINK_TEXT}</a>
+      </div>
+    </footer>
     <script>
       import { initMotionToggle } from "../design/motion-toggle.element";
       initMotionToggle();

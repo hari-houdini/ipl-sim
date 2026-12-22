@@ -34,9 +34,6 @@ test.describe("Lobby accessibility tree", () => {
         - paragraph
         - paragraph: /http.*/
         - paragraph: /Standard timing.*/
-        - button "Advance to Auction" [disabled]
-        - paragraph: "Next: Auction"
-        - paragraph: /Waiting for .*/
         - button "Leave Lobby"
     `);
   });

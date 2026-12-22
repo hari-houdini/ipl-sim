@@ -1,9 +1,10 @@
 import { useId, useState } from "react";
+import { createPortal } from "react-dom";
 import { FRANCHISES } from "../server/protocol/franchise.const";
 import { MS_PER_SECOND } from "../server/protocol/phase-flow.const";
 import type { Snapshot } from "../server/protocol/protocol.schema";
-import DeadlineCountdown from "./deadline-countdown.component";
-import { dockFranchise, pulseFor } from "./dock-pulse.service";
+import { pulseFor } from "./dock-pulse.service";
+import Tip from "./tip.component";
 
 /** The inputs the Franchise picker accepts. */
 interface FranchisePickerProps {
@@ -15,6 +16,12 @@ interface FranchisePickerProps {
   isFinal: boolean;
   /** Milliseconds left to the Deadline, or null when there is none. */
   remainingMs?: number | null;
+  /** The Franchise being considered, when the screen around the picker keeps track of it. */
+  choice?: string | null;
+  /** Called when the viewer considers a Franchise, when the screen keeps track of it. */
+  onChoose?: (code: string) => void;
+  /** The place in the game dock for the Lock button; left out, the button is drawn under the plaques. */
+  slot?: HTMLElement | null;
   /** Called with the Franchise code when the viewer Locks their choice. */
   onLock: (code: string) => void;
   /** Called when the viewer Unlocks to choose again. */
@@ -41,8 +48,8 @@ const LOCK_ICON = (
 /**
  * Lets a Participant choose, Lock and (until the Deadline) Unlock a Franchise. Each Franchise is a frosted plaque with
  * its code, a large faint copy of the code, its name and its status: Open, Selected, You, or just the owner's name when
- * someone holds it. Real radio buttons sit under the pictures, so keyboards and screen readers get a normal group. A
- * floating dock keeps the countdown and the Lock button in view, wears the chosen team's colours and beats faster as
+ * someone holds it. Real radio buttons sit under the pictures, so keyboards and screen readers get a normal group. The
+ * Lock button goes into the game dock, and a written warning appears as
  * time runs out for someone who has not Locked. If someone Locks the Franchise you were about to pick, your choice is
  * dropped and announced.
  *
@@ -54,11 +61,16 @@ export default function FranchisePicker({
   youId,
   isFinal,
   remainingMs = null,
+  choice: keptChoice,
+  onChoose,
+  slot,
   onLock,
   onUnlock,
 }: FranchisePickerProps) {
   const groupId = useId();
-  const [choice, setChoice] = useState<string | null>(null);
+  const lockTipId = useId();
+  const [ownChoice, setOwnChoice] = useState<string | null>(null);
+  const choice = keptChoice === undefined ? ownChoice : keptChoice;
   const me = participants.find((person) => person.id === youId);
   /**
    * Finds who holds a Franchise.
@@ -68,14 +80,61 @@ export default function FranchisePicker({
    */
   const holderOf = (code: string) => participants.find((person) => person.franchise === code);
   const pick = choice && !holderOf(choice) ? choice : null;
-  const lostTo = choice ? holderOf(choice) : undefined;
+  const holder = choice ? holderOf(choice) : undefined;
+  const lostTo = holder?.id === youId ? undefined : holder;
   const lostName = FRANCHISES.find((franchise) => franchise.code === choice)?.name;
   const mine = FRANCHISES.find((franchise) => franchise.code === me?.franchise);
   const pickName = FRANCHISES.find((franchise) => franchise.code === pick)?.name;
   const locked = Boolean(me?.locked);
   const secondsLeft = remainingMs === null ? null : Math.ceil(remainingMs / MS_PER_SECOND);
   const pulse = pulseFor(secondsLeft, locked);
-  const theme = dockFranchise(locked ? (me?.franchise ?? null) : null, pick);
+  /** What the Lock button's tooltip says about where the viewer stands. */
+  const message = locked
+    ? `You locked ${mine?.name}.${isFinal ? " Franchises are final." : ""}`
+    : pickName
+      ? `You picked ${pickName}. Lock it so nobody else can take it.`
+      : "You haven't chosen a Franchise yet.";
+  const lockName = locked ? (isFinal ? "Franchise locked" : "Unlock") : "Lock Franchise";
+  const icon = (
+    <svg className="orb-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path
+        d={
+          locked
+            ? isFinal
+              ? "M5 13l4 4 10-10"
+              : "M8 11V8a4 4 0 0 1 7.5-2M5 11h14v9H5z"
+            : "M8 11V8a4 4 0 0 1 8 0v3M5 11h14v9H5z"
+        }
+      />
+    </svg>
+  );
+  const action = (
+    <Tip id={lockTipId} tip={<p>{message}</p>}>
+      {locked && isFinal ? (
+        <span
+          className="dock-orb lock-done"
+          role="img"
+          aria-label={lockName}
+          aria-describedby={lockTipId}
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: reachable by keyboard so its tooltip can be read
+          tabIndex={0}
+        >
+          {icon}
+        </span>
+      ) : (
+        <button
+          type="button"
+          className={locked ? "dock-orb lock-undo" : "dock-orb lock-go"}
+          aria-describedby={lockTipId}
+          disabled={!locked && (pick === null || isFinal)}
+          onClick={() => (locked ? onUnlock() : pick && onLock(pick))}
+        >
+          {icon}
+          <span className="visually-hidden">{lockName}</span>
+        </button>
+      )}
+    </Tip>
+  );
   return (
     <fieldset className="franchise-picker">
       <legend className="visually-hidden">
@@ -109,7 +168,10 @@ export default function FranchisePicker({
                 value={franchise.code}
                 checked={locked ? me?.franchise === franchise.code : pick === franchise.code}
                 disabled={locked || heldByOther}
-                onChange={() => setChoice(franchise.code)}
+                onChange={() => {
+                  setOwnChoice(franchise.code);
+                  onChoose?.(franchise.code);
+                }}
               />
               <span className="plaque" data-franchise={franchise.code} aria-hidden="true">
                 <span className="plaque-pill">{franchise.code}</span>
@@ -131,42 +193,10 @@ export default function FranchisePicker({
           ? `${lostTo.name} locked ${lostName}. Your choice was dropped. Pick another.`
           : ""}
       </p>
-      <div className="dock" data-franchise={theme ?? undefined} data-pulse={pulse}>
-        <div className="dock-clock">
-          {remainingMs === null ? null : (
-            <DeadlineCountdown label="Time left" remainingMs={remainingMs} />
-          )}
-        </div>
-        <p className="dock-message">
-          {locked ? (
-            <>
-              You locked {mine?.name}. {isFinal ? "Franchises are final." : null}
-            </>
-          ) : pulse !== "calm" ? (
-            "Lock a Franchise before time is up."
-          ) : pickName ? (
-            `You picked ${pickName}. Lock it so nobody else can take it.`
-          ) : (
-            "You haven't chosen a Franchise yet."
-          )}
-        </p>
-        {locked ? (
-          isFinal ? null : (
-            <button type="button" className="button button-quiet" onClick={onUnlock}>
-              Unlock
-            </button>
-          )
-        ) : (
-          <button
-            type="button"
-            className="button"
-            disabled={pick === null || isFinal}
-            onClick={() => pick && onLock(pick)}
-          >
-            Lock Franchise
-          </button>
-        )}
-      </div>
+      {pulse !== "calm" ? (
+        <p className="dock-warning">Lock a Franchise before time is up.</p>
+      ) : null}
+      {slot === undefined ? action : slot && createPortal(action, slot)}
       {isFinal && !locked ? (
         <p className="muted">The Deadline has passed. Franchises are being handed out.</p>
       ) : null}

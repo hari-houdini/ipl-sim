@@ -73,7 +73,7 @@ const TRASH_ICON =
   "M4 7h16M10 11v6M14 11v6M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7";
 
 /**
- * Two floating buttons in the corner: one opens the invite (code, copy, share, timing and the Lobby actions), the other
+ * Two buttons in the game dock: one opens the invite (code, copy, share, timing and the Lobby actions), the other
  * a speed dial of everyone in the Lobby, each as a name chip beside a round avatar. The Admin wears a floating crown
  * instead of a badge, and screen readers hear "(Admin)" and "(you)" after the name. Only one panel is open at a time;
  * Escape or a press outside closes it, and closed panels cannot be reached by keyboard or screen reader.
@@ -166,7 +166,9 @@ export default function LobbyFabs({
         <h2 id="people-panel-heading" ref={peopleHeading} tabIndex={-1} className="visually-hidden">
           People in the Lobby
         </h2>
-        <ul aria-label="Participants" className="fab-dial">
+        {/* A long list scrolls on small screens, so the keyboard must be able to reach it to scroll. */}
+        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must be focusable */}
+        <ul aria-label="Participants" className="fab-dial" tabIndex={0}>
           {adminFirst.map((person) => (
             <li key={person.id} className="fab-person">
               <span className="fab-chip">

@@ -90,11 +90,13 @@ test.describe("moving on from the Lobby", () => {
     await friend.locator("#lobby-join-name").fill("Ann");
     await friend.getByRole("button", { name: "Join Lobby" }).click();
     await expect(host.getByRole("heading", { name: "Franchise selection" })).toBeVisible();
-    await expect(host.locator(".dock").getByText("Time left")).toBeVisible();
+    await expect(host.locator(".dock").getByRole("group", { name: "Time left" })).toBeVisible();
     await open(host, INVITE);
     const advance = host.getByRole("button", { name: "Advance to Auction" });
     await expect(advance).toHaveAttribute("aria-disabled", "true");
-    await expect(host.getByText(/Waiting for Hari and Ann to Lock a Franchise/)).toBeVisible();
+    await expect(advance).toHaveAccessibleDescription(
+      /Waiting for Hari and Ann to Lock a Franchise/,
+    );
     // The button stays in the keyboard order; pressing it while blocked does nothing.
     await advance.focus();
     await expect(advance).toBeFocused();
@@ -238,7 +240,13 @@ test.describe("the Auction", () => {
     await host.getByRole("button", { name: /Left/ }).click();
     await expect(host.getByRole("list", { name: "Upcoming Lots" })).toBeVisible();
     await host.getByRole("button", { name: "Close" }).click();
+    await host.getByRole("button", { name: /^Squad rules/ }).click();
     await expect(host.getByRole("list", { name: "Squad requirements" })).toBeVisible();
+    const rulesAudit = await new AxeBuilder({ page: host })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(rulesAudit.violations.map((violation) => violation.id)).toEqual([]);
+    await host.keyboard.press("Escape");
     await expect(friend.getByText(/Bidding is open/)).toBeVisible({ timeout: 10_000 });
     await friend.getByRole("button", { name: /^Bid/ }).click();
     await expect(friend.getByText(/You lead/)).toBeVisible();

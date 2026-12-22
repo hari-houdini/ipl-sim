@@ -1,4 +1,4 @@
-import type { AuctionView, ParticipantView } from "../server/protocol/protocol.schema";
+import type { AuctionView } from "../server/protocol/protocol.schema";
 import type { SoldEntry } from "./auction-stage.service";
 import { formatLakh } from "./money.service";
 
@@ -64,36 +64,6 @@ export function LeftList({
         ))}
       </ol>
       {unseen > 0 ? <p className="muted">And {unseen} more after these.</p> : null}
-    </>
-  );
-}
-
-/**
- * Shows one Participant's Squad grouped by Role, with the price each Cricketer cost.
- *
- * @param props - The Participant.
- * @returns The Squad by Role.
- */
-export function SquadByRole({ person }: { person: ParticipantView }) {
-  const roles = [...new Set(person.squad.map((entry) => entry.cricketer.role))];
-  if (roles.length === 0) return <p className="muted">No Cricketers yet.</p>;
-  return (
-    <>
-      {roles.map((role) => (
-        <section key={role}>
-          <h3>{role}</h3>
-          <ul className="drawer-list">
-            {person.squad
-              .filter((entry) => entry.cricketer.role === role)
-              .map((entry) => (
-                <li key={entry.cricketer.id}>
-                  <span>{entry.cricketer.name}</span>
-                  <strong className="tabular">{formatLakh(entry.priceLakh)}</strong>
-                </li>
-              ))}
-          </ul>
-        </section>
-      ))}
     </>
   );
 }

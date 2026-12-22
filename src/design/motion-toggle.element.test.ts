@@ -9,7 +9,8 @@ import { initMotionToggle } from "./motion-toggle.element";
  * @param systemReduces - Whether the system asks for reduced motion.
  */
 function setUp(systemReduces: boolean) {
-  document.body.innerHTML = '<button type="button" data-motion-toggle>Pause motion</button>';
+  document.body.innerHTML =
+    '<button type="button" data-motion-toggle aria-label="Pause motion"><svg></svg></button><span data-motion-tip></span>';
   delete document.documentElement.dataset.motion;
   vi.stubGlobal("matchMedia", () => ({ matches: systemReduces }));
 }
@@ -23,7 +24,7 @@ describe("initMotionToggle", () => {
     const button = document.querySelector("button");
     expect(document.documentElement.dataset.motion).toBe("paused");
     expect(button?.getAttribute("aria-pressed")).toBe("true");
-    expect(button?.textContent).toBe("Resume motion");
+    expect(button?.getAttribute("aria-label")).toBe("Resume motion");
   });
 
   it("flips on click and remembers the choice", () => {
@@ -35,7 +36,9 @@ describe("initMotionToggle", () => {
     expect(localStorage.getItem(MOTION_STORAGE_KEY)).toBe("paused");
     button?.click();
     expect(document.documentElement.dataset.motion).toBe("running");
-    expect(button?.textContent).toBe("Pause motion");
+    expect(button?.getAttribute("aria-label")).toBe("Pause motion");
+    expect(button?.querySelector("svg")).not.toBeNull();
+    expect(document.querySelector("[data-motion-tip]")?.textContent).toBe("Pause motion");
   });
 
   it("still works when the browser blocks storage", () => {

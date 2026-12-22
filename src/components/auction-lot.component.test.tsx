@@ -394,7 +394,7 @@ describe("the Participants rail", () => {
     show({ people: [PEOPLE[0], { ...PEOPLE[1], squad: [BOUGHT] }] });
     fireEvent.click(screen.getByRole("button", { name: /Mumbai Indians/ }));
     const drawer = screen.getByRole("dialog", { name: "Mumbai Indians" });
-    expect(within(drawer).getByRole("heading", { name: "Bowler" })).toBeTruthy();
+    expect(within(drawer).getByText(", Bowler")).toBeTruthy();
     expect(within(drawer).getByText("Bought Bowler")).toBeTruthy();
     expect(within(drawer).getByText("₹4.5 crore")).toBeTruthy();
   });

@@ -65,11 +65,6 @@ test.describe("design gallery accessibility tree", () => {
       - banner:
         - text: IPL Sim
         - button "Pause motion"
-        - paragraph:
-          - strong: Unofficial fan project.
-          - text: Not affiliated with, endorsed by or connected to the IPL, the BCCI, any franchise or any player. Names are used as text only.
-          - link "Takedown and data":
-            - /url: /takedown
     `);
   });
 });

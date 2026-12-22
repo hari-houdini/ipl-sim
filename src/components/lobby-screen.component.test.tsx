@@ -8,10 +8,11 @@ import LobbyScreen from "./lobby-screen.component";
 import type { LobbyTransport } from "./lobby-transport.types";
 
 beforeAll(() => {
-  // jsdom has no modal dialogs, so give it the two methods the confirmation uses.
+  // jsdom has no dialogs, so give it the methods the confirmation and the drawers use.
   HTMLDialogElement.prototype.showModal = function showModal() {
     this.setAttribute("open", "");
   };
+  HTMLDialogElement.prototype.show = HTMLDialogElement.prototype.showModal;
   HTMLDialogElement.prototype.close = function close() {
     this.removeAttribute("open");
   };
@@ -308,13 +309,70 @@ describe("moving between stages", () => {
     expect(screen.queryByRole("radio")).toBeNull();
   });
 
-  it("keeps the advance button, the waiting message and Leave Lobby together in the invite panel", async () => {
-    const hub = lobbyWithAnn();
-    show(hub, "host");
-    const panel = within(await screen.findByRole("region", { name: "Invite friends" }));
-    expect(panel.getByRole("button", { name: "Advance to Auction" })).toBeTruthy();
+  it("puts Advance, Lock, the clock, Invite and People together in one bar of game controls", async () => {
+    inSelection("host");
+    const bar = within(await screen.findByRole("region", { name: "Game controls" }));
+    expect(bar.getByRole("button", { name: "Advance to Auction" })).toBeTruthy();
+    expect(bar.getByRole("button", { name: "Lock Franchise" })).toBeTruthy();
+    expect(bar.getByRole("group", { name: "Time left" })).toBeTruthy();
+    expect(bar.getByRole("button", { name: "Invite friends" })).toBeTruthy();
+    expect(bar.getByRole("button", { name: /People, / })).toBeTruthy();
+    const panel = within(screen.getByRole("region", { name: "Invite friends" }));
+    expect(panel.queryByRole("button", { name: "Advance to Auction" })).toBeNull();
     expect(panel.getByRole("button", { name: "Leave Lobby" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
+  });
+
+  it("marks everyone else as waiting for the Admin, by name, from the start of a stage", async () => {
+    inSelection("ann");
+    const bar = within(await screen.findByRole("region", { name: "Game controls" }));
+    expect(bar.getByRole("img", { name: "Waiting for Hari" })).toBeTruthy();
+  });
+
+  it("dresses the bar in the Franchise you are considering, and beats harder as time runs out", async () => {
+    inSelection("ann");
+    const bar = await screen.findByRole("region", { name: "Game controls" });
+    expect(bar.getAttribute("data-franchise")).toBeNull();
+    expect(bar.getAttribute("data-pulse")).toBe("calm");
+    fireEvent.click(screen.getByRole("radio", { name: /\(DC\)/ }));
+    expect(bar.getAttribute("data-franchise")).toBe("DC");
+    deviceNow += 82_000;
+    await waitFor(() => expect(bar.getAttribute("data-pulse")).toBe("urgent"));
+  });
+
+  it("keeps an open panel open when the stage changes", async () => {
+    const { hub } = inSelection("host", ["host", "ann", "bo"]);
+    fireEvent.click(await screen.findByRole("button", { name: "Invite friends" }));
+    hub.send("ABC234", "host", { type: "advance" });
+    await screen.findByRole("heading", { name: "Auction" });
+    const toggle = screen.getByRole("button", { name: "Invite friends" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("shows no Advance popup during the Auction, though screen readers still hear why it waits", async () => {
+    const hub = lobbyWithAnn();
+    hub.send("ABC234", "host", { type: "lock", franchise: "CSK" });
+    hub.send("ABC234", "ann", { type: "lock", franchise: "MI" });
+    hub.send("ABC234", "host", { type: "advance" });
+    show(hub, "host");
+    await screen.findByRole("heading", { name: "Auction" });
+    const bar = screen.getByRole("region", { name: "Game controls" });
+    const advance = within(bar).getByRole("button", { name: "Advance to Playing XI" });
+    const described = document.getElementById(advance.getAttribute("aria-describedby") ?? "");
+    expect(described?.textContent).toMatch(/The Auction is still under way/);
+    expect(advance.closest(".tip-wrap")?.querySelector(".tip")).toBeNull();
+    // No Lot is done yet, so the ring round the button is empty rather than looking ready.
+    expect(advance.querySelector(".orb-ring circle")?.getAttribute("stroke-dashoffset")).toBe("1");
+  });
+
+  it("dresses the bar in your Franchise's colours, and keeps them after Franchise selection", async () => {
+    const hub = lobbyWithAnn();
+    hub.send("ABC234", "host", { type: "lock", franchise: "CSK" });
+    hub.send("ABC234", "ann", { type: "lock", franchise: "MI" });
+    hub.send("ABC234", "host", { type: "advance" });
+    show(hub, "ann");
+    await screen.findByRole("heading", { name: "Auction" });
+    const bar = screen.getByRole("region", { name: "Game controls" });
+    expect(bar.getAttribute("data-franchise")).toBe("MI");
   });
 
   it("shows everyone else a waiting message that says what comes next", async () => {
@@ -558,9 +616,13 @@ describe("the Auction", () => {
     );
   });
 
-  it("shows your Squad requirements and the queue while bidding", async () => {
+  it("keeps the Squad rules behind a dock button, with nothing listed under the Auction", async () => {
     inAuction("ann");
-    expect(await screen.findByRole("list", { name: "Squad requirements" })).toBeTruthy();
+    const dock = await screen.findByRole("region", { name: "Game controls" });
+    expect(screen.queryByRole("list", { name: "Squad requirements" })).toBeNull();
+    fireEvent.click(within(dock).getByRole("button", { name: /^Squad rules/ }));
+    expect(screen.getByRole("list", { name: "Squad requirements" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.getByRole("button", { name: /Left/ })).toBeTruthy();
   });
 
@@ -573,9 +635,13 @@ describe("the Auction", () => {
       hub.connect("ABC234", "ann");
     }
     expect((await screen.findAllByText(/All Lots are done/)).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Waiting for the Admin to move on to the Playing XI/)).toBeTruthy();
-    expect(document.body.textContent).toMatch(/auto-filled/);
-    expect(screen.getByRole("list", { name: "Squad members" })).toBeTruthy();
+    // The stage and the dock marker already say who everyone waits for, so no extra panel.
+    expect(screen.queryByText(/Waiting for the Admin to move on/)).toBeNull();
+    expect(screen.getByRole("img", { name: "Waiting for Hari" })).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Players" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Mumbai Indians/ }));
+    expect(screen.getByRole("list", { name: "Players" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Filled automatically: [1-9]/ })).toBeTruthy();
   });
 
   it("keeps the Bid button in place so keyboard focus is not lost when a bid lands", async () => {

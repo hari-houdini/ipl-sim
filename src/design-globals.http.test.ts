@@ -96,14 +96,15 @@ describe("shell", () => {
     const toggle = doc.querySelector("[data-motion-toggle]");
     expect(toggle?.tagName).toBe("BUTTON");
     expect(toggle?.getAttribute("aria-pressed")).toMatch(/true|false/);
-    expect(toggle?.textContent).toMatch(/Pause motion|Resume motion/);
+    expect(toggle?.getAttribute("aria-label")).toMatch(/Pause motion|Resume motion/);
+    expect(toggle?.querySelector("svg")).not.toBeNull();
     expect(doc.body.textContent).not.toMatch(/Pause announcements/);
   });
 
   it("keeps the unofficial notice on every screen", async () => {
     for (const path of ["/", "/design", "/takedown"]) {
       const { doc } = await load(path);
-      expect(doc.querySelector("header")?.textContent, path).toMatch(/Unofficial fan project/);
+      expect(doc.querySelector("footer")?.textContent, path).toMatch(/Unofficial fan project/);
     }
   });
 });

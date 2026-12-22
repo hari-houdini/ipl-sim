@@ -32,13 +32,13 @@ async function page(path: string) {
 
 describe("the unofficial fan project notice", () => {
   it.each(PAGES)(
-    "is on %s, before the main content, so it is seen without blocking play",
+    "is in the footer of %s, after the main content, so it never blocks play",
     async (path) => {
       const { status, html } = await page(path);
       expect(status).toBe(200);
-      const notice = html.indexOf(NOTICE_HEADLINE);
-      expect(notice).toBeGreaterThan(-1);
-      expect(notice).toBeLessThan(html.indexOf("<main"));
+      const footer = html.indexOf("<footer");
+      expect(footer).toBeGreaterThan(html.indexOf("</main>"));
+      expect(html.indexOf(NOTICE_HEADLINE)).toBeGreaterThan(footer);
     },
   );
 
@@ -54,11 +54,11 @@ describe("the unofficial fan project notice", () => {
     );
   });
 
-  it("does not cover the page: it is plain text in the header, not a fixed or modal element", async () => {
+  it("does not cover the page: it is plain text in the footer, not a fixed or modal element", async () => {
     const { html } = await page("/");
-    const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
-    expect(header).toContain(NOTICE_HEADLINE);
-    expect(header).not.toMatch(/role="(?:dialog|alertdialog)"|aria-modal|position:\s*fixed/);
+    const footer = html.slice(html.indexOf("<footer"), html.indexOf("</footer>"));
+    expect(footer).toContain(NOTICE_HEADLINE);
+    expect(footer).not.toMatch(/role="(?:dialog|alertdialog)"|aria-modal|position:\s*fixed/);
   });
 });
 

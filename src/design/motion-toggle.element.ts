@@ -8,7 +8,7 @@ import {
 } from "./motion-preference.service";
 
 /**
- * Applies a motion state to the page: a data attribute the stylesheet reads, plus the button's pressed state and words.
+ * Applies a motion state to the page: a data attribute the stylesheet reads, plus the button's pressed state, spoken name and tooltip.
  *
  * @param button - The Pause motion button.
  * @param state - The state to show.
@@ -16,7 +16,10 @@ import {
 function applyMotionState(button: HTMLButtonElement, state: MotionState): void {
   document.documentElement.dataset.motion = state;
   button.setAttribute("aria-pressed", String(state === "paused"));
-  button.textContent = state === "paused" ? "Resume motion" : "Pause motion";
+  const words = state === "paused" ? "Resume motion" : "Pause motion";
+  button.setAttribute("aria-label", words);
+  const tip = document.querySelector("[data-motion-tip]");
+  if (tip) tip.textContent = words;
 }
 
 /**
@@ -32,6 +35,20 @@ function safeStorage(): MotionStorage {
   }
 }
 
+/**
+ * Lets Escape hide a tooltip without moving the pointer or focus; it shows again after either one leaves.
+ *
+ * @param wrap - The element holding the control and its tooltip, if the page has one.
+ */
+function dismissTipOnEscape(wrap: HTMLElement | null): void {
+  if (!wrap) return;
+  wrap.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") wrap.dataset.dismissed = "";
+  });
+  for (const leaving of ["pointerleave", "focusout"])
+    wrap.addEventListener(leaving, () => delete wrap.dataset.dismissed);
+}
+
 /** Wires up the Pause motion button once the page is ready. */
 export function initMotionToggle(): void {
   const button = document.querySelector<HTMLButtonElement>("[data-motion-toggle]");
@@ -42,6 +59,7 @@ export function initMotionToggle(): void {
     matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   applyMotionState(button, state);
+  dismissTipOnEscape(button.closest<HTMLElement>("[data-tip-wrap]"));
   button.addEventListener("click", () => {
     state = nextMotion(state);
     saveMotion(storage, state);

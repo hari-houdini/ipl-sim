@@ -38,7 +38,7 @@ async function forceUrgentBeat(page: Page) {
  * @returns The CSS animation name and play state; the name is "none" when nothing is running.
  */
 function clockAnimation(page: Page) {
-  return page.locator(".dock .clock").evaluate((clock) => {
+  return page.locator(".dock .dock-clock").evaluate((clock) => {
     const style = getComputedStyle(clock);
     return { name: style.animationName, state: style.animationPlayState };
   });

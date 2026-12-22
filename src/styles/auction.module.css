@@ -531,36 +531,36 @@
   font: 700 1.5rem / 1 var(--font-name);
 }
 
-/* Franchise plaques. */
+/* Franchise plaques: ten of them, so two or five to a row, never leaving one on its own. Every plaque is the size of
+   the tallest, and its Squad squares and Purse sit on the same line as its neighbours'. */
 .rail {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: 0.75rem;
   margin: 0;
   padding: 0.5rem 0 0;
   list-style: none;
 }
-@media (min-width: 40rem) {
+.rail li {
+  display: grid;
+}
+/* Five to a row only while the rail has the whole width and there is room for the longest name. */
+@media (min-width: 54rem) and (max-width: 63.99rem) {
   .rail {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 @media (min-width: 64rem) {
   .rail {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     padding-block-start: 0;
-  }
-}
-@media (min-width: 90rem) {
-  .rail {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 .seat {
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-rows: auto 1fr auto auto auto;
+  grid-template-rows: auto auto 1fr auto auto;
   gap: 0.2rem;
   inline-size: 100%;
   min-height: 11.5rem;
@@ -619,7 +619,6 @@
   white-space: nowrap;
 }
 .seat-name {
-  align-self: end;
   margin-block-start: 1.5rem;
   font: 700 1.1875rem / 1.15 var(--font-body);
   text-wrap: balance;
@@ -629,6 +628,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.3rem 0.5rem;
+  align-self: start;
+  min-block-size: 1.5rem;
   color: var(--color-text-muted);
 }
 .seat-tag {
@@ -643,12 +644,25 @@
   justify-content: space-between;
   align-items: baseline;
   margin-block-start: 0.2rem;
+  white-space: nowrap;
   font: 700 1.5rem / 1 var(--font-name);
   font-variant-numeric: tabular-nums;
 }
 .seat-squad {
   color: var(--color-text-muted);
   font: 400 var(--text-sm) / 1 var(--font-body);
+}
+/* The narrowest phones: tighter plaques, so the Purse stays on one line. */
+@media (max-width: 23rem) {
+  .seat {
+    padding-inline: 0.7rem;
+  }
+  .seat-nums {
+    font-size: 1.15rem;
+  }
+  .seat-squad {
+    font-size: 0.8125rem;
+  }
 }
 .seat-meter {
   position: absolute;
@@ -950,5 +964,378 @@
   from {
     transform: translateX(100%);
     opacity: 0.4;
+  }
+}
+
+/* The game dock keeps clear of the bid button: above the bid bar where that is fixed to the foot of the screen, and off
+   to the side where the bid bar is part of the page. */
+@media (max-width: 47.99rem) {
+  body:has(.bidbar:not([data-out])) {
+    --dock-room: 12rem;
+  }
+  body:has(.bidbar:not([data-out])) .dock {
+    inset-block-end: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  /* Focused things scroll clear of the raised dock, not just of the foot of the screen. */
+  html:has(.bidbar:not([data-out])) {
+    scroll-padding-block-end: 12rem;
+  }
+}
+@media (min-width: 48rem) {
+  body:has(.bidbar) .dock {
+    margin-inline-end: var(--space-3);
+  }
+}
+
+/* Squad wheel: the rules dialog behind the dock button, and a team's players in its drawer. */
+.squad-icon {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dock-orb .fab-count {
+  inset-block-start: -0.25rem;
+  inset-inline-end: -0.25rem;
+}
+.squad-dialog {
+  inline-size: min(28rem, calc(100vw - 1.5rem));
+  max-block-size: calc(100dvh - 2rem);
+  padding: var(--space-4);
+  border: 1px solid var(--glass-raised-border);
+  border-radius: 24px;
+  background: rgb(10 24 17 / 0.88);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
+  box-shadow: var(--glass-raised-shadow);
+  color: var(--color-text);
+  text-align: start;
+}
+.squad-dialog::backdrop {
+  background: rgb(2 8 5 / 0.65);
+}
+.squad-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.squad-dialog h2 {
+  margin: 0;
+  font: 700 1.5rem / 1.1 var(--font-name);
+}
+.squad-close {
+  display: grid;
+  place-items: center;
+  inline-size: var(--target-size);
+  block-size: var(--target-size);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--glass-raised-border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+.squad-wheel {
+  display: grid;
+  place-items: center;
+  inline-size: 9rem;
+  block-size: 9rem;
+  margin-inline: auto;
+}
+.squad-wheel > * {
+  grid-area: 1 / 1;
+}
+.squad-wheel svg {
+  inline-size: 100%;
+  block-size: 100%;
+  rotate: -90deg;
+  fill: none;
+  stroke: rgb(255 255 255 / 0.14);
+  stroke-width: 14;
+}
+.squad-wheel circle[data-role] {
+  stroke: var(--role);
+}
+.squad-wheel b {
+  font: 700 2rem / 1 var(--font-name);
+  font-variant-numeric: tabular-nums;
+}
+/* In the drawer the list matters most, so the wheel steps back. */
+.drawer .squad-wheel {
+  inline-size: 6rem;
+  block-size: 6rem;
+}
+.drawer .squad-wheel b {
+  font-size: 1.5rem;
+}
+.squad-wheel small,
+.squad-rules small {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+.squad-rules {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.squad-rules li {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+}
+.squad-rules button {
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+.squad-rules button[aria-pressed="true"] {
+  border-color: var(--glass-raised-border);
+  background: rgb(255 255 255 / 0.1);
+}
+.squad-rules b {
+  font: 700 1.25rem / 1 var(--font-name);
+  font-variant-numeric: tabular-nums;
+}
+.squad-rules [data-met] b {
+  color: var(--color-accent);
+}
+.squad-caption {
+  min-block-size: 1.5em;
+  margin: var(--space-1) 0 0;
+  text-align: center;
+  font-weight: 600;
+}
+.squad-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.1);
+}
+[data-role="Batter"] {
+  --role: #ffd36b;
+}
+[data-role="Wicketkeeper"] {
+  --role: #7cc7ff;
+}
+[data-role="All-rounder"] {
+  --role: #c9a5ff;
+}
+[data-role="Bowler"] {
+  --role: #ff9d8a;
+}
+.squad-badge[data-role] {
+  background: var(--role);
+  color: #08140e;
+}
+[data-kind="Overseas"] {
+  --kind: #7cc7ff;
+}
+[data-kind="Uncapped Indians"] {
+  --kind: #ffd36b;
+}
+[data-kind="Auto-filled"] {
+  --kind: #c9a5ff;
+}
+.squad-chips button[data-role] {
+  --kind: var(--role);
+}
+.squad-team,
+.squad-empty {
+  display: grid;
+  gap: var(--space-3);
+}
+.squad-empty {
+  justify-items: center;
+  color: var(--color-text-muted);
+}
+.squad-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.squad-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--target-size);
+  margin: 0;
+  padding-inline: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--kind) 55%, transparent);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--kind);
+  font: 700 1rem var(--font-body);
+  cursor: pointer;
+}
+.squad-chips button[aria-pressed="true"] {
+  background: var(--kind);
+  color: #08140e;
+}
+.squad-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.squad-list li {
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.05);
+  transition:
+    border-color 0.25s,
+    background-color 0.25s;
+}
+.squad-list li[data-lit] {
+  border-color: #fff;
+  background: rgb(255 255 255 / 0.16);
+}
+.squad-list summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--target-size);
+  padding: var(--space-1) var(--space-3);
+  list-style: none;
+  cursor: pointer;
+}
+.squad-list summary::-webkit-details-marker {
+  display: none;
+}
+.squad-list details p {
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.squad-name {
+  flex: 1;
+  min-inline-size: 0;
+  font-weight: 600;
+}
+.squad-price {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.squad-marks {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+.squad-mark {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.6rem;
+  block-size: 1.6rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--kind) 18%, transparent);
+  color: var(--kind);
+}
+.squad-mark .squad-icon {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+/* A word on hover for anything drawn. Only where hover is real: on touch it sticks and covers what is below. */
+[data-tip] {
+  position: relative;
+}
+@media (hover: hover) {
+  [data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    z-index: 5;
+    inset-block-end: calc(100% + 0.35rem);
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid var(--glass-raised-border);
+    border-radius: 8px;
+    background: var(--color-surface-raised);
+    color: var(--color-text);
+    font: 600 0.8125rem / 1.3 var(--font-body);
+    white-space: nowrap;
+  }
+  .squad-list [data-tip]:first-child:hover::after,
+  .squad-chips [data-tip]:first-child:hover::after {
+    inset-inline: 0 auto;
+    translate: none;
+  }
+  .squad-marks [data-tip]:hover::after {
+    inset-inline: auto 0;
+    translate: none;
+  }
+  .squad-chips [data-tip]:hover::after {
+    inset-block: calc(100% + 0.35rem) auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="paused"]) .squad-dialog[open] {
+    animation: squad-rise 0.35s var(--motion-ease) backwards;
+  }
+  html:not([data-motion="paused"]) .squad-wheel circle {
+    animation: squad-fade 0.3s ease-out calc(var(--place) * 35ms) backwards;
+  }
+  html:not([data-motion="paused"]) .squad-list li {
+    animation: squad-rise 0.4s var(--motion-ease) backwards;
+  }
+  html:not([data-motion="paused"]) .squad-list li:nth-child(n + 3) {
+    animation-delay: 0.06s;
+  }
+  html:not([data-motion="paused"]) .squad-list li:nth-child(n + 6) {
+    animation-delay: 0.12s;
+  }
+}
+@keyframes squad-rise {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+@keyframes squad-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (forced-colors: active) {
+  .squad-dialog,
+  .squad-chips button,
+  .squad-rules button[aria-pressed="true"],
+  .squad-list li[data-lit] {
+    border: 2px solid Highlight;
+  }
+  .squad-wheel circle {
+    stroke: GrayText;
+  }
+  .squad-wheel circle[data-role] {
+    stroke: CanvasText;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .squad-dialog {
+    background: var(--color-surface-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

@@ -84,7 +84,7 @@ test.describe("Auction accessibility tree", () => {
       - dialog "Mumbai Indians":
         - heading "Mumbai Indians" [level=2]
         - button "Close"
-        - paragraph: No Cricketers yet.
+        - paragraph: No players yet
     `);
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();

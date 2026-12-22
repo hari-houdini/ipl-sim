@@ -265,48 +265,39 @@ describe("Franchise picker", () => {
   });
 });
 
-describe("the dock", () => {
-  /** Renders the picker with a Deadline and returns the dock. */
-  function dock(secondsLeft: number | null, youId = "p3", pick?: string) {
+describe("running out of time", () => {
+  it("says in words to Lock, so the dock's beat is not the only signal", () => {
     render(
       <FranchisePicker
         participants={PARTICIPANTS}
-        youId={youId}
+        youId="p3"
         isFinal={false}
-        remainingMs={secondsLeft === null ? null : secondsLeft * 1000}
+        remainingMs={8000}
         onLock={() => {}}
         onUnlock={() => {}}
       />,
     );
-    if (pick) fireEvent.click(screen.getByRole("radio", { name: new RegExp(`\\(${pick}\\)`) }));
-    return document.querySelector(".dock") as HTMLElement;
-  }
-
-  it("has the default colours until a Franchise is picked, then wears the picked one", () => {
-    expect(dock(90).hasAttribute("data-franchise")).toBe(false);
-    cleanup();
-    expect(dock(90, "p3", "DC").getAttribute("data-franchise")).toBe("DC");
-  });
-
-  it("wears the Locked Franchise's colours", () => {
-    expect(dock(90, "p2").getAttribute("data-franchise")).toBe("MI");
-  });
-
-  it("is calm early, then beats quickly and then very quickly if you have not Locked", () => {
-    expect(dock(90).getAttribute("data-pulse")).toBe("calm");
-    cleanup();
-    expect(dock(45).getAttribute("data-pulse")).toBe("quick");
-    cleanup();
-    expect(dock(8).getAttribute("data-pulse")).toBe("urgent");
-  });
-
-  it("stays calm once you have Locked, and has no Hurry tag", () => {
-    expect(dock(8, "p2").getAttribute("data-pulse")).toBe("calm");
-    expect(screen.queryByText(/hurry/i)).toBeNull();
-  });
-
-  it("says in words to Lock when time is short, so the beat is not the only signal", () => {
-    dock(8);
     expect(screen.getByText(/Lock a Franchise before time is up/)).toBeTruthy();
+  });
+});
+
+describe("after your own Lock", () => {
+  it("does not say someone else took the Franchise you chose and Locked", () => {
+    /** The picker as p3 sees it, holding nothing or Delhi Capitals. */
+    const picker = (franchise: string | null) => (
+      <FranchisePicker
+        participants={PARTICIPANTS.map((person) =>
+          person.id === "p3" ? { ...person, franchise, locked: franchise !== null } : person,
+        )}
+        youId="p3"
+        isFinal={false}
+        onLock={() => {}}
+        onUnlock={() => {}}
+      />
+    );
+    const view = render(picker(null));
+    fireEvent.click(screen.getByRole("radio", { name: /\(DC\)/ }));
+    view.rerender(picker("DC"));
+    expect(screen.queryByText(/Your choice was dropped/)).toBeNull();
   });
 });

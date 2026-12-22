@@ -382,10 +382,172 @@ a {
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
-.shell-notice {
-  flex-basis: 100%;
-  margin: 0;
+.shell-footer {
+  max-width: var(--app-width);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-4);
+}
+.shell-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
   font-size: var(--text-sm);
+}
+.shell-notice {
+  flex: 1 1 18rem;
+  max-inline-size: 70ch;
+  margin: 0;
+}
+.shell-takedown {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--target-size);
+  padding-inline: var(--space-6);
+  border: 1px solid var(--glass-raised-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
+.shell-takedown:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+/* While a game dock is on screen, the footer can scroll clear of it. */
+body:has(.dock) .shell-footer {
+  padding-block-end: var(--dock-room, 7rem);
+}
+
+/* Motion switch: 44 pixels high, a thumb slides under the active glyph. */
+.motion-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  place-items: center;
+  inline-size: 5.25rem;
+  block-size: var(--target-size);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--glass-raised-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-raised-bg);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.motion-thumb {
+  position: absolute;
+  inset-block: 3px;
+  inset-inline-start: 3px;
+  inline-size: calc(50% - 3px);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  transition: transform 0.45s cubic-bezier(0.34, 1.45, 0.5, 1);
+}
+.motion-glyph {
+  position: relative;
+  inline-size: 1.4rem;
+  block-size: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.motion-glyph-wave {
+  color: var(--color-on-accent);
+}
+.motion-switch[aria-pressed="true"] .motion-thumb {
+  transform: translateX(100%);
+  background: #fff;
+}
+.motion-switch[aria-pressed="true"] .motion-glyph-wave {
+  color: var(--color-text);
+}
+.motion-switch[aria-pressed="true"] .motion-glyph-pause {
+  color: #03140b;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="paused"]) .motion-glyph-wave path {
+    stroke-dasharray: 0.2 0.1;
+    animation: motion-flow 1.4s linear infinite;
+  }
+}
+@keyframes motion-flow {
+  to {
+    stroke-dashoffset: -0.3;
+  }
+}
+@media (forced-colors: active) {
+  .motion-switch,
+  .shell-takedown,
+  .tip {
+    border-color: CanvasText;
+  }
+  .motion-thumb {
+    background: Highlight;
+  }
+}
+
+/* Tooltip: shows on hover and keyboard focus, can be hovered, and Escape hides it (WCAG 1.4.13). */
+.tip-wrap {
+  position: relative;
+  display: inline-grid;
+}
+.tip {
+  position: absolute;
+  z-index: 30;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  display: grid;
+  gap: 0.15rem;
+  inline-size: max-content;
+  max-inline-size: min(16rem, calc(100vw - 2rem));
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--glass-raised-border);
+  border-radius: 12px;
+  background: var(--color-surface-raised);
+  box-shadow: var(--glass-raised-shadow);
+  color: var(--color-text);
+  font: 400 var(--text-sm) / 1.35 var(--font-body);
+  text-align: start;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.16s,
+    visibility 0s linear 0.16s;
+}
+.tip p {
+  margin: 0;
+}
+/* An invisible bridge so the pointer can travel from the control onto the tooltip without it closing. */
+.tip::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  block-size: 0.9rem;
+}
+.tip-below .tip {
+  inset-block-start: calc(100% + 0.5rem);
+  inset-inline: auto 0;
+  translate: none;
+}
+.tip-below .tip::before {
+  inset-block-end: 100%;
+}
+.tip-above .tip {
+  inset-block-end: calc(100% + 0.5rem);
+}
+.tip-above .tip::before {
+  inset-block-start: 100%;
+}
+.tip-wrap:not([data-dismissed]):hover .tip,
+.tip-wrap:not([data-dismissed]):has(:focus-visible) .tip {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
 }
 .shell-main {
   padding: var(--space-4);
@@ -824,9 +986,6 @@ html[data-motion="paused"] .live::after {
 }
 
 /* Stage pattern: advance control, waiting message and Deadline countdown. */
-.advance {
-  margin-top: var(--space-4);
-}
 .clock {
   margin: 0 0 var(--space-3);
   font: 700 var(--text-xl) / 1 var(--font-name);
@@ -1416,13 +1575,6 @@ html[data-motion="paused"] .live::after {
 .lobby-actions .button {
   inline-size: 100%;
 }
-.lobby-actions .advance {
-  display: grid;
-  gap: var(--space-2);
-}
-.lobby-actions .advance p {
-  margin: 0;
-}
 
 /* The invite: a plate of cells for the code (decoration; a screen reader hears the spelled-out text), then the buttons and the full link. */
 .code-plate {
@@ -1556,44 +1708,34 @@ html {
     gap: var(--space-6);
   }
 }
-.plaque[data-franchise="CSK"],
-.dock[data-franchise="CSK"] {
+.plaque[data-franchise="CSK"] {
   --tint: var(--accent-csk);
 }
-.plaque[data-franchise="MI"],
-.dock[data-franchise="MI"] {
+.plaque[data-franchise="MI"] {
   --tint: var(--accent-mi);
 }
-.plaque[data-franchise="RCB"],
-.dock[data-franchise="RCB"] {
+.plaque[data-franchise="RCB"] {
   --tint: var(--accent-rcb);
 }
-.plaque[data-franchise="KKR"],
-.dock[data-franchise="KKR"] {
+.plaque[data-franchise="KKR"] {
   --tint: var(--accent-kkr);
 }
-.plaque[data-franchise="DC"],
-.dock[data-franchise="DC"] {
+.plaque[data-franchise="DC"] {
   --tint: var(--accent-dc);
 }
-.plaque[data-franchise="PBKS"],
-.dock[data-franchise="PBKS"] {
+.plaque[data-franchise="PBKS"] {
   --tint: var(--accent-pbks);
 }
-.plaque[data-franchise="RR"],
-.dock[data-franchise="RR"] {
+.plaque[data-franchise="RR"] {
   --tint: var(--accent-rr);
 }
-.plaque[data-franchise="SRH"],
-.dock[data-franchise="SRH"] {
+.plaque[data-franchise="SRH"] {
   --tint: var(--accent-srh);
 }
-.plaque[data-franchise="GT"],
-.dock[data-franchise="GT"] {
+.plaque[data-franchise="GT"] {
   --tint: var(--accent-gt);
 }
-.plaque[data-franchise="LSG"],
-.dock[data-franchise="LSG"] {
+.plaque[data-franchise="LSG"] {
   --tint: var(--accent-lsg);
 }
 .tile {
@@ -1741,97 +1883,306 @@ html {
   margin: var(--space-3) 0 0;
   color: var(--color-link);
 }
-.dock {
-  --tint: var(--color-accent);
-  --beat: 0s;
-  position: fixed;
-  inset-inline: var(--space-3);
-  inset-block-end: var(--space-3);
-  z-index: 6;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-  max-inline-size: 36rem;
-  margin-inline: auto;
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-6);
-  border: 1px solid color-mix(in srgb, var(--tint) 55%, rgb(255 255 255 / 0.2));
-  border-radius: 28px;
-  background: color-mix(in srgb, var(--color-surface-raised) 94%, transparent);
-  box-shadow:
-    0 18px 40px -14px #000,
-    inset 0 1px 0 rgb(255 255 255 / 0.22);
+/* The game dock ("Triad"): a pane for the next step and the stage's button, the ring clock in a round pane, and a pane
+   for Invite and People, all one height and one gap apart, in the colour of the Franchise you picked. Without a clock the
+   two sides join into one pane. */
+:root {
+  --dock-room: 7rem;
 }
-@supports (backdrop-filter: blur(1px)) and (background: color-mix(in srgb, red, blue)) {
-  .dock {
-    background:
-      linear-gradient(120deg, color-mix(in srgb, var(--tint) 22%, transparent), transparent 70%),
-      rgb(5 11 8 / 0.74);
-    -webkit-backdrop-filter: blur(20px) saturate(1.6);
-    backdrop-filter: blur(20px) saturate(1.6);
-  }
+.dock {
+  /* Sizes are in pixels so that enlarged text grows the icons, not the bar off the screen. */
+  --bc: 48px; /* every round button */
+  --pad: 10px; /* between a button and the edge of its pane */
+  --gap: 8px; /* between buttons, and between panes */
+  --h: calc(var(--bc) + 2 * var(--pad) + 2px); /* every pane */
+  --beat: 0s;
+  /* The mid tone, so that even a navy team colours the panes. */
+  --theme: color-mix(in srgb, var(--team-mid, #12301f) 46%, #050b08);
+  --tint: var(--team-lit, var(--color-accent));
+  --edge: color-mix(in srgb, var(--tint) 70%, rgb(255 255 255 / 0.2));
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+  inline-size: fit-content;
+  margin-inline: auto;
 }
 .dock[data-pulse="quick"] {
   --beat: 1s;
+  --tint: #ffb020;
 }
 .dock[data-pulse="urgent"] {
   --beat: 0.45s;
+  --tint: #ff6b5e;
 }
-.dock .countdown {
+.dock-pane {
   display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+  block-size: var(--h);
+  border-radius: var(--radius-pill);
+}
+.dock[data-clock] .dock-pane {
+  position: relative;
+}
+.dock[data-clock] .dock-before,
+.dock[data-clock] .dock-after {
+  padding-inline: var(--pad);
+}
+.dock .dock-pane:empty {
+  display: none;
+}
+.dock-slot {
+  display: contents;
+}
+.dock-clockwrap {
+  inline-size: var(--h);
+}
+.dock:not([data-clock]) {
+  block-size: var(--h);
+  padding-inline: var(--pad);
+  border-radius: var(--radius-pill);
+}
+.dock:not([data-clock]) .dock-pane {
+  display: contents;
+}
+/* The glass is a layer behind each pane, so the buttons and panels inside can still blur the page. */
+.dock[data-clock] .dock-pane::before,
+.dock:not([data-clock])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid var(--edge);
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--theme) 92%, transparent);
+  box-shadow:
+    0 18px 40px -14px #000,
+    inset 0 1px 0 rgb(255 255 255 / 0.22);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  transition:
+    background-color 0.45s,
+    border-color 0.45s;
+}
+
+.dock-orb,
+.dock .fab {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--bc);
+  block-size: var(--bc);
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.3);
+  box-shadow: none;
+  color: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  cursor: pointer;
+  transition:
+    background-color 0.3s,
+    transform 0.3s var(--motion-ease);
+}
+.dock-orb:active {
+  transform: scale(0.92);
+}
+.dock .orb-icon,
+.dock .hourglass {
+  inline-size: 1.4rem;
+  block-size: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.advance-go:not([aria-disabled="true"]),
+.lock-go:not(:disabled) {
+  border: 2px solid var(--tint);
+  background: var(--team, var(--color-accent));
+  color: var(--team-ink, var(--color-on-accent));
+}
+.advance-go[aria-disabled="true"],
+.lock-go:disabled {
+  cursor: default;
+}
+.advance-go[aria-disabled="true"],
+.lock-go:disabled,
+.advance-wait {
+  color: rgb(255 255 255 / 0.7);
+}
+.advance-wait {
+  border-style: dashed;
+  cursor: default;
+}
+.orb-ring {
+  position: absolute;
+  inset: -5px;
+  inline-size: calc(100% + 10px);
+  block-size: calc(100% + 10px);
+  rotate: -90deg;
+  fill: none;
+  stroke: var(--tint);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.orb-ring circle {
+  transition: stroke-dashoffset 0.7s var(--motion-ease);
+}
+
+/* The ring clock. */
+.dock-clock {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--h) - 8px);
+  block-size: calc(var(--h) - 8px);
+  border-radius: 50%;
+}
+.dock-clock > svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  rotate: -90deg;
+  fill: none;
+  stroke-width: 5;
+}
+.ring-track {
+  stroke: rgb(255 255 255 / 0.18);
+}
+.ring-fill {
+  stroke: var(--tint);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear;
+}
+.dock-mark {
+  display: grid;
+  place-items: center;
+  inline-size: 74%;
+  block-size: 74%;
+  border-radius: 50%;
+  font: 700 var(--text-sm) / 1 var(--font-name);
+  letter-spacing: 0.04em;
+}
+.dock[data-franchise] .dock-mark {
+  background: var(--team);
+  color: var(--team-ink);
 }
 .dock .countdown p {
   margin: 0;
 }
-.dock .clock {
+.dock .countdown .clock {
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
-.dock[data-pulse="quick"] .clock,
-.dock[data-pulse="urgent"] .clock {
-  color: color-mix(in srgb, var(--tint) 60%, #fff);
-  animation: heartbeat var(--beat) ease-in-out infinite;
+/* The clock's tooltip holds the milestones a screen reader hears, so it fades without leaving the page. */
+.dock .dock-clockwrap > .tip {
+  visibility: visible;
+  pointer-events: none;
+}
+.dock .dock-clockwrap:is(:hover, :focus-within) > .tip {
+  pointer-events: auto;
+}
+.dock-before .tip {
+  inset-inline-start: 0;
+  translate: none;
+}
+
+.dock-warning {
+  position: fixed;
+  inset-inline: var(--space-3);
+  inset-block-end: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  z-index: 6;
+  inline-size: fit-content;
+  margin: 0 auto;
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid #ffb020;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* The narrowest phones (320px): tighter panes, still 44px targets. */
+@media (max-width: 23rem) {
+  .dock {
+    --bc: 44px;
+    --pad: 6px;
+    --gap: 4px;
+  }
+}
+/* On phones the panels span the screen above the dock, so they can never run off an edge. */
+@media (max-width: 36rem) {
+  .dock .fab-panel,
+  .dock .fab-people {
+    position: fixed;
+    inset-inline: auto var(--space-4);
+    inset-block-end: calc(var(--dock-room) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="paused"]) .dock[data-pulse="quick"] .dock-clock,
+  html:not([data-motion="paused"]) .dock[data-pulse="urgent"] .dock-clock {
+    animation: heartbeat var(--beat) ease-in-out infinite;
+  }
+  html:not([data-motion="paused"]) .advance-go:not([aria-disabled="true"])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--tint);
+    border-radius: 50%;
+    animation: dock-breathe 2.4s var(--motion-ease) infinite;
+    pointer-events: none;
+  }
+  html:not([data-motion="paused"]) .advance-wait .orb-icon {
+    animation: dock-turn 3.2s var(--motion-ease) infinite;
+  }
 }
 @keyframes heartbeat {
   0%,
+  40%,
   100% {
     transform: scale(1);
   }
   20% {
-    transform: scale(1.14);
-  }
-  40% {
-    transform: scale(1);
-  }
-  60% {
     transform: scale(1.08);
   }
 }
-.dock-message {
-  flex: 1 1 9rem;
-  margin: 0;
-  font-family: var(--font-read);
+@keyframes dock-breathe {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  70%,
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
 }
-.dock .button {
-  margin-inline-start: auto;
-  background: var(--tint);
-  color: var(--color-on-accent);
-}
-.dock .button:disabled {
-  background: none;
-  border-color: var(--color-border);
-  color: var(--color-text-muted);
-}
-.dock .button-quiet {
-  background: none;
-  border-color: var(--color-border);
-  color: var(--color-link);
+@keyframes dock-turn {
+  0%,
+  60% {
+    transform: rotate(0);
+  }
+  100% {
+    transform: rotate(180deg);
+  }
 }
 @media (forced-colors: active) {
-  .plaque,
-  .dock {
+  .plaque {
     backdrop-filter: none;
     background: Canvas;
     border-color: CanvasText;
@@ -1845,107 +2196,45 @@ html {
     background: Canvas;
     color: CanvasText;
   }
+  .dock[data-clock] .dock-pane::before,
+  .dock:not([data-clock])::before,
+  .dock-orb,
+  .dock .fab {
+    border-color: CanvasText;
+  }
+  .ring-fill,
+  .orb-ring {
+    stroke: Highlight;
+  }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .plaque,
-  .dock {
+  .plaque {
     background: var(--color-surface-raised);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+  .dock[data-clock] .dock-pane::before,
+  .dock:not([data-clock])::before {
+    background: var(--theme);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
-/* Not wrapped in :where(), so this beats the beat rules above, which are more specific. */
-html[data-motion="paused"] .dock .clock,
+/* Not wrapped in :where(), so this beats the animation rules above, which are more specific. */
 :where(html[data-motion="paused"]) .plaque::after {
   animation: none;
 }
 
-/* While the floating dock is showing, leave room under the page so nothing is stuck behind it. */
-.lobby-docked {
-  padding-block-end: 8rem;
-}
-
-/* Floating buttons ("Speed dial"): a people button with a small invite button beside it, bottom right. The people open
-   upwards as name chips beside round avatars; the invite opens as a glass card. Closed panels are inert and invisible. */
+/* Floating buttons ("Speed dial"): Invite and People sit in the dock. The people open upwards as name chips beside round
+   avatars; the invite opens as a glass card. Closed panels are inert and invisible. */
 .lobby-fabs {
   --fab-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --fab-spring: cubic-bezier(0.34, 1.45, 0.5, 1);
   --fab-gold: #ffd36b;
-  position: fixed;
-  inset-inline-end: var(--space-4);
-  inset-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
-  z-index: 7;
-  display: grid;
-  justify-items: end;
-}
-/* While the Franchise dock is showing the buttons sit above it. */
-.lobby-docked .lobby-fabs {
-  inset-block-end: calc(7rem + env(safe-area-inset-bottom, 0px));
-}
-/* On phones the dock wraps onto two lines, so the buttons rise higher. */
-@media (max-width: 36rem) {
-  .lobby-docked .lobby-fabs {
-    inset-block-end: calc(10.5rem + env(safe-area-inset-bottom, 0px));
-  }
+  display: contents;
 }
 .fab-buttons {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.fab {
-  position: relative;
-  display: grid;
-  place-items: center;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--glass-raised-border);
-  border-radius: 50%;
-  background: var(--glass-raised-bg);
-  -webkit-backdrop-filter: var(--glass-raised-filter);
-  backdrop-filter: var(--glass-raised-filter);
-  box-shadow: var(--glass-raised-shadow);
-  color: var(--color-text);
-  cursor: pointer;
-  transition: transform 0.3s var(--fab-spring);
-}
-.fab:active {
-  transform: scale(0.94);
-}
-.fab-small {
-  inline-size: 3rem;
-  block-size: 3rem;
-}
-.fab-main {
-  inline-size: 3.75rem;
-  block-size: 3.75rem;
-  border-color: rgb(255 255 255 / 0.3);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-.fab-main::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border: 2px solid var(--color-accent);
-  border-radius: inherit;
-  animation: fab-ping 2.8s var(--fab-ease) infinite;
-  pointer-events: none;
-}
-.fab-main[aria-expanded="true"]::before {
-  animation: none;
-  opacity: 0;
-}
-@keyframes fab-ping {
-  0% {
-    transform: scale(1);
-    opacity: 0.7;
-  }
-  70%,
-  100% {
-    transform: scale(1.55);
-    opacity: 0;
-  }
+  display: contents;
 }
 .fab-icon {
   display: grid;
@@ -2089,6 +2378,7 @@ html[data-motion="paused"] .dock .clock,
   padding-inline-end: var(--space-4);
 }
 .fab-name {
+  white-space: nowrap;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -2218,7 +2508,6 @@ html[data-motion="paused"] .dock .clock,
     transform: scale(1);
   }
 }
-:where(html[data-motion="paused"]) .fab-main::before,
 :where(html[data-motion="paused"]) .crown,
 :where(html[data-motion="paused"]) .crown::after {
   animation: none;

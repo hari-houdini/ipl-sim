@@ -54,10 +54,16 @@ test.describe("Franchise selection accessibility tree", () => {
               - radio "Lucknow Super Giants (LSG)"
               - text: Lucknow Super Giants (LSG)
           - status
-          - paragraph: Time left
-          - status
-          - paragraph: You haven't chosen a Franchise yet.
-          - button "Lock Franchise" [disabled]
+    `);
+    await expect(page.getByRole("region", { name: "Game controls" })).toMatchAriaSnapshot(`
+      - region "Game controls":
+        - button "Advance to Auction" [disabled]
+        - button "Lock Franchise" [disabled]
+        - group "Time left"
+        - paragraph: Time left
+        - status
+        - button "Invite friends"
+        - button "People, 1 in the Lobby"
     `);
   });
 
@@ -102,10 +108,16 @@ test.describe("Franchise selection accessibility tree", () => {
               - radio "Lucknow Super Giants (LSG)"
               - text: Lucknow Super Giants (LSG)
           - status
-          - paragraph: Time left
-          - status
-          - paragraph: You picked Mumbai Indians. Lock it so nobody else can take it.
-          - button "Lock Franchise"
+    `);
+    await expect(page.getByRole("region", { name: "Game controls" })).toMatchAriaSnapshot(`
+      - region "Game controls":
+        - button "Advance to Auction" [disabled]
+        - button "Lock Franchise"
+        - group "Time left"
+        - paragraph: Time left
+        - status
+        - button "Invite friends"
+        - button "People, 1 in the Lobby"
     `);
   });
 
@@ -120,9 +132,6 @@ test.describe("Franchise selection accessibility tree", () => {
         - paragraph
         - paragraph: /http.*/
         - paragraph: Standard timing. 1 of 10 places taken.
-        - button "Advance to Auction" [disabled]
-        - paragraph: "Next: Auction"
-        - paragraph: Waiting for Hari to Lock a Franchise, or for the Deadline to pass.
         - button "Leave Lobby"
     `);
   });

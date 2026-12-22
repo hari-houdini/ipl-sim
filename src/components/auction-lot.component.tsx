@@ -6,7 +6,7 @@ import {
   SQUAD_SIZE,
 } from "../server/protocol/auction-rules.const";
 import type { AuctionView, Snapshot } from "../server/protocol/protocol.schema";
-import { LeftList, SoldList, SquadByRole } from "./auction-drawers.component";
+import { LeftList, SoldList } from "./auction-drawers.component";
 import AuctionRail, { type DrawerSpec, franchiseName, Glyph, Pips } from "./auction-rail.component";
 import AuctionStage from "./auction-stage.component";
 import {
@@ -21,6 +21,7 @@ import { bidBlockReason } from "./bid-rule.service";
 import { useCountdown } from "./countdown.service";
 import Drawer from "./drawer.component";
 import { formatLakh } from "./money.service";
+import SquadTeam from "./squad-team.component";
 
 /** The inputs the Auction Lot accepts. */
 interface AuctionLotProps {
@@ -223,7 +224,7 @@ export default function AuctionLot({
       >
         {drawer?.kind === "sold" ? <SoldList entries={sold} /> : null}
         {drawer?.kind === "left" ? <LeftList upcoming={auction.upcoming} leftCount={left} /> : null}
-        {drawerPerson ? <SquadByRole person={drawerPerson} /> : null}
+        {drawerPerson ? <SquadTeam key={drawerPerson.id} squad={drawerPerson.squad} /> : null}
       </Drawer>
     </div>
   );

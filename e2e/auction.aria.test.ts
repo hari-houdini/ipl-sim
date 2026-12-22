@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+import type { Snapshot } from "../src/server/protocol/protocol.schema";
 import { openLobbyAsAdmin, startAuction } from "./lobby.harness";
 
 /** Long enough for a browser test that waits out a Lot's clock. */
@@ -9,6 +10,22 @@ const OPEN_WAIT_MS = 10_000;
 const SOLD_WAIT_MS = 20_000;
 /** Long enough for a Lot nobody bids on to close. */
 const UNSOLD_WAIT_MS = 40_000;
+
+/**
+ * Changes what the mock game tells this page, to show states that take a whole Auction to reach.
+ *
+ * @param page - The page whose replies are changed.
+ * @param change - Edits the Lobby as the page is about to see it.
+ */
+async function showLobbyAs(page: Page, change: (snapshot: Snapshot) => void) {
+  await page.route("**/mock/*/connect*", async (route) => {
+    // Without the sequence number the game answers with the whole Lobby rather than just the news.
+    const response = await route.fetch({ url: route.request().url().split("?")[0] });
+    const reply = await response.json();
+    change(reply.snapshot);
+    await route.fulfill({ response, json: reply });
+  });
+}
 
 test.describe("Auction accessibility tree", () => {
   test("the preview: the Lot, no top bid yet, and a Bid button that says why it waits", async ({
@@ -203,5 +220,56 @@ test.describe("Auction accessibility tree", () => {
           - strong: No sale
         - paragraph: Goes to the Unsold pool
     `);
+  });
+
+  test("the end of the Auction: the totals in words, and who moves on", async ({
+    browser,
+    page,
+  }) => {
+    await openLobbyAsAdmin(page);
+    await startAuction(browser, page);
+    await showLobbyAs(page, (snapshot) =>
+      Object.assign(snapshot.auction ?? {}, { lot: null, lastResult: null, finished: true }),
+    );
+    await expect(page.getByRole("region", { name: "Auction complete" })).toMatchAriaSnapshot(`
+      - region "Auction complete":
+        - heading "Auction Complete" [level=3]
+        - list "Totals":
+          - listitem: 0 Sold
+          - listitem: /\\d+ Unsold/
+        - paragraph:
+          - text: Total spent
+          - strong: ₹0 lakh
+        - paragraph: All Lots are done. Waiting for Hari (Admin) to move on.
+    `);
+    await expect(page.getByText("Auction over")).toBeVisible();
+  });
+
+  test("with no Lot on the block: waiting, in words", async ({ browser, page }) => {
+    await openLobbyAsAdmin(page);
+    await startAuction(browser, page);
+    await showLobbyAs(page, (snapshot) =>
+      Object.assign(snapshot.auction ?? {}, { lot: null, lastResult: null, finished: false }),
+    );
+    await expect(page.getByText("Next Lot coming up")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Current Lot" })).toMatchAriaSnapshot(`
+      - region "Current Lot":
+        - heading "Waiting for the first Lot" [level=3]
+        - list "Facts"
+        - paragraph
+        - paragraph: Waiting for the first Lot.
+    `);
+  });
+
+  test("out of the Auction: the reason in words, and no Bid button", async ({ browser, page }) => {
+    await openLobbyAsAdmin(page);
+    await startAuction(browser, page);
+    await showLobbyAs(page, (snapshot) => {
+      for (const person of snapshot.participants) person.purseLakh = 0;
+    });
+    await expect(page.locator(".auction-main")).toMatchAriaSnapshot(`
+      - text: "You are out of this Auction. Your Purse is empty: ₹0 lakh left, below the cheapest Base Price. You can keep watching every bid."
+    `);
+    await expect(page.getByRole("button", { name: /^Bid / })).toHaveCount(0);
   });
 });

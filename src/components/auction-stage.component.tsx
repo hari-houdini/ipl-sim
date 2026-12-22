@@ -8,7 +8,13 @@ import type {
   ParticipantView,
 } from "../server/protocol/protocol.schema";
 import { TeamChip } from "./auction-drawers.component";
-import { type ClockAnchor, type StageMode, soldEntries } from "./auction-stage.service";
+import {
+  type ClockAnchor,
+  isBidWar,
+  type StageMode,
+  soldEntries,
+  useFreshBid,
+} from "./auction-stage.service";
 import { LOT_MILESTONES } from "./auction-text.const";
 import DeadlineCountdown from "./deadline-countdown.component";
 import { formatLakh } from "./money.service";
@@ -103,6 +109,8 @@ export default function AuctionStage({
   const previewing = (opensIn ?? 0) > 0;
   const you = participants.find((person) => person.id === youId);
   const set = lot?.set;
+  const war = lot !== null && isBidWar(lot.currentBidLakh, lot.cricketer.basePriceLakh);
+  const freshBid = useFreshBid(lot?.lot ?? null, lot?.currentBidLakh ?? null);
   const sash = mode in SASH_WORDS ? SASH_WORDS[mode as keyof typeof SASH_WORDS] : null;
   return (
     <section
@@ -110,6 +118,7 @@ export default function AuctionStage({
       data-franchise={leader?.franchise ?? undefined}
       data-mode={mode}
       data-previewing={previewing && live ? "" : undefined}
+      data-war={war && live ? "" : undefined}
       aria-label={done ? "Auction complete" : "Current Lot"}
     >
       <div className="stage-poster">
@@ -128,6 +137,10 @@ export default function AuctionStage({
             }
           />
         </div>
+        {live && freshBid !== null ? (
+          // Keyed on the price, so each new top bid starts the sweep again.
+          <span className="stage-sweep" aria-hidden="true" key={freshBid} />
+        ) : null}
         {sash ? (
           <span className="sash" aria-hidden="true" key={mode}>
             {sash}

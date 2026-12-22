@@ -91,7 +91,7 @@ describe("shell", () => {
     expect(css).toMatch(/\.shell-main\s*\{[^}]*margin:\s*0 auto/);
   });
 
-  it("offers a Pause motion toggle that is separate from announcements", async () => {
+  it("offers a Pause motion toggle, and nothing to pause announcements", async () => {
     const { doc } = await load("/");
     const toggle = doc.querySelector("[data-motion-toggle]");
     expect(toggle?.tagName).toBe("BUTTON");

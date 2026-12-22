@@ -98,7 +98,6 @@ export default function LobbyScreen({
   const [offline, setOffline] = useState(false);
   const [gone, setGone] = useState<GoneReason | null>(null);
   const [announcement, setAnnouncement] = useState("");
-  const [paused, setPaused] = useState(false);
   const [problem, setProblem] = useState<FriendlyMessage | null>(null);
   const [joinName, setJoinName] = useState("");
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
@@ -266,20 +265,8 @@ export default function LobbyScreen({
       <div className="lobby-main">
         {offline ? <p className="muted">Reconnecting…</p> : null}
         <p role="status" className="visually-hidden">
-          {paused ? "" : announcement}
+          {announcement}
         </p>
-        {snapshot.phase === "auction" ? (
-          <p>
-            <button
-              type="button"
-              className="button button-quiet"
-              aria-pressed={paused}
-              onClick={() => setPaused(!paused)}
-            >
-              {paused ? "Resume announcements" : "Pause announcements"}
-            </button>
-          </p>
-        ) : null}
         {problem ? <Alert message={problem} /> : null}
         {!me ? (
           started ? (

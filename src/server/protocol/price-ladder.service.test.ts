@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextBidLakh } from "./price-ladder.engine";
+import { nextBidLakh } from "./price-ladder.service";
 
 describe("the price ladder", () => {
   it("opens at the Base Price", () => {

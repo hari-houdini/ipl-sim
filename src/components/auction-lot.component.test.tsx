@@ -342,6 +342,66 @@ describe("the clock bar", () => {
   });
 });
 
+describe("a new top bid", () => {
+  /** The first top bid on the test Lot: its Base Price, in lakh. */
+  const FIRST_BID_LAKH = 200;
+  /** How much each further bid adds at that price, in lakh. */
+  const BID_STEP_LAKH = 25;
+  /** The props every render below shares. */
+  const props = {
+    serverNow: 5000,
+    participants: PEOPLE,
+    youId: "p1",
+    onBid: vi.fn(),
+    now: () => 0,
+    tickMs: 1000,
+  };
+
+  /**
+   * Builds the Auction with a given number of bids on the Lot.
+   *
+   * @param bids - How many bids have landed.
+   * @returns The Auction view.
+   */
+  function withBids(bids: number) {
+    const top = bids === 0 ? null : FIRST_BID_LAKH + (bids - 1) * BID_STEP_LAKH;
+    const lot = { ...LOT, currentBidLakh: top, leaderId: bids === 0 ? null : "p2" };
+    return { lot, lotsDone: 1, lotsTotal: 24, finished: false, upcoming: [], lastResult: null };
+  }
+
+  /** The light sweep now on the stage, if any. */
+  const sweep = () => document.querySelector(".stage-sweep");
+  /** The stage showing the Lot. */
+  const stage = () => screen.getByRole("region", { name: "Current Lot" });
+
+  it("sends a fresh sweep across the stage each time, and clears it afterwards", () => {
+    vi.useFakeTimers();
+    const view = render(<AuctionLot auction={withBids(0)} {...props} />);
+    view.rerender(<AuctionLot auction={withBids(1)} {...props} />);
+    const first = sweep();
+    expect(first).toBeTruthy();
+    view.rerender(<AuctionLot auction={withBids(2)} {...props} />);
+    expect(sweep()).toBeTruthy();
+    expect(sweep()).not.toBe(first);
+    act(() => vi.advanceTimersByTime(2000));
+    expect(sweep()).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("sends none for a bid that was already there when the screen opened", () => {
+    render(<AuctionLot auction={withBids(2)} {...props} />);
+    expect(sweep()).toBeNull();
+  });
+
+  it("is a bid war from the fourth bid, even when a screen never saw the earlier ones", () => {
+    render(<AuctionLot auction={withBids(3)} {...props} />);
+    expect(stage().hasAttribute("data-war")).toBe(false);
+    cleanup();
+    render(<AuctionLot auction={withBids(4)} {...props} />);
+    expect(stage().hasAttribute("data-war")).toBe(true);
+  });
+});
+
 describe("the end of the Auction", () => {
   it("fills the same stage with the totals and who the Lobby is waiting for", () => {
     show({ finished: true, people: [{ ...PEOPLE[0], squad: [BOUGHT] }, PEOPLE[1]] });

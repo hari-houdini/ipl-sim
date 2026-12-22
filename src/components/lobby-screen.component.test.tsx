@@ -582,20 +582,14 @@ describe("the Auction", () => {
     expect(screen.getByRole("button", { name: /^Bid/ }).getAttribute("aria-disabled")).toBeNull();
   });
 
-  it("announces each bid and sale politely, and stays silent while paused", async () => {
+  it("announces each bid and sale politely, with no pause button", async () => {
     const { hub, clock } = inAuction("ann");
     await screen.findByText(/Bidding opens in/);
     clock.advance(3000);
     hub.send("ABC234", "host", { type: "bid", lot: 1, amountLakh: nextPrice(hub) });
     await waitFor(() => expect(announced()).toMatch(/Hari bid/));
-    fireEvent.click(screen.getByRole("button", { name: "Pause announcements" }));
-    expect(
-      screen.getByRole("button", { name: "Resume announcements" }).getAttribute("aria-pressed"),
-    ).toBe("true");
-    expect(announced()).not.toMatch(/Hari bid/);
+    expect(screen.queryByRole("button", { name: /announcements/i })).toBeNull();
     clock.advance(8000);
-    await screen.findByText(/Lot 2 of/);
-    fireEvent.click(screen.getByRole("button", { name: "Resume announcements" }));
     await waitFor(() => expect(announced()).toMatch(/Hari bought .* for /));
   });
 

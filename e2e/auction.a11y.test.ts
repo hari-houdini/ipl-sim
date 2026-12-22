@@ -18,6 +18,13 @@ async function failures(page: Page): Promise<string[]> {
   return result.violations.map((violation) => violation.id);
 }
 
+/** The root text size that doubles every rem on the page. */
+const ZOOMED_TEXT = "200%";
+/** A common small phone, where doubled text has the least room. */
+const SMALL_PHONE_WIDTH = 375;
+/** A tablet held upright whose Bid button reaches the foot of the screen, where the dock floats. */
+const TABLET = { width: 768, height: 780 };
+
 test.describe("Auction accessibility", () => {
   test("passes WCAG 2.2 AA while bidding, with a drawer open, on a phone and a laptop", async ({
     browser,
@@ -76,6 +83,61 @@ test.describe("Auction accessibility", () => {
       await friend.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
   });
+
+  test("the game dock does not cover the Bid button on a tablet", async ({ browser, page }) => {
+    await openLobbyAsAdmin(page);
+    await startAuction(browser, page);
+    await expect(page.getByText(/Bidding is open/)).toBeVisible({ timeout: 10_000 });
+    await page.setViewportSize(TABLET);
+    // Starting the Auction left the page scrolled; the first view is the one that matters.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const bid = await page.getByRole("button", { name: /^Bid/ }).boundingBox();
+    // The Admin's dock is the widest during a Lot.
+    const buttons = page.getByRole("region", { name: "Game controls" }).getByRole("button");
+    const docked = await buttons.filter({ visible: true }).all();
+    expect(bid).not.toBeNull();
+    expect(docked.length).toBeGreaterThan(0);
+    for (const button of docked) {
+      const box = await button.boundingBox();
+      const apart =
+        !bid ||
+        !box ||
+        box.x >= bid.x + bid.width ||
+        box.x + box.width <= bid.x ||
+        box.y >= bid.y + bid.height ||
+        box.y + box.height <= bid.y;
+      expect(apart).toBe(true);
+    }
+  });
+
+  for (const width of [SMALL_PHONE_WIDTH, MIN_REFLOW_WIDTH]) {
+    test(`text at 200% at ${width} pixels loses nothing off the side`, async ({
+      browser,
+      page,
+    }) => {
+      await openLobbyAsAdmin(page);
+      const friend = await startAuction(browser, page);
+      await friend.setViewportSize({ width, height: REVIEW_HEIGHT });
+      await expect(friend.getByText(/Bidding is open/)).toBeVisible({ timeout: 10_000 });
+      await friend.evaluate((size) => {
+        document.documentElement.style.fontSize = size;
+      }, ZOOMED_TEXT);
+      const overflowing = await friend.evaluate(() =>
+        Array.from(document.querySelectorAll(".auction *"))
+          .filter((element) => !element.closest(".visually-hidden, [aria-hidden='true']"))
+          .filter((element) => element.getBoundingClientRect().right > window.innerWidth)
+          .map((element) => element.getAttribute("class") ?? element.tagName),
+      );
+      expect(overflowing).toEqual([]);
+      // The line under the price grows with its words instead of cutting them.
+      await friend.getByRole("button", { name: /^Bid/ }).click();
+      await expect(friend.getByText("You lead.")).toBeVisible();
+      const spilled = await friend
+        .locator(".stage-lower")
+        .evaluate((line) => line.scrollHeight - line.clientHeight);
+      expect(spilled).toBeLessThanOrEqual(0);
+    });
+  }
 
   test("under reduced motion nothing loops and the clock is a still bar", async ({ browser }) => {
     const context = await browser.newContext({ reducedMotion: "reduce" });

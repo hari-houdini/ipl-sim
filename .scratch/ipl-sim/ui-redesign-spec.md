@@ -23,7 +23,7 @@ The result must be screen-reader friendly, mobile first, usable at every viewpor
 2. As a Participant on a large monitor, I want the app to stay at a comfortable width, so that nothing is stretched or lost in empty space.
 3. As a Participant using a screen reader, I want every screen to have a clear heading structure, landmarks and labelled controls, so that I can find my way without sight.
 4. As a Participant using a screen reader, I want changes such as bids, sales and results announced politely and in a sensible order, so that I hear what matters without being flooded.
-5. As a Participant using a screen reader, I want to pause the announcements, so that I can read at my own pace.
+5. (Removed on 2026-12-22: there is no button to pause announcements.)
 6. As a keyboard-only Participant, I want a visible focus indicator that is never hidden behind a sticky bar, so that I always know where I am.
 7. As a keyboard-only Participant, I want every action to be reachable and operable without a mouse or dragging, so that I can play every Phase.
 8. As a Participant who is sensitive to motion, I want animation to follow my system setting, so that I am not made uncomfortable.

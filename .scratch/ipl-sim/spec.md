@@ -119,7 +119,7 @@ Every Phase is a race against time through Deadlines, but only the Admin can mov
 83. As a phone user, I want a mobile-first layout that widens into side-by-side panels on a desktop, so that it works wherever I play.
 84. As a Participant, I want a dark-only interface, so that it is comfortable in the evening.
 85. As a keyboard user, I want every action reachable and visibly focused, so that I do not need a mouse.
-86. As a screen reader user, I want live updates announced politely and the option to pause announcements, so that I can keep up without being flooded.
+86. As a screen reader user, I want live updates announced politely, so that I can keep up without being flooded. (A button to pause announcements was removed on 2026-12-22.)
 87. As a Participant who is motion sensitive, I want animations replaced by static state changes when I ask for reduced motion, so that I am not made uncomfortable.
 88. As a Participant, I want rich, smooth CSS animation when motion is allowed, so that the game feels alive without being heavy.
 89. As a Participant on an older or mid-range phone, I want pages to load fast and stay light, so that the game works on my device.

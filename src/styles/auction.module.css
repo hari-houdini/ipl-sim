@@ -139,7 +139,7 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: 0.6rem 1fr;
+  grid-template-columns: 0.6rem minmax(0, 1fr);
   min-height: 27rem;
   overflow: hidden;
   border: 1px solid var(--team-line, var(--glass-raised-border));
@@ -151,15 +151,32 @@
   box-shadow: var(--glass-raised-shadow);
   transition: border-color 0.6s;
 }
-.stage[data-mode="live"] .stage-poster::after {
-  /* A slanted light bar that crosses once when a new top bid lands. */
-  content: "";
+/* A slanted light bar that in the leader's colour crosses once when a new top bid lands; twice, wider and
+   stronger, in a bid war. */
+.stage-sweep {
+  display: none;
   position: absolute;
   inset: 0 auto 0 -40%;
   width: 30%;
-  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.12), transparent);
+  background: linear-gradient(
+    100deg,
+    transparent,
+    color-mix(in srgb, var(--team-mid) 25%, transparent),
+    transparent
+  );
   transform: skewX(-18deg);
   pointer-events: none;
+}
+.stage[data-war] .stage-sweep {
+  width: 45%;
+  background: linear-gradient(100deg, transparent, var(--team-mid), transparent);
+  opacity: 0.3;
+}
+/* The still sign of a bid war: a ring inside the edge in the leader's colour, which moves nothing. */
+.stage[data-war] .stage-poster {
+  box-shadow:
+    inset 0 0 0 2px var(--team-mid),
+    var(--glass-raised-shadow);
 }
 /* Sold floods the stage with the buyer's colour from the left; Unsold hatches it. */
 .stage-poster::before {
@@ -190,6 +207,7 @@
   position: relative;
   z-index: 1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: end;
   gap: 0.9rem;
   min-width: 0;
@@ -229,7 +247,7 @@
   font: 700 clamp(3rem, 1.4rem + 8.5vw, 6.5rem) / 0.86 var(--font-name);
   letter-spacing: 0.005em;
   text-transform: uppercase;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 .stage-name > span:first-child {
   color: var(--team-mid);
@@ -249,6 +267,9 @@
   list-style: none;
 }
 .chips li {
+  /* A long word at doubled text breaks inside its chip rather than pushing the chip off the side. */
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 0.2rem 0.8rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
@@ -263,9 +284,17 @@
 .chips strong {
   font-weight: 700;
 }
+/* The line keeps the height of a price even before the first bid, so Sold never makes the stage taller. */
+.stage-price {
+  --price-size: clamp(2.75rem, 1.5rem + 6vw, 5.5rem);
+  --price-leading: 0.95;
+  min-block-size: calc(var(--price-size) * var(--price-leading));
+  align-content: end;
+}
 .stage-price .price {
   display: inline-block;
-  font: 700 clamp(2.75rem, 1.5rem + 6vw, 5.5rem) / 0.95 var(--font-name);
+  vertical-align: top;
+  font: 700 var(--price-size) / var(--price-leading) var(--font-name);
   font-variant-numeric: tabular-nums;
 }
 .stage-price .price-void {
@@ -289,8 +318,8 @@
   align-items: center;
   gap: 0.6rem;
   justify-self: start;
-  height: var(--target-size);
-  padding: 0 1.2rem 0 0.4rem;
+  min-height: var(--target-size);
+  padding: 0.25rem 1.2rem 0.25rem 0.4rem;
   background: rgb(0 0 0 / 0.55);
   font: 700 1.375rem / 1.1 var(--font-name);
   letter-spacing: 0.03em;
@@ -535,7 +564,11 @@
    the tallest, and its Squad squares and Purse sit on the same line as its neighbours'. */
 .rail {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Two to a row, dropping to one when doubled text leaves a plaque less than 8.5rem. */
+  grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, max(8.5rem, (100% - 0.75rem) / 2)), 1fr)
+    );
   grid-auto-rows: 1fr;
   gap: 0.75rem;
   margin: 0;
@@ -863,8 +896,12 @@
     transform: scaleY(var(--frac, 1));
     animation: stage-drain var(--remain, 10s) linear forwards;
   }
-  html:not([data-motion="paused"]) .stage[data-mode="live"] .stage-poster::after {
-    animation: stage-sweep 1.1s var(--motion-ease);
+  html:not([data-motion="paused"]) .stage-sweep {
+    display: block;
+    animation: stage-sweep 1.1s var(--motion-ease) forwards;
+  }
+  html:not([data-motion="paused"]) .stage[data-war] .stage-sweep {
+    animation: stage-sweep 0.7s var(--motion-ease) 2 forwards;
   }
   html:not([data-motion="paused"]) .stage-price .price {
     animation: stage-price 0.8s var(--motion-ease);
@@ -984,6 +1021,13 @@
 @media (min-width: 48rem) {
   body:has(.bidbar) .dock {
     margin-inline-end: var(--space-3);
+  }
+}
+/* In one column the floating dock would sit on the Bid button, so the bid bar stops short of it. In pixels, because
+   the dock is: its widest during a Lot is four buttons. */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .bidbar:not([data-out]) {
+    margin-inline-end: 240px;
   }
 }
 

@@ -513,7 +513,12 @@ function StageSection({
           remainingMs={remainingMs}
         />
       )}
-      {me && !me.isAdmin && upcoming !== null && stageIsOver(snapshot, remainingMs === 0) ? (
+      {/* The Auction stage says this itself, so it gets no panel. */}
+      {me &&
+      !me.isAdmin &&
+      upcoming !== null &&
+      snapshot.phase !== "auction" &&
+      stageIsOver(snapshot, remainingMs === 0) ? (
         <div role="status">
           <WaitingForAdmin nextLabel={PHASE_LABELS[upcoming]} blurb={PHASE_BLURBS[upcoming]} />
         </div>

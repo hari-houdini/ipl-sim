@@ -635,7 +635,9 @@ describe("the Auction", () => {
       hub.connect("ABC234", "ann");
     }
     expect((await screen.findAllByText(/All Lots are done/)).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Waiting for the Admin to move on to the Playing XI/)).toBeTruthy();
+    // The stage and the dock marker already say who everyone waits for, so no extra panel.
+    expect(screen.queryByText(/Waiting for the Admin to move on/)).toBeNull();
+    expect(screen.getByRole("img", { name: "Waiting for Hari" })).toBeTruthy();
     expect(screen.queryByRole("list", { name: "Players" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Mumbai Indians/ }));
     expect(screen.getByRole("list", { name: "Players" })).toBeTruthy();

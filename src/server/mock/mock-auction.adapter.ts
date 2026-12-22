@@ -6,9 +6,9 @@ import {
   PREVIEW_MS,
   placeBid,
 } from "../game/lot-timer.engine";
-import { nextBidLakh } from "../game/price-ladder.engine";
 import { nextRandom, seedFromText } from "../game/seeded-random.engine";
 import { ACCELERATED_ROUND, PURSE_LAKH, SQUAD_SIZE } from "../protocol/auction-rules.const";
+import { nextBidLakh } from "../protocol/price-ladder.service";
 import type {
   AuctionEvent,
   AuctionLotView,

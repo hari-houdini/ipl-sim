@@ -90,17 +90,24 @@ test.describe("Auction accessibility", () => {
       await openLobbyAsAdmin(page);
       const friend = await startAuction(browser, page);
       await friend.setViewportSize({ width, height: REVIEW_HEIGHT });
-      await expect(friend.getByRole("region", { name: "Current Lot" })).toBeVisible();
+      await expect(friend.getByText(/Bidding is open/)).toBeVisible({ timeout: 10_000 });
       await friend.evaluate((size) => {
         document.documentElement.style.fontSize = size;
       }, ZOOMED_TEXT);
-      const cut = await friend.evaluate(() =>
+      const overflowing = await friend.evaluate(() =>
         Array.from(document.querySelectorAll(".auction *"))
           .filter((element) => !element.closest(".visually-hidden, [aria-hidden='true']"))
           .filter((element) => element.getBoundingClientRect().right > window.innerWidth)
           .map((element) => element.getAttribute("class") ?? element.tagName),
       );
-      expect(cut).toEqual([]);
+      expect(overflowing).toEqual([]);
+      // The line under the price grows with its words instead of cutting them.
+      await friend.getByRole("button", { name: /^Bid/ }).click();
+      await expect(friend.getByText("You lead.")).toBeVisible();
+      const spilled = await friend
+        .locator(".stage-lower")
+        .evaluate((line) => line.scrollHeight - line.clientHeight);
+      expect(spilled).toBeLessThanOrEqual(0);
     });
   }
 

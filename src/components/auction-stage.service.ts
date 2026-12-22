@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { COUNTDOWN_MS, PURSE_LAKH, SQUAD_SIZE } from "../server/protocol/auction-rules.const";
+import { nextBidLakh } from "../server/protocol/price-ladder.service";
 import type { LotResult, ParticipantView } from "../server/protocol/protocol.schema";
 import { LOWEST_BASE_PRICE_LAKH } from "../server/protocol/squad-rules.const";
 
@@ -8,6 +9,9 @@ export const RESULT_HOLD_MS = 2500;
 
 /** How many top bids on one Lot make it a bid war. */
 const WAR_BIDS = 4;
+
+/** How long the sweep for a new top bid stays on the page: just past its two passes in a bid war, in milliseconds. */
+const SWEEP_MS = 1500;
 
 /** Why a Participant can no longer bid. */
 export type OutReason = "Squad full" | "Purse empty";
@@ -167,16 +171,50 @@ export function useClockAnchor(
 }
 
 /**
- * Says whether the Lot on the block has turned into a bid war: {@link WAR_BIDS} top bids seen on it. It counts what
- * this screen has seen, so reloading starts the count again.
+ * Counts the bids on a Lot from its price. Every bid must be the next price on the ladder, so the count is exact on
+ * every screen, even one that never saw the earlier bids.
+ *
+ * @param bidLakh - The top bid, or null before the first one.
+ * @param basePriceLakh - The Cricketer's Base Price.
+ * @returns How many bids have been made.
+ */
+export function bidCountOf(bidLakh: number | null, basePriceLakh: number): number {
+  if (bidLakh === null) return 0;
+  let count = 1;
+  for (let price = basePriceLakh; price < bidLakh; price = nextBidLakh(price, basePriceLakh)) {
+    count += 1;
+  }
+  return count;
+}
+
+/**
+ * Says whether a Lot has turned into a bid war: {@link WAR_BIDS} bids or more.
+ *
+ * @param bidLakh - The top bid, or null before the first one.
+ * @param basePriceLakh - The Cricketer's Base Price.
+ * @returns True once the war has started.
+ */
+export function isBidWar(bidLakh: number | null, basePriceLakh: number): boolean {
+  return bidCountOf(bidLakh, basePriceLakh) >= WAR_BIDS;
+}
+
+/**
+ * Gives a top bid that has just landed, for {@link SWEEP_MS}, so the stage can sweep once for it. A bid already
+ * there when the screen opens is not new, and nothing is left behind to replay when motion is turned back on.
  *
  * @param lot - The Lot's number, or null with none on the block.
  * @param bidLakh - The top bid, or null before the first one.
- * @returns True once the war has started.
+ * @returns The new bid, or null.
  */
-export function useBidWar(lot: number | null, bidLakh: number | null): boolean {
-  const seen = useRef<{ lot: number | null; bids: Set<number> }>({ lot, bids: new Set() });
-  if (seen.current.lot !== lot) seen.current = { lot, bids: new Set() };
-  if (bidLakh !== null) seen.current.bids.add(bidLakh);
-  return seen.current.bids.size >= WAR_BIDS;
+export function useFreshBid(lot: number | null, bidLakh: number | null): number | null {
+  const [fresh, setFresh] = useState<number | null>(null);
+  const seen = useRef({ lot, bidLakh });
+  useEffect(() => {
+    if (seen.current.lot === lot && seen.current.bidLakh === bidLakh) return;
+    seen.current = { lot, bidLakh };
+    setFresh(bidLakh);
+    const timer = setTimeout(() => setFresh(null), SWEEP_MS);
+    return () => clearTimeout(timer);
+  }, [lot, bidLakh]);
+  return fresh;
 }

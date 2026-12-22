@@ -5,7 +5,7 @@
 **Blocked by:**
 - 32: Franchise selection and the phase interstitial
 
-**Status:** done
+**Status:** in-progress (waiting on a screenshot review at five widths; snapshot gaps listed below)
 
 **Parent:** the UI redesign spec in the same folder (`ui-redesign-spec.md`).
 
@@ -18,14 +18,16 @@
 
 ## Acceptance criteria
 
+Reworded on review to say what was built; the two unticked boxes are still open.
+
 - [x] The Cricketer on the block is the hero (name in Barlow Condensed, permitted facts as chips only, leading bid and leader); from tablet width up the stage sits beside the Participants rail with Purse and Squad counts; on phones the bid bar is fixed to the bottom without covering focus
-- [x] The countdown is an SVG ring driven by one CSS animation from the server's remaining time; ring and digits are hidden from assistive technology and the 10 s, 5 s and closed milestones are still announced; static fill and seconds as text under reduced motion
+- [x] The countdown is an edge bar driven by one CSS animation from the server's remaining time; the bar is hidden from assistive technology and the 10 s, 5 s and closed milestones are announced; a still bar and the seconds as text under reduced motion
 - [x] One large bid button (at least 56 pixels high) names the exact next price and links the reason when unavailable (leading, Purse too low, Squad full, bidding not open)
-- [x] A new top bid highlights the price and pulses the ring in the leader's accent; a bid war escalates a little; nothing flashes more than three times a second; no sound and no vibration
-- [x] Preview shows the next Cricketer dimmed with "Bidding opens in N s"; Sold shows a "SOLD to <Franchise> for <price>" banner with an SVG stamp about 1.5 s long, announced once; Unsold uses the same banner in a neutral tone; the next preview starts after the banner
-- [x] Upcoming and My Squad open in slide-in drawers (a native dialog) that are non-modal during a live Lot, so the bid button, bid strip and announcements stay reachable; Escape and a Close button close it and return focus; the tabs and drawer primitives are built here
-- [x] Aria snapshots for every state of this view are written first and committed, and styling alone never changes them
-- [x] The view is reviewed at 360, 768, 1280, 1440 and 2560 pixels wide (screenshots are local only and gitignored)
+- [x] A new top bid animates the price and sends a sweep in the leader's accent; a bid war (the fourth bid on a Lot) sends a wider one twice; nothing flashes more than three times a second; no sound and no vibration
+- [x] Preview shows the next Cricketer dimmed with "Bidding opens in N s"; Sold shows a sash and the price, announced once; Unsold uses the same sash in a neutral tone; the next preview starts after the result
+- [x] Sold, Lots left and Franchise drawers (native dialog) are non-modal during a live Lot, so the bid button and announcements stay reachable; Escape and a Close button close it and return focus
+- [ ] Aria snapshots for every state of this view are written first and committed. Not met: most were written after the styling (ADR 0010), and the Complete, between-Lots and out-of-the-Auction states have none
+- [ ] The view is reviewed by a person at 360, 768, 1280, 1440 and 2560 pixels wide (screenshots are local only and gitignored)
 - [x] The automated check reports no WCAG 2.2 AA failures; text meets contrast against the worst-case glass backdrop; focus is always visible and never covered by a sticky bar
 - [x] Text resizes to 200% and reflows at 320 pixels with no loss; controls are at least 44 pixels; status is never colour alone
 - [x] Under reduced motion and the motion toggle, every animation has a static replacement
@@ -36,13 +38,13 @@
 
 Design chosen from the prototypes: the "Split" layout with the "Flood" treatment, plus a corner sash for Sold, Unsold and Complete.
 
-Where the build differs from the criteria above (accepted):
+Where the build differs from the first version of the criteria:
 - The clock is a draining edge bar, not an SVG ring, and a result is a sash, not a banner with an SVG stamp. The stage keeps its size.
-- A new top bid sends a light sweep across the stage; a bid war (the fourth top bid on a Lot) sends a wider one twice, in the leader's colour. The count is per screen, so a reload starts it again.
 - The drawers are Sold, Lots left and one per Franchise plaque, instead of tabbed Upcoming and My Squad. Ticket 34's Squad work since changed the Franchise drawer (the Squad wheel).
-- Aria snapshots cover preview, bidding with a top bid, Sold, Unsold, the rail, the score bug and a drawer. The Complete and between-Lots states have component tests only: a browser test cannot reach the end of the Auction without minutes of real waiting.
-- Doubled text is checked in the browser at 320 and 375 pixels, in the preview state.
-- No Astro file changed, so there is no Astro docs page to cite. Modern Web Guidance consulted: `motion`, `dialog` (for the follow-up work).
+- The bid war is worked out from the price: the server only takes the next price on the ladder, so the number of bids is exact on every screen.
+- Aria snapshots cover preview, open with no bids, a top bid, Sold, Unsold, the rail, the score bug and the Franchise, Sold and Lots left drawers.
+- Doubled text is checked in the browser at 320 and 375 pixels, before and after a bid.
+- No Astro file changed, so there is no Astro docs page to cite. Modern Web Guidance consulted: `motion`, `dialog`.
 
 Built: `auction-stage`, `auction-rail`, `auction-drawers`, `drawer`, `auction-stage.service`, the Franchise colour tokens in `global.css`, and `auction.module.css` (plain CSS imported by `global.css`, not a CSS module).
 

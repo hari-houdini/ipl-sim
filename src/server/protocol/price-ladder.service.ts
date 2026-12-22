@@ -1,3 +1,5 @@
+// Plain numbers only (no schema library), so browser code may import this file at runtime.
+
 /** Up to this price (lakh) bids rise by the small step. */
 const SMALL_STEP_LIMIT_LAKH = 100;
 /** Up to this price (lakh) bids rise by the middle step. */

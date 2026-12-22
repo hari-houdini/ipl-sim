@@ -68,7 +68,7 @@ test.describe("Auction accessibility tree", () => {
   }) => {
     await openLobbyAsAdmin(page);
     const friend = await startAuction(browser, page);
-    await expect(friend.getByText(/Bidding is open/)).toBeVisible({ timeout: 10_000 });
+    await expect(friend.getByText(/Bidding is open/)).toBeVisible({ timeout: OPEN_WAIT_MS });
     await friend.getByRole("button", { name: /^Bid/ }).click();
     await expect(friend.getByText("You lead.")).toBeVisible();
     const rail = friend.getByRole("list", { name: "Franchises in the Auction" });
@@ -98,6 +98,33 @@ test.describe("Auction accessibility tree", () => {
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
     await expect(plaque).toBeFocused();
+  });
+
+  test("bidding open with no bids yet, and the Lots left drawer", async ({ browser, page }) => {
+    await openLobbyAsAdmin(page);
+    const friend = await startAuction(browser, page);
+    await expect(friend.getByText(/Bidding is open/)).toBeVisible({ timeout: OPEN_WAIT_MS });
+    await expect(friend.getByRole("region", { name: "Current Lot" })).toMatchAriaSnapshot(`
+      - region "Current Lot":
+        - paragraph: Time left on this Lot
+        - status
+        - text: /.* Set.*Bidding is open\\./
+        - heading [level=3]
+        - list "Facts":
+          - listitem
+          - listitem
+          - listitem
+          - listitem: /Base .*/
+          - listitem
+        - paragraph: /No bids\\. Opens at .*/
+        - paragraph: No bids yet
+    `);
+    await friend.getByRole("button", { name: /Left$/ }).click();
+    await expect(friend.getByRole("dialog", { name: "Lots left" })).toMatchAriaSnapshot(`
+      - dialog "Lots left":
+        - heading "Lots left" [level=2]
+        - button "Close"
+    `);
   });
 
   test("bidding with a top bid: the price and who leads, in words", async ({ browser, page }) => {
@@ -146,6 +173,14 @@ test.describe("Auction accessibility tree", () => {
           - text: Sold for
           - strong
         - paragraph: CSK You win
+    `);
+    await friend.getByRole("button", { name: /Sold$/ }).click();
+    await expect(friend.getByRole("dialog", { name: "Sold" })).toMatchAriaSnapshot(`
+      - dialog "Sold":
+        - heading "Sold" [level=2]
+        - button "Close"
+        - list:
+          - listitem
     `);
   });
 

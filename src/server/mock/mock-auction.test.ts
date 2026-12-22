@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { nextBidLakh } from "../game/price-ladder.engine";
 import { PURSE_LAKH, SQUAD_SIZE } from "../protocol/auction-rules.const";
+import { nextBidLakh } from "../protocol/price-ladder.service";
 import type { Snapshot } from "../protocol/protocol.schema";
 import { FakeClock, MockLobby } from "./mock-lobby.adapter";
 

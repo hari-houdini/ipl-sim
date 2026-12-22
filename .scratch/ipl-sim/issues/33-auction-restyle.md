@@ -5,7 +5,7 @@
 **Blocked by:**
 - 32: Franchise selection and the phase interstitial
 
-**Status:** in-progress (waiting only on a screenshot review at five widths)
+**Status:** done
 
 **Parent:** the UI redesign spec in the same folder (`ui-redesign-spec.md`).
 
@@ -18,7 +18,7 @@
 
 ## Acceptance criteria
 
-Reworded on review to say what was built; the two unticked boxes are still open.
+Reworded on review to say what was built. The screenshots were approved on 2026-12-22.
 
 - [x] The Cricketer on the block is the hero (name in Barlow Condensed, permitted facts as chips only, leading bid and leader); from tablet width up the stage sits beside the Participants rail with Purse and Squad counts; on phones the bid bar is fixed to the bottom without covering focus
 - [x] The countdown is an edge bar driven by one CSS animation from the server's remaining time; the bar is hidden from assistive technology and the 10 s, 5 s and closed milestones are announced; a still bar and the seconds as text under reduced motion
@@ -27,7 +27,7 @@ Reworded on review to say what was built; the two unticked boxes are still open.
 - [x] Preview shows the next Cricketer dimmed with "Bidding opens in N s"; Sold shows a sash and the price, announced once; Unsold uses the same sash in a neutral tone; the next preview starts after the result
 - [x] Sold, Lots left and Franchise drawers (native dialog) are non-modal during a live Lot, so the bid button and announcements stay reachable; Escape and a Close button close it and return focus
 - [x] Aria snapshots for every state of this view are committed. Accepted difference: most were written after the styling, not first as ADR 0010 asks
-- [ ] The view is reviewed by a person at 360, 768, 1280, 1440 and 2560 pixels wide (screenshots are local only and gitignored)
+- [x] The view is reviewed by a person at 360, 768, 1280, 1440 and 2560 pixels wide (screenshots are local only and gitignored)
 - [x] The automated check reports no WCAG 2.2 AA failures; text meets contrast against the worst-case glass backdrop; focus is always visible and never covered by a sticky bar
 - [x] Text resizes to 200% and reflows at 320 pixels with no loss; controls are at least 44 pixels; status is never colour alone
 - [x] Under reduced motion and the motion toggle, every animation has a static replacement
@@ -43,6 +43,7 @@ Where the build differs from the first version of the criteria:
 - The drawers are Sold, Lots left and one per Franchise plaque, instead of tabbed Upcoming and My Squad. Ticket 34's Squad work since changed the Franchise drawer (the Squad wheel).
 - The bid war is worked out from the price: the server only takes the next price on the ladder, so the number of bids is exact on every screen.
 - Aria snapshots cover preview, open with no bids, a top bid, Sold, Unsold, the rail, the score bug, the end of the Auction, no Lot on the block, out of the Auction, and the Franchise, Sold and Lots left drawers. The last three states are shown by altering the mock game's replies in the browser.
+- On phones about 740 to 900 pixels tall the game dock floats over the "You lead" line until the page is scrolled. Accepted.
 - Doubled text is checked in the browser at 320 and 375 pixels, before and after a bid.
 - No Astro file changed, so there is no Astro docs page to cite. Modern Web Guidance consulted: `motion`, `dialog`.
 

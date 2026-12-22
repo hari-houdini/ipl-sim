@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { CricketerView } from "../server/protocol/protocol.schema";
 import { ROLE_GROUPS, SquadIcon } from "./squad-wheel.component";
-import { Action, Glyph, Who } from "./xi-parts.component";
+import Tip from "./tip.component";
+import { Action, Glyph, groupOf, Who } from "./xi-parts.component";
 import type { XiPicker } from "./xi-picks.service";
 
 /** A Role, or everyone. */
@@ -16,7 +17,7 @@ type Filter = "All" | (typeof ROLE_GROUPS)[number]["role"];
  */
 function emptyWords(filter: Filter, squad: readonly CricketerView[]): string {
   if (filter === "All") return "Your whole Squad is in the XI.";
-  const group = ROLE_GROUPS.find(({ role }) => role === filter);
+  const group = groupOf(filter);
   const owned = squad.filter((cricketer) => cricketer.role === filter).length;
   if (owned === 0) return `No ${group?.plural} in your Squad.`;
   return owned === 1
@@ -30,36 +31,41 @@ function emptyWords(filter: Filter, squad: readonly CricketerView[]): string {
  * @param props - The shared choices.
  * @returns The filter and the list, or why it is empty.
  */
-export default function Bench({ xi }: { xi: XiPicker }) {
+export default function Bench({ picker }: { picker: XiPicker }) {
   const [filter, setFilter] = useState<Filter>("All");
-  const waiting = xi.cricketers.filter((cricketer) => !xi.xi.includes(cricketer.id));
+  const tipBase = useId();
+  const waiting = picker.cricketers.filter((cricketer) => !picker.xi.includes(cricketer.id));
   const shown = waiting.filter((cricketer) => filter === "All" || cricketer.role === filter);
   return (
     <>
       <fieldset className="bench-filter">
         <legend className="visually-hidden">Show Role</legend>
         {(["All", ...ROLE_GROUPS.map((group) => group.role)] as Filter[]).map((option) => {
-          const group = ROLE_GROUPS.find(({ role }) => role === option);
-          const count = waiting.filter((one) => option === "All" || one.role === option).length;
+          const group = groupOf(option);
+          const count = waiting.filter(
+            (cricketer) => option === "All" || cricketer.role === option,
+          ).length;
           return (
-            <label key={option} data-tip={group?.plural ?? "Everyone"}>
-              <input
-                type="radio"
-                name="role"
-                checked={filter === option}
-                onChange={() => setFilter(option)}
-              />
-              {group ? <SquadIcon name={group.plural} /> : <span aria-hidden="true">All</span>}
-              <span className="visually-hidden">{group?.plural ?? "Everyone"},</span>
-              <b>{count}</b>
-            </label>
+            <Tip key={option} id={`${tipBase}-${option}`} tip={group?.plural ?? "Everyone"}>
+              <label>
+                <input
+                  type="radio"
+                  name="role"
+                  checked={filter === option}
+                  onChange={() => setFilter(option)}
+                />
+                {group ? <SquadIcon name={group.plural} /> : <span aria-hidden="true">All</span>}
+                <span className="visually-hidden">{group?.plural ?? "Everyone"},</span>
+                <b>{count}</b>
+              </label>
+            </Tip>
           );
         })}
       </fieldset>
       {shown.length === 0 ? (
         <p className="xi-empty">
-          <SquadIcon name={ROLE_GROUPS.find(({ role }) => role === filter)?.plural ?? "Squad"} />
-          {emptyWords(filter, xi.cricketers)}
+          <SquadIcon name={groupOf(filter)?.plural ?? "Squad"} />
+          {emptyWords(filter, picker.cricketers)}
         </p>
       ) : (
         <ul className="bench-list" aria-label="Bench">
@@ -67,23 +73,25 @@ export default function Bench({ xi }: { xi: XiPicker }) {
             <li
               key={cricketer.id}
               className="xi-row"
-              data-impact={xi.impactPlayer === cricketer.id || undefined}
-              style={xi.slides(cricketer.id)}
+              data-impact={picker.impactPlayer === cricketer.id || undefined}
+              style={picker.slides(cricketer.id)}
             >
               <Who cricketer={cricketer} />
               <span className="xi-actions">
                 <Action
                   className="xi-impact"
                   label={`Impact Player: ${cricketer.name}`}
-                  tip={xi.impactPlayer === cricketer.id ? "Impact Player" : "Make Impact Player"}
-                  refusal={
-                    xi.impactPlayer === cricketer.id && !xi.frozen
-                      ? null
-                      : xi.refusalAsImpact(cricketer.id)
+                  tip={
+                    picker.impactPlayer === cricketer.id ? "Impact Player" : "Make Impact Player"
                   }
-                  pressed={xi.impactPlayer === cricketer.id}
+                  refusal={
+                    picker.impactPlayer === cricketer.id && !picker.frozen
+                      ? null
+                      : picker.refusalAsImpact(cricketer.id)
+                  }
+                  pressed={picker.impactPlayer === cricketer.id}
                   onPress={() =>
-                    xi.setImpact(xi.impactPlayer === cricketer.id ? null : cricketer.id)
+                    picker.setImpact(picker.impactPlayer === cricketer.id ? null : cricketer.id)
                   }
                 >
                   <Glyph name="impact" />
@@ -91,8 +99,8 @@ export default function Bench({ xi }: { xi: XiPicker }) {
                 <Action
                   label={`Add to XI: ${cricketer.name}`}
                   tip="Add to XI"
-                  refusal={xi.refusal(cricketer.id)}
-                  onPress={() => xi.toggle(cricketer.id)}
+                  refusal={picker.refusal(cricketer.id)}
+                  onPress={() => picker.toggle(cricketer.id)}
                 >
                   <Glyph name="plus" />
                 </Action>

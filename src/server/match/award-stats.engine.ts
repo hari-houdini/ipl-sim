@@ -78,7 +78,12 @@ export function computeAwards(
     ]),
   );
   const info = new Map(players.map((player) => [player.id, player]));
-  /** How much a Cricketer's armband multiplies their points. */
+  /**
+   * Says how much a Cricketer's armband multiplies their points.
+   *
+   * @param id - The Cricketer's id.
+   * @returns The multiplier; 1 without an armband.
+   */
   const armbandOf = (id: string) => {
     const armband = info.get(id)?.armband;
     if (!armband) return 1;

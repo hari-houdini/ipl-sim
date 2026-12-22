@@ -35,6 +35,16 @@ export function Glyph({ name }: { name: keyof typeof GLYPHS }) {
 }
 
 /**
+ * Finds the Squad group a Role belongs to, for its plural name and icon.
+ *
+ * @param role - The Role, or anything else.
+ * @returns The group, or undefined when it is not a Role.
+ */
+export function groupOf(role: string) {
+  return ROLE_GROUPS.find((group) => group.role === role);
+}
+
+/**
  * A picture that names itself in a tooltip on hover or tap.
  *
  * @param props - The words and the picture.
@@ -71,7 +81,7 @@ function marksOf(cricketer: CricketerView) {
  */
 export function Who({ cricketer }: { cricketer: CricketerView }) {
   const marks = marksOf(cricketer);
-  const group = ROLE_GROUPS.find(({ role }) => role === cricketer.role);
+  const group = groupOf(cricketer.role);
   return (
     <span className="xi-who">
       <span className="xi-name">{cricketer.name}</span>
@@ -156,16 +166,16 @@ export function Action({
  * @param props - The choices and the Cricketer's id.
  * @returns The two buttons.
  */
-export function Armbands({ xi, id }: { xi: XiPicker; id: string }) {
+export function Armbands({ picker, id }: { picker: XiPicker; id: string }) {
   return (Object.keys(ARMBANDS) as Armband[]).map((band) => (
     <Action
       key={band}
       className={`xi-band xi-band-${band}`}
-      label={`${ARMBANDS[band].short}, ${ARMBANDS[band].word} ${ARMBANDS[band].times}: ${xi.nameOf(id)}`}
+      label={`${ARMBANDS[band].short}, ${ARMBANDS[band].word} ${ARMBANDS[band].times}: ${picker.nameOf(id)}`}
       tip={`${ARMBANDS[band].word}, ${ARMBANDS[band].times} points`}
-      refusal={xi.frozen}
-      pressed={xi[band] === id}
-      onPress={() => xi.wear(id, band)}
+      refusal={picker.frozen}
+      pressed={picker[band] === id}
+      onPress={() => picker.wear(id, band)}
     >
       {ARMBANDS[band].short}
     </Action>

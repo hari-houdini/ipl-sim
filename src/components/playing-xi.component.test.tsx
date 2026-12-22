@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { SquadEntry, YourXi } from "../server/protocol/protocol.schema";
 import PlayingXi from "./playing-xi.component";
@@ -210,6 +210,31 @@ describe("picking the Playing XI", () => {
     expect(document.activeElement).toBe(screen.getByRole("region", { name: "Batting order" }));
   });
 
+  it("announces the Escape, and keeps both of two quick adds, while a transition is pending", () => {
+    const pending: (() => void)[] = [];
+    Object.assign(document, {
+      startViewTransition: (apply: () => void) => pending.push(apply),
+    });
+    /** Runs the changes the browser was holding back. */
+    const paint = () =>
+      act(() => {
+        for (const apply of pending.splice(0)) apply();
+      });
+    show({ yourXi: { ...SAVED, xi: SAVED.xi.slice(0, 9) } });
+    press("Add to XI: P10");
+    press("Add to XI: P11");
+    paint();
+    expect(batting()).toHaveLength(11);
+    press("Reorder P1, number 1");
+    const handle = () => screen.getByRole("button", { name: /^Reorder P1,/ });
+    fireEvent.keyDown(handle(), { key: "ArrowDown" });
+    paint();
+    fireEvent.keyDown(handle(), { key: "Escape" });
+    paint();
+    expect(screen.getByRole("status").textContent).toBe("P1 put back at 1.");
+    Reflect.deleteProperty(document, "startViewTransition");
+  });
+
   it("Locks the picks once everything is chosen, and not before", () => {
     const { onLock } = show();
     press("Lock Playing XI");
@@ -224,7 +249,7 @@ describe("picking the Playing XI", () => {
 
   it("shows the rules and counts them from the dock", () => {
     show({ yourXi: SAVED });
-    press("Playing XI rules, 11 of 11 players");
+    press("Playing XI rules, 11 of 11 Cricketers");
     const rules = within(screen.getByRole("dialog", { name: "Playing XI rules" }));
     expect(
       rules.getByRole("button", {

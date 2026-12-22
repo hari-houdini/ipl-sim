@@ -130,6 +130,12 @@ describe("weights and stages", () => {
       [{ ...batterX, armband: "captain" }, { ...batterY, armband: "viceCaptain" }, ...bowlers],
       SIMPLE,
     );
+    /**
+     * Reads a Cricketer's points.
+     *
+     * @param id - The Cricketer's id.
+     * @returns Their season points.
+     */
     const pointsOf = (id: string) => awards.players.find((stats) => stats.playerId === id)?.points;
     expect([pointsOf("X"), pointsOf("Y"), pointsOf("Q2")]).toEqual([12, 9, 10]);
     expect(awards.mostValuable).toEqual({ playerId: "X", value: 12 });

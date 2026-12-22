@@ -8,6 +8,7 @@ import Order from "./xi-order.component";
 import { Glyph } from "./xi-parts.component";
 import { useXiPicks } from "./xi-picks.service";
 import XiRules from "./xi-rules.component";
+import { DEADLINE_PASSED } from "./xi-selection.service";
 
 /** The inputs the Playing XI screen accepts. */
 interface PlayingXiProps {
@@ -40,35 +41,35 @@ export default function PlayingXi({
   onUnlock,
   slot,
 }: PlayingXiProps) {
-  const xi = useXiPicks(squad, yourXi, deadlinePassed);
+  const picker = useXiPicks(squad, yourXi, deadlinePassed);
   const tipId = useId();
   const orderId = useId();
   const benchId = useId();
-  const reason = deadlinePassed ? "The Deadline has passed" : xi.locked ? null : xi.problem;
-  const words = xi.locked ? "Unlock Playing XI" : "Lock Playing XI";
+  const reason = deadlinePassed ? DEADLINE_PASSED : picker.locked ? null : picker.problem;
+  const words = picker.locked ? "Unlock Playing XI" : "Lock Playing XI";
 
   /** Locks or Unlocks, or says why it cannot. */
   const press = () => {
-    if (reason) return xi.say(reason);
-    if (xi.locked) return onUnlock();
-    const { impactPlayer, captain, viceCaptain } = xi.draft;
+    if (reason) return picker.say(reason);
+    if (picker.locked) return onUnlock();
+    const { impactPlayer, captain, viceCaptain } = picker.draft;
     if (impactPlayer && captain && viceCaptain)
-      onLock({ xi: xi.draft.xi, impactPlayer, captain, viceCaptain });
+      onLock({ xi: picker.draft.xi, impactPlayer, captain, viceCaptain });
   };
 
   const buttons = (
     <>
-      <XiRules xi={xi} />
+      <XiRules picker={picker} />
       <Tip id={tipId} tip={<p>{reason ?? words}</p>}>
         <button
           type="button"
-          className="dock-orb advance-go"
+          className="dock-orb advance-go xi-lock"
           aria-label={words}
           aria-describedby={tipId}
           aria-disabled={reason ? true : undefined}
           onClick={press}
         >
-          <Glyph name={xi.locked ? "unlock" : "lock"} />
+          <Glyph name={picker.locked ? "unlock" : "lock"} />
           <svg className="orb-ring" viewBox="0 0 58 58" aria-hidden="true">
             <circle
               cx="29"
@@ -76,7 +77,7 @@ export default function PlayingXi({
               r="27"
               pathLength="1"
               strokeDasharray="1"
-              strokeDashoffset={1 - xi.xi.length / XI_SIZE}
+              strokeDashoffset={1 - picker.xi.length / XI_SIZE}
             />
           </svg>
         </button>
@@ -89,16 +90,16 @@ export default function PlayingXi({
       <div className="split">
         <section className="glass-panel" aria-labelledby={orderId} tabIndex={-1}>
           <h3 id={orderId}>Batting order</h3>
-          <Order xi={xi} />
+          <Order picker={picker} />
         </section>
         <section className="glass-panel" aria-labelledby={benchId} tabIndex={-1}>
           <h3 id={benchId}>Bench</h3>
-          <Bench xi={xi} />
+          <Bench picker={picker} />
         </section>
       </div>
       {slot === undefined ? buttons : slot && createPortal(buttons, slot)}
       <p role="status" className="visually-hidden">
-        {xi.said}
+        {picker.said}
       </p>
     </div>
   );

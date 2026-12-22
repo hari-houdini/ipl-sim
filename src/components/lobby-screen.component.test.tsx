@@ -693,7 +693,9 @@ describe("the Playing XI", () => {
     inPlayingXi("ann");
     expect(await screen.findByRole("heading", { name: "Playing XI" })).toBeTruthy();
     expect(screen.getByText(/Time left in Playing XI/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Playing XI rules, 0 of 11 players" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Playing XI rules, 0 of 11 Cricketers" }),
+    ).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /^Add to XI: / })).toHaveLength(15);
   });
 

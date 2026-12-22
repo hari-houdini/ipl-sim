@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { CricketerView, SquadEntry, YourXi } from "../server/protocol/protocol.schema";
 import { XI_SIZE } from "../server/protocol/squad-rules.const";
@@ -6,6 +6,7 @@ import {
   ARMBANDS,
   type Armband,
   addRefusal,
+  DEADLINE_PASSED,
   EMPTY_DRAFT,
   impactRefusal,
   moveTo,
@@ -83,11 +84,11 @@ export function useXiPicks(
   const cricketers = squad.map((entry) => entry.cricketer);
   const byId = new Map(cricketers.map((cricketer) => [cricketer.id, cricketer]));
   const locked = yourXi?.locked === true;
-  const frozen = deadlinePassed
-    ? "The Deadline has passed"
-    : locked
-      ? "Unlock to change your XI"
-      : null;
+  // A change waiting for its transition is not in `draft` yet, so the next one builds on this.
+  const pending = useRef<XiDraft | null>(null);
+  /** Reads the picks including any change still waiting to be shown. @returns The picks. */
+  const latest = () => pending.current ?? draft;
+  const frozen = deadlinePassed ? DEADLINE_PASSED : locked ? "Unlock to change your XI" : null;
 
   /**
    * Looks up a Cricketer in the Squad.
@@ -108,15 +109,19 @@ export function useXiPicks(
    *
    * @returns Them, in batting order.
    */
-  const chosen = () => draft.xi.map(cricketerOf);
-  const impact = draft.impactPlayer ? cricketerOf(draft.impactPlayer) : null;
+  const chosen = () => latest().xi.map(cricketerOf);
+  /** Reads the Impact Player. @returns The Cricketer, or null. */
+  const impact = () => {
+    const id = latest().impactPlayer;
+    return id ? cricketerOf(id) : null;
+  };
   /**
    * Says why a Cricketer cannot join the XI.
    *
    * @param id - The Cricketer's id.
    * @returns The reason, or null.
    */
-  const refusal = (id: string) => addRefusal(chosen(), cricketerOf(id), impact, frozen);
+  const refusal = (id: string) => addRefusal(chosen(), cricketerOf(id), impact(), frozen);
   /**
    * Says why a Cricketer cannot be the Impact Player.
    *
@@ -132,8 +137,11 @@ export function useXiPicks(
    * @param message - What to tell a screen reader.
    */
   const change = (next: XiDraft, message: string) => {
+    const tidied = tidy(next);
+    pending.current = tidied;
     withMotion(() => {
-      setDraft(tidy(next));
+      if (pending.current === tidied) pending.current = null;
+      setDraft(tidied);
       setSaid(message);
     });
   };
@@ -166,12 +174,13 @@ export function useXiPicks(
      * @param id - The Cricketer's id.
      */
     toggle: (id: string) => {
-      const removing = draft.xi.includes(id);
+      const now = latest();
+      const removing = now.xi.includes(id);
       const reason = removing ? frozen : refusal(id);
       if (reason) return setSaid(reason);
-      const xi = toggleCricketer(draft.xi, id);
+      const xi = toggleCricketer(now.xi, id);
       change(
-        { ...draft, xi },
+        { ...now, xi },
         `${nameOf(id)} ${removing ? "removed from" : "added to"} the XI. ${xi.length} of ${XI_SIZE}.`,
       );
     },
@@ -180,14 +189,19 @@ export function useXiPicks(
      *
      * @param id - The Cricketer's id.
      * @param place - Where to; 0 is the opener.
+     * @param message - What to announce instead of the new place.
      */
-    move: (id: string, place: number) => {
+    move: (id: string, place: number, message?: string) => {
+      const now = latest();
       // Someone picked up may have been removed since, and must not come back.
-      if (frozen || !draft.xi.includes(id)) return;
-      if (place < 0 || place >= draft.xi.length || draft.xi[place] === id) return;
+      if (frozen || !now.xi.includes(id)) return;
+      if (place < 0 || place >= now.xi.length || now.xi[place] === id) {
+        if (message) setSaid(message);
+        return;
+      }
       change(
-        { ...draft, xi: moveTo(draft.xi, id, place) },
-        `${nameOf(id)} now bats at ${place + 1}.`,
+        { ...now, xi: moveTo(now.xi, id, place) },
+        message ?? `${nameOf(id)} now bats at ${place + 1}.`,
       );
     },
     /**
@@ -198,9 +212,10 @@ export function useXiPicks(
      */
     wear: (id: string, band: Armband) => {
       if (frozen) return setSaid(frozen);
-      const off = draft[band] === id;
+      const now = latest();
+      const off = now[band] === id;
       change(
-        wearArmband(draft, id, band),
+        wearArmband(now, id, band),
         `${nameOf(id)} ${off ? "is no longer" : "is now"} ${ARMBANDS[band].word}.`,
       );
     },
@@ -213,7 +228,7 @@ export function useXiPicks(
       const reason = id ? refusalAsImpact(id) : frozen;
       if (reason) return setSaid(reason);
       change(
-        { ...draft, impactPlayer: id },
+        { ...latest(), impactPlayer: id },
         id ? `${nameOf(id)} is the Impact Player.` : "Impact Player cleared.",
       );
     },

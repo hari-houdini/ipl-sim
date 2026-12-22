@@ -131,7 +131,8 @@ html:has(.xi) {
   inset-inline: auto 0;
   translate: none;
 }
-.xi .tip-wrap:not([data-dismissed]):focus-within .tip {
+/* A tap on a picture names it; buttons name themselves on hover and keyboard focus only. */
+.xi .tip-wrap:not([data-dismissed]):has(.xi-named:focus) .tip {
   opacity: 1;
   visibility: visible;
 }
@@ -283,13 +284,10 @@ html:has(.xi) {
   }
 }
 
-/* Motion: rows rise in, controls give under the finger, the armband and bolt pop. Reorders use view transitions. */
+/* Motion: panels rise in, controls give under the finger, the armband and bolt pop. Reorders use view transitions. */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion="paused"]) .xi :is(.xi-row, .impact-slot, .xi-empty) {
+  html:not([data-motion="paused"]) .xi :is(.split > .glass-panel, .impact-slot, .xi-empty) {
     animation: xi-rise var(--motion-base) var(--motion-ease) backwards;
-  }
-  html:not([data-motion="paused"]) .xi .xi-row:nth-child(2n) {
-    animation-delay: 40ms;
   }
   html:not([data-motion="paused"]) .xi :is(.xi-action):not([aria-disabled]):active {
     transform: scale(0.9);
@@ -347,4 +345,15 @@ html:has(.xi) {
   .xi .xi-row[data-impact] {
     padding-inline: var(--space-2);
   }
+}
+.bench-filter .tip-wrap {
+  flex: 1 0 auto;
+}
+/* The Lock button is in the dock, outside .xi. */
+.advance-go.xi-lock[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+/* A sliding reorder must not swallow the next click. */
+::view-transition {
+  pointer-events: none;
 }

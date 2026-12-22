@@ -1,27 +1,43 @@
+import { AWARD_WEIGHTS } from "../server/match/award-weights.const";
 import { MAX_OVERSEAS } from "../server/match/match.const";
-import type { CricketerView } from "../server/protocol/protocol.schema";
+import type { CricketerView, XiPicks } from "../server/protocol/protocol.schema";
 import { XI_SIZE } from "../server/protocol/squad-rules.const";
 import { isOverseas } from "../server/protocol/squad-rules.service";
 
 /** The two armbands and what each is worth towards the Awards. */
 export const ARMBANDS = {
-  captain: { short: "C", word: "Captain", times: "2×" },
-  viceCaptain: { short: "VC", word: "Vice captain", times: "1.5×" },
+  captain: { short: "C", word: "Captain", times: `${AWARD_WEIGHTS.captainMultiplier}×` },
+  viceCaptain: {
+    short: "VC",
+    word: "Vice captain",
+    times: `${AWARD_WEIGHTS.viceCaptainMultiplier}×`,
+  },
 } as const;
 
 /** Which armband. */
 export type Armband = keyof typeof ARMBANDS;
 
-/** Everything chosen so far on screen; nothing is required until the Lock. */
-export interface XiDraft {
-  /** The XI in batting order. */
-  xi: string[];
-  /** The Impact Player, if chosen. */
-  impactPlayer: string | null;
-  /** The captain, if chosen. */
-  captain: string | null;
-  /** The vice captain, if chosen. */
-  viceCaptain: string | null;
+/** Why nothing can change once time is up. */
+export const DEADLINE_PASSED = "The Deadline has passed";
+
+/** Everything chosen so far on screen: the picks sent on Lock, but only the XI list is there from the start. */
+export type XiDraft = Pick<XiPicks, "xi"> & {
+  [Part in Exclude<keyof XiPicks, "xi">]: XiPicks[Part] | null;
+};
+
+/**
+ * Lists the Overseas Cricketers among the XI and the Impact Player, who share one limit.
+ *
+ * @param squad - The whole Squad.
+ * @param draft - The picks.
+ * @returns How many there are.
+ */
+export function overseasAmongTwelve(squad: readonly CricketerView[], draft: XiDraft): number {
+  return squad.filter(
+    (cricketer) =>
+      (draft.xi.includes(cricketer.id) || cricketer.id === draft.impactPlayer) &&
+      isOverseas(cricketer),
+  ).length;
 }
 
 /** No picks at all. */
@@ -163,10 +179,7 @@ export function xiProblem(squad: readonly CricketerView[], draft: XiDraft): stri
     const missing = XI_SIZE - xi.length;
     return `Choose ${missing} more ${missing === 1 ? "Cricketer" : "Cricketers"} for the XI (${xi.length} of ${XI_SIZE}).`;
   }
-  const overseas = squad.filter(
-    (cricketer) =>
-      (xi.includes(cricketer.id) || cricketer.id === impactPlayer) && isOverseas(cricketer),
-  ).length;
+  const overseas = overseasAmongTwelve(squad, draft);
   if (overseas > MAX_OVERSEAS) {
     return `Your XI and Impact Player have ${overseas} Overseas Cricketers, but at most ${MAX_OVERSEAS} are allowed.`;
   }

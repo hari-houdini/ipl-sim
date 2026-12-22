@@ -8,8 +8,8 @@ test.describe("Playing XI accessibility tree", () => {
       - region "Batting order":
         - heading "Batting order" [level=3]
         - paragraph: Drag, or press and then press another place. After pressing, arrow keys also move and Escape cancels.
-        - paragraph: No one in your XI yet. Add players from the bench with +.
-        - text: No Impact Player. Press the bolt on a bench player.
+        - paragraph: No one in your XI yet. Add Cricketers from the bench with +.
+        - text: No Impact Player. Press the bolt on a bench Cricketer.
     `);
     await expect(page.getByRole("button", { name: "Lock Playing XI" })).toHaveAttribute(
       "aria-disabled",
@@ -176,7 +176,7 @@ test.describe("Playing XI accessibility tree", () => {
         - button "Close"
         - list "Playing XI requirements":
           - listitem:
-            - 'button /Players: you have \\d+, needs \\d+\\. Met\\./'
+            - 'button /Cricketers: you have \\d+, needs \\d+\\. Met\\./'
           - listitem:
             - 'button "Overseas, Impact Player included: you have 2, needs 0–4. Met."'
           - listitem:

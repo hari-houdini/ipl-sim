@@ -1,12 +1,11 @@
 import { type CSSProperties, useId, useRef, useState } from "react";
 import { MAX_OVERSEAS, MIN_BOWLING_OPTIONS } from "../server/match/match.const";
 import { XI_SIZE } from "../server/protocol/squad-rules.const";
-import { isOverseas } from "../server/protocol/squad-rules.service";
 import { SquadIcon } from "./squad-wheel.component";
 import Tip from "./tip.component";
 import { Glyph } from "./xi-parts.component";
 import type { XiPicker } from "./xi-picks.service";
-import { ARMBANDS } from "./xi-selection.service";
+import { ARMBANDS, overseasAmongTwelve } from "./xi-selection.service";
 
 /** The part of one place each slice of the wheel fills. */
 const SLICE_LENGTH = 0.78;
@@ -19,18 +18,16 @@ const PLACES = Array.from({ length: XI_SIZE }, (_, place) => place);
  * @param props - The choices.
  * @returns The dock button and its dialog.
  */
-export default function XiRules({ xi }: { xi: XiPicker }) {
+export default function XiRules({ picker }: { picker: XiPicker }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const tipId = useId();
   const [named, setNamed] = useState<string | null>(null);
-  const chosen = xi.xi.map(xi.cricketerOf);
-  const impact = xi.impactPlayer ? [xi.cricketerOf(xi.impactPlayer)] : [];
-  // The limit covers the XI and the Impact Player together.
-  const overseas = [...chosen, ...impact].filter(isOverseas).length;
+  const chosen = picker.xi.map(picker.cricketerOf);
+  const overseas = overseasAmongTwelve(picker.cricketers, picker.draft);
   const bowlers = chosen.filter(({ role }) => role === "Bowler" || role === "All-rounder").length;
   const rules = [
     {
-      name: "Players",
+      name: "Cricketers",
       have: chosen.length,
       range: `${XI_SIZE}`,
       met: chosen.length === XI_SIZE,
@@ -52,23 +49,23 @@ export default function XiRules({ xi }: { xi: XiPicker }) {
     },
     {
       name: "Impact Player",
-      have: xi.impactPlayer ? 1 : 0,
+      have: picker.impactPlayer ? 1 : 0,
       range: "1",
-      met: Boolean(xi.impactPlayer),
+      met: Boolean(picker.impactPlayer),
       art: <Glyph name="impact" />,
     },
     {
       name: `${ARMBANDS.captain.word}, ${ARMBANDS.captain.times} points`,
-      have: xi.captain ? 1 : 0,
+      have: picker.captain ? 1 : 0,
       range: "1",
-      met: Boolean(xi.captain),
+      met: Boolean(picker.captain),
       art: <b>C</b>,
     },
     {
       name: `${ARMBANDS.viceCaptain.word}, ${ARMBANDS.viceCaptain.times} points`,
-      have: xi.viceCaptain ? 1 : 0,
+      have: picker.viceCaptain ? 1 : 0,
       range: "1",
-      met: Boolean(xi.viceCaptain),
+      met: Boolean(picker.viceCaptain),
       art: <b>VC</b>,
     },
   ];
@@ -78,7 +75,7 @@ export default function XiRules({ xi }: { xi: XiPicker }) {
         <button
           type="button"
           className="dock-orb"
-          aria-label={`Playing XI rules, ${chosen.length} of ${XI_SIZE} players`}
+          aria-label={`Playing XI rules, ${chosen.length} of ${XI_SIZE} Cricketers`}
           aria-haspopup="dialog"
           onClick={() => dialog.current?.showModal()}
         >

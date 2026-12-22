@@ -6,6 +6,9 @@ import { LOWEST_BASE_PRICE_LAKH } from "../server/protocol/squad-rules.const";
 /** How long the stage keeps showing how the last Lot ended before it moves on, in milliseconds. */
 export const RESULT_HOLD_MS = 2500;
 
+/** How many top bids on one Lot make it a bid war. */
+const WAR_BIDS = 4;
+
 /** Why a Participant can no longer bid. */
 export type OutReason = "Squad full" | "Purse empty";
 
@@ -161,4 +164,19 @@ export function useClockAnchor(
   if (anchor.current?.key !== key)
     anchor.current = { key, value: clockFractions(remainingMs, fullMs) };
   return { key, ...anchor.current.value, nowFrac: clockFractions(remainingMs, fullMs).frac };
+}
+
+/**
+ * Says whether the Lot on the block has turned into a bid war: {@link WAR_BIDS} top bids seen on it. It counts what
+ * this screen has seen, so reloading starts the count again.
+ *
+ * @param lot - The Lot's number, or null with none on the block.
+ * @param bidLakh - The top bid, or null before the first one.
+ * @returns True once the war has started.
+ */
+export function useBidWar(lot: number | null, bidLakh: number | null): boolean {
+  const seen = useRef<{ lot: number | null; bids: Set<number> }>({ lot, bids: new Set() });
+  if (seen.current.lot !== lot) seen.current = { lot, bids: new Set() };
+  if (bidLakh !== null) seen.current.bids.add(bidLakh);
+  return seen.current.bids.size >= WAR_BIDS;
 }

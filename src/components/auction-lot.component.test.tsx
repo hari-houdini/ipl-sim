@@ -342,6 +342,46 @@ describe("the clock bar", () => {
   });
 });
 
+describe("a new top bid", () => {
+  /**
+   * Shows a Lot, then raises its top bid one step at a time.
+   *
+   * @param bids - How many top bids land.
+   * @returns The sweep element after each bid, and the stage.
+   */
+  function bidding(bids: number) {
+    const props = {
+      serverNow: 5000,
+      participants: PEOPLE,
+      youId: "p1",
+      onBid: vi.fn(),
+      now: () => 0,
+      tickMs: 1000,
+    };
+    const base = { lotsDone: 1, lotsTotal: 24, finished: false, upcoming: [], lastResult: null };
+    const view = render(<AuctionLot auction={{ ...base, lot: LOT }} {...props} />);
+    const sweeps = Array.from(Array(bids).keys(), (step) => {
+      const lot = { ...LOT, currentBidLakh: 200 + step * 25, leaderId: "p2" };
+      view.rerender(<AuctionLot auction={{ ...base, lot }} {...props} />);
+      return document.querySelector(".stage-pulse");
+    });
+    return { sweeps, stage: screen.getByRole("region", { name: "Current Lot" }) };
+  }
+
+  it("sends a fresh sweep across the stage each time", () => {
+    const { sweeps } = bidding(2);
+    expect(sweeps[0]).toBeTruthy();
+    expect(sweeps[1]).toBeTruthy();
+    expect(sweeps[1]).not.toBe(sweeps[0]);
+  });
+
+  it("becomes a bid war on the fourth top bid for the same Lot", () => {
+    expect(bidding(3).stage.hasAttribute("data-war")).toBe(false);
+    cleanup();
+    expect(bidding(4).stage.hasAttribute("data-war")).toBe(true);
+  });
+});
+
 describe("the end of the Auction", () => {
   it("fills the same stage with the totals and who the Lobby is waiting for", () => {
     show({ finished: true, people: [{ ...PEOPLE[0], squad: [BOUGHT] }, PEOPLE[1]] });

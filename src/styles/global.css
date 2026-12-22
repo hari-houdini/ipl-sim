@@ -384,6 +384,7 @@ a {
 }
 .shell-footer {
   max-width: var(--app-width);
+  overflow-wrap: anywhere;
   margin: 0 auto;
   padding: var(--space-6) var(--space-4) var(--space-4);
 }
@@ -1556,6 +1557,8 @@ html[data-motion="paused"] .live::after {
 }
 .lobby-main {
   display: grid;
+  /* The column never grows past the screen, so doubled text wraps inside it. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   align-content: start;
   min-inline-size: 0;

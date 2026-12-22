@@ -18,6 +18,11 @@ async function failures(page: Page): Promise<string[]> {
   return result.violations.map((violation) => violation.id);
 }
 
+/** The root text size that doubles every rem on the page. */
+const ZOOMED_TEXT = "200%";
+/** A common small phone, where doubled text has the least room. */
+const SMALL_PHONE_WIDTH = 375;
+
 test.describe("Auction accessibility", () => {
   test("passes WCAG 2.2 AA while bidding, with a drawer open, on a phone and a laptop", async ({
     browser,
@@ -76,6 +81,28 @@ test.describe("Auction accessibility", () => {
       await friend.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
   });
+
+  for (const width of [SMALL_PHONE_WIDTH, MIN_REFLOW_WIDTH]) {
+    test(`text at 200% at ${width} pixels loses nothing off the side`, async ({
+      browser,
+      page,
+    }) => {
+      await openLobbyAsAdmin(page);
+      const friend = await startAuction(browser, page);
+      await friend.setViewportSize({ width, height: REVIEW_HEIGHT });
+      await expect(friend.getByRole("region", { name: "Current Lot" })).toBeVisible();
+      await friend.evaluate((size) => {
+        document.documentElement.style.fontSize = size;
+      }, ZOOMED_TEXT);
+      const cut = await friend.evaluate(() =>
+        Array.from(document.querySelectorAll(".auction *"))
+          .filter((element) => !element.closest(".visually-hidden, [aria-hidden='true']"))
+          .filter((element) => element.getBoundingClientRect().right > window.innerWidth)
+          .map((element) => element.getAttribute("class") ?? element.tagName),
+      );
+      expect(cut).toEqual([]);
+    });
+  }
 
   test("under reduced motion nothing loops and the clock is a still bar", async ({ browser }) => {
     const context = await browser.newContext({ reducedMotion: "reduce" });

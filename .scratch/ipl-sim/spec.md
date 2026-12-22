@@ -74,7 +74,7 @@ Every Phase is a race against time through Deadlines, but only the Admin can mov
 ### Playing XI
 47. As a Participant, I want to choose eleven Cricketers from my Squad, so that I field my best team.
 48. As a Participant, I want an Impact Player chosen from my four on the bench, so that I have a tactical substitute.
-49. As a Participant, I want the XI limited to four Overseas Cricketers and required to include at least five bowling options, so that the team is legal and balanced.
+49. As a Participant, I want the XI and Impact Player limited to four Overseas Cricketers between them and required to include at least five bowling options, so that the team is legal and balanced.
 50. As a Participant, I want the Impact Player to respect the overseas limit when it swaps in, so that the rule cannot be dodged.
 51. As a Participant, I want to set the batting order, so that I can shape my innings.
 52. As a Participant, I want to Lock my XI and Unlock it before the Deadline, so that I can fine-tune it.
@@ -155,7 +155,7 @@ Every Phase is a race against time through Deadlines, but only the Admin can mov
 - The pool needs about 220 or more real Cricketers so ten Squads of fifteen can be built with the Role spread.
 - Bots see only the visible facts, add randomness, bid up to a rating-based value cap, and respect every Squad and reserve rule.
 
-**Playing XI.** Eleven from the Squad, Impact Player from the four on the bench. At most four Overseas Cricketers in the XI and at least five bowling options. The Participant sets the batting order. Bowling plans are automatic. The simulator decides when the Impact Player is used, by simple situation rules, and the overseas limit holds after the swap. Bots pick by rating within the same limits.
+**Playing XI.** Eleven from the Squad, Impact Player from the four on the bench. At most four Overseas Cricketers among the XI and the Impact Player together, and at least five bowling options. The Participant names a captain (Award points twice) and a vice captain (one and a half times). The Participant sets the batting order. Bowling plans are automatic. The simulator decides when the Impact Player is used, by simple situation rules, and the overseas limit holds after the swap. Bots pick by rating within the same limits.
 
 **Data pack (ADR 0001).** Real franchise and Cricketer names as text only, with no logos, photos or generated crests. Ratings, Roles, capped status, countries and Base Price tiers are built offline from open-licensed historical data into a committed pack with a manifest recording each source and licence. There is no scraping at runtime. The game engine uses neutral IDs, so the pack can be swapped for a fictional one. The product carries an unofficial-fan-project notice and a takedown contact.
 

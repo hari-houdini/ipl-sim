@@ -1,9 +1,14 @@
-import { useId, useState } from "react";
-import { MAX_OVERSEAS } from "../server/match/match.const";
-import type { SquadEntry, YourXi } from "../server/protocol/protocol.schema";
+import { useId } from "react";
+import { createPortal } from "react-dom";
+import type { SquadEntry, XiPicks, YourXi } from "../server/protocol/protocol.schema";
 import { XI_SIZE } from "../server/protocol/squad-rules.const";
-import { isOverseas } from "../server/protocol/squad-rules.service";
-import { bowlingHint, moveItem, toggleCricketer, xiProblem } from "./xi-selection.service";
+import Tip from "./tip.component";
+import Bench from "./xi-bench.component";
+import Order from "./xi-order.component";
+import { Glyph } from "./xi-parts.component";
+import { useXiPicks } from "./xi-picks.service";
+import XiRules from "./xi-rules.component";
+import { DEADLINE_PASSED } from "./xi-selection.service";
 
 /** The inputs the Playing XI screen accepts. */
 interface PlayingXiProps {
@@ -13,19 +18,19 @@ interface PlayingXiProps {
   yourXi: YourXi | null;
   /** True once the Deadline has passed, so nothing can change. */
   deadlinePassed: boolean;
-  /** Called with the eleven ids in batting order and the Impact Player when the viewer Locks. */
-  onLock: (xi: string[], impactPlayer: string) => void;
+  /** Called with the viewer's picks when they Lock. */
+  onLock: (picks: XiPicks) => void;
   /** Called when the viewer Unlocks a Locked XI. */
   onUnlock: () => void;
+  /** The dock's place for this stage's buttons; null until it is on the page. Left out, they sit under the lists. */
+  slot?: HTMLElement | null;
 }
 
 /**
- * Where a Participant picks their eleven, an Impact Player from the bench and the batting order, then Locks it. The
- * order Cricketers are ticked in becomes the batting order, which can be changed with Move up and Move down buttons
- * (they work with a pointer or a keyboard). Buttons that cannot be used are marked unavailable and say why, instead of
- * disappearing.
+ * Where a Participant picks their eleven in batting order, the Impact Player from the bench, a captain and a vice
+ * captain, then Locks them from the dock. Buttons that cannot be used stay in place and say why.
  *
- * @param props - The Squad, the saved XI, whether it is too late, and the Lock and Unlock callbacks.
+ * @param props - The Squad, the saved XI, whether it is too late, the callbacks and the dock's slot.
  * @returns The Playing XI screen.
  */
 export default function PlayingXi({
@@ -34,143 +39,68 @@ export default function PlayingXi({
   deadlinePassed,
   onLock,
   onUnlock,
+  slot,
 }: PlayingXiProps) {
-  const [xi, setXi] = useState<string[]>(yourXi?.xi ?? []);
-  const [impact, setImpact] = useState<string | null>(yourXi?.impactPlayer ?? null);
-  const reasonId = useId();
-  const cricketers = squad.map((entry) => entry.cricketer);
-  const byId = new Map(cricketers.map((cricketer) => [cricketer.id, cricketer]));
-  const locked = yourXi?.locked === true;
-  const frozen = locked || deadlinePassed;
-  const overseas = cricketers.filter(
-    (cricketer) => xi.includes(cricketer.id) && isOverseas(cricketer),
-  ).length;
-  const problem = xiProblem(cricketers, xi, impact);
-  const lockReason = deadlinePassed ? "The Deadline has passed." : problem;
-  const bench = cricketers.filter((cricketer) => !xi.includes(cricketer.id));
+  const picker = useXiPicks(squad, yourXi, deadlinePassed);
+  const tipId = useId();
+  const orderId = useId();
+  const benchId = useId();
+  const reason = deadlinePassed ? DEADLINE_PASSED : picker.locked ? null : picker.problem;
+  const words = picker.locked ? "Unlock Playing XI" : "Lock Playing XI";
+
+  /** Locks or Unlocks, or says why it cannot. */
+  const press = () => {
+    if (reason) return picker.say(reason);
+    if (picker.locked) return onUnlock();
+    const { impactPlayer, captain, viceCaptain } = picker.draft;
+    if (impactPlayer && captain && viceCaptain)
+      onLock({ xi: picker.draft.xi, impactPlayer, captain, viceCaptain });
+  };
+
+  const buttons = (
+    <>
+      <XiRules picker={picker} />
+      <Tip id={tipId} tip={<p>{reason ?? words}</p>}>
+        <button
+          type="button"
+          className="dock-orb advance-go xi-lock"
+          aria-label={words}
+          aria-describedby={tipId}
+          aria-disabled={reason ? true : undefined}
+          onClick={press}
+        >
+          <Glyph name={picker.locked ? "unlock" : "lock"} />
+          <svg className="orb-ring" viewBox="0 0 58 58" aria-hidden="true">
+            <circle
+              cx="29"
+              cy="29"
+              r="27"
+              pathLength="1"
+              strokeDasharray="1"
+              strokeDashoffset={1 - picker.xi.length / XI_SIZE}
+            />
+          </svg>
+        </button>
+      </Tip>
+    </>
+  );
+
   return (
-    <div className="playing-xi">
-      <p>
-        {xi.length} of {XI_SIZE} chosen, {overseas} Overseas (at most {MAX_OVERSEAS}).
+    <div className="xi">
+      <div className="split">
+        <section className="glass-panel" aria-labelledby={orderId} tabIndex={-1}>
+          <h3 id={orderId}>Batting order</h3>
+          <Order picker={picker} />
+        </section>
+        <section className="glass-panel" aria-labelledby={benchId} tabIndex={-1}>
+          <h3 id={benchId}>Bench</h3>
+          <Bench picker={picker} />
+        </section>
+      </div>
+      {slot === undefined ? buttons : slot && createPortal(buttons, slot)}
+      <p role="status" className="visually-hidden">
+        {picker.said}
       </p>
-      <p className="muted">{bowlingHint(cricketers, xi)}</p>
-      <fieldset disabled={frozen}>
-        <legend>Your XI (tick eleven; the order you tick is the batting order)</legend>
-        <ul className="squad-picks">
-          {cricketers.map((cricketer) => (
-            <li key={cricketer.id}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={xi.includes(cricketer.id)}
-                  disabled={frozen || (!xi.includes(cricketer.id) && xi.length >= XI_SIZE)}
-                  onChange={() => {
-                    const next = toggleCricketer(xi, cricketer.id);
-                    setXi(next);
-                    if (impact && next.includes(impact)) setImpact(null);
-                  }}
-                />{" "}
-                {cricketer.name}{" "}
-                <span className="muted">
-                  {cricketer.role}, {cricketer.country}
-                  {isOverseas(cricketer) ? ", Overseas" : ""}
-                  {cricketer.capped ? "" : ", Uncapped"}
-                </span>
-              </label>
-            </li>
-          ))}
-        </ul>
-      </fieldset>
-      <fieldset disabled={frozen}>
-        <legend>Impact Player (from your bench)</legend>
-        {bench.length === 0 ? <p className="muted">Choose your XI first.</p> : null}
-        {xi.length === XI_SIZE
-          ? bench.map((cricketer) => (
-              <label key={cricketer.id}>
-                <input
-                  type="radio"
-                  name="impact-player"
-                  checked={impact === cricketer.id}
-                  disabled={frozen}
-                  onChange={() => setImpact(cricketer.id)}
-                />{" "}
-                {cricketer.name}{" "}
-                <span className="muted">
-                  {cricketer.role}, {cricketer.country}
-                </span>
-              </label>
-            ))
-          : null}
-      </fieldset>
-      <h3>Batting order</h3>
-      <ol aria-label="Batting order" className="batting-order">
-        {xi.map((id, index) => {
-          const cricketer = byId.get(id);
-          const name = cricketer?.name ?? id;
-          return (
-            <li key={id}>
-              <span>{name}</span>{" "}
-              <button
-                type="button"
-                className="button button-quiet"
-                aria-label={`Move ${name} up`}
-                aria-disabled={frozen || index === 0 ? "true" : undefined}
-                onClick={() => {
-                  if (!frozen) setXi(moveItem(xi, index, -1));
-                }}
-              >
-                Up
-              </button>{" "}
-              <button
-                type="button"
-                className="button button-quiet"
-                aria-label={`Move ${name} down`}
-                aria-disabled={frozen || index === xi.length - 1 ? "true" : undefined}
-                onClick={() => {
-                  if (!frozen) setXi(moveItem(xi, index, 1));
-                }}
-              >
-                Down
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-      {locked ? (
-        <button
-          type="button"
-          className="button"
-          aria-disabled={deadlinePassed ? "true" : undefined}
-          aria-describedby={deadlinePassed ? reasonId : undefined}
-          onClick={() => {
-            if (!deadlinePassed) onUnlock();
-          }}
-        >
-          Unlock Playing XI
-        </button>
-      ) : (
-        <button
-          type="button"
-          className="button"
-          aria-disabled={lockReason ? "true" : undefined}
-          aria-describedby={lockReason ? reasonId : undefined}
-          onClick={() => {
-            if (!lockReason && impact) onLock(xi, impact);
-          }}
-        >
-          Lock Playing XI
-        </button>
-      )}
-      {locked && deadlinePassed ? (
-        <p id={reasonId} className="muted">
-          The Deadline has passed, so your XI is final.
-        </p>
-      ) : null}
-      {!locked && lockReason ? (
-        <p id={reasonId} className="muted">
-          {lockReason}
-        </p>
-      ) : null}
     </div>
   );
 }

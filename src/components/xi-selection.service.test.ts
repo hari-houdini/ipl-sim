@@ -1,81 +1,106 @@
 import { describe, expect, it } from "vitest";
-import type { CricketerView } from "../server/protocol/protocol.schema";
-import { bowlingHint, moveItem, toggleCricketer, xiProblem } from "./xi-selection.service";
+import { squadEntry } from "./squad.harness";
+import {
+  addRefusal,
+  EMPTY_DRAFT,
+  impactRefusal,
+  moveTo,
+  tidy,
+  toggleCricketer,
+  wearArmband,
+  xiProblem,
+} from "./xi-selection.service";
 
-/**
- * Builds a Cricketer.
- *
- * @param id - Their id.
- * @param country - Where they are from.
- * @param role - Their Role.
- * @returns The Cricketer.
- */
-function cricketer(
-  id: string,
-  country = "India",
-  role: CricketerView["role"] = "Batter",
-): CricketerView {
-  return { id, name: `Name ${id}`, role, country, capped: true, basePriceLakh: 20, overall: 60 };
-}
+/** A made-up Indian and Overseas Cricketer. */
+const indian = squadEntry("home").cricketer;
+const overseas = squadEntry("away", { country: "England" }).cricketer;
+/** A second Overseas Cricketer, to stand as Impact Player. */
+const visitor = squadEntry("visitor", { country: "England" }).cricketer;
 
 /** Fifteen Cricketers: c1 to c11 Indian, c12 to c15 Overseas. */
-const SQUAD = Array.from({ length: 15 }, (_, index) =>
-  cricketer(`c${index + 1}`, index < 11 ? "India" : "England"),
-);
-/**
- * Picks the ids of a slice of the test Squad.
- *
- * @param from - First position.
- * @param to - Position to stop before.
- * @returns The ids.
- */
-const ids = (from: number, to: number) => SQUAD.slice(from, to).map((cricketer) => cricketer.id);
+const SQUAD = Array.from({ length: 15 }, (_, index) => ({
+  ...indian,
+  id: `c${index + 1}`,
+  country: index < 11 ? "India" : "England",
+}));
+/** The first eleven ids. */
+const ELEVEN = SQUAD.slice(0, 11).map((cricketer) => cricketer.id);
+/** A finished set of picks. */
+const DONE = { xi: ELEVEN, impactPlayer: "c12", captain: "c1", viceCaptain: "c2" };
 
-describe("choosing a Playing XI on screen", () => {
-  it("adds and removes a Cricketer, keeping the order they were chosen in, and stops at eleven", () => {
+describe("changing the picks", () => {
+  it("adds and removes a Cricketer, keeping the order chosen, and stops at eleven", () => {
     expect(toggleCricketer(["c1", "c2"], "c3")).toEqual(["c1", "c2", "c3"]);
     expect(toggleCricketer(["c1", "c2", "c3"], "c2")).toEqual(["c1", "c3"]);
-    expect(toggleCricketer(ids(0, 11), "c12")).toEqual(ids(0, 11));
+    expect(toggleCricketer(ELEVEN, "c12")).toEqual(ELEVEN);
   });
 
-  it("moves a Cricketer up or down the batting order, and not past either end", () => {
-    expect(moveItem(["a", "b", "c"], 1, -1)).toEqual(["b", "a", "c"]);
-    expect(moveItem(["a", "b", "c"], 1, 1)).toEqual(["a", "c", "b"]);
-    expect(moveItem(["a", "b", "c"], 0, -1)).toEqual(["a", "b", "c"]);
-    expect(moveItem(["a", "b", "c"], 2, 1)).toEqual(["a", "b", "c"]);
+  it("moves a Cricketer to a batting place, and not past either end", () => {
+    expect(moveTo(["a", "b", "c"], "c", 0)).toEqual(["c", "a", "b"]);
+    expect(moveTo(["a", "b", "c"], "a", -1)).toEqual(["a", "b", "c"]);
+    expect(moveTo(["a", "b", "c"], "a", 3)).toEqual(["a", "b", "c"]);
   });
 
-  it("names the first thing stopping a Lock, using only what everyone can see", () => {
-    expect(xiProblem(SQUAD, ids(0, 9), null)).toBe(
+  it("takes armbands from anyone who leaves the XI, and the Impact Player out of it", () => {
+    expect(tidy({ ...DONE, xi: ELEVEN.slice(1) }).captain).toBeNull();
+    expect(tidy({ ...DONE, impactPlayer: "c3" }).impactPlayer).toBeNull();
+    expect(tidy(DONE)).toEqual(DONE);
+  });
+
+  it("gives an armband, takes it back, and swaps the two", () => {
+    expect(wearArmband(EMPTY_DRAFT, "c1", "captain").captain).toBe("c1");
+    expect(wearArmband(DONE, "c1", "captain").captain).toBeNull();
+    expect(wearArmband(DONE, "c2", "captain")).toMatchObject({
+      captain: "c2",
+      viceCaptain: "c1",
+    });
+    expect(wearArmband(DONE, "c1", "viceCaptain")).toMatchObject({
+      captain: "c2",
+      viceCaptain: "c1",
+    });
+  });
+});
+
+describe("why a Cricketer cannot be chosen", () => {
+  it("allows an ordinary add and names each thing that blocks one", () => {
+    expect(addRefusal([], indian, null, null)).toBeNull();
+    expect(addRefusal([], indian, null, "Unlock first")).toBe("Unlock first");
+    expect(addRefusal(Array(11).fill(indian), indian, null, null)).toMatch(/full/);
+    expect(addRefusal(Array(4).fill(overseas), overseas, null, null)).toMatch(/Overseas/);
+    expect(addRefusal(Array(4).fill(overseas), indian, null, null)).toBeNull();
+  });
+
+  it("counts the Impact Player towards the Overseas limit", () => {
+    const three = Array(3).fill(overseas);
+    expect(addRefusal(three, overseas, visitor, null)).toMatch(/Overseas/);
+    expect(addRefusal(three, visitor, visitor, null)).toBeNull();
+    expect(impactRefusal(three, visitor, null)).toBeNull();
+    expect(impactRefusal(Array(4).fill(overseas), visitor, null)).toMatch(/Overseas/);
+    expect(impactRefusal([], indian, "Unlock first")).toBe("Unlock first");
+  });
+});
+
+describe("what stops a Lock", () => {
+  it("names the first thing missing, using only what everyone can see", () => {
+    expect(xiProblem(SQUAD, { ...DONE, xi: ELEVEN.slice(0, 9) })).toBe(
       "Choose 2 more Cricketers for the XI (9 of 11).",
     );
-    expect(xiProblem(SQUAD, ids(0, 10), null)).toBe(
+    expect(xiProblem(SQUAD, { ...DONE, xi: ELEVEN.slice(0, 10) })).toBe(
       "Choose 1 more Cricketer for the XI (10 of 11).",
     );
-    expect(xiProblem(SQUAD, ids(0, 11), null)).toBe(
-      "Choose an Impact Player from the four on the bench.",
+    expect(xiProblem(SQUAD, { ...DONE, impactPlayer: null })).toBe(
+      "Choose an Impact Player from the bench.",
     );
-    expect(xiProblem(SQUAD, ids(0, 11), "c1")).toBe(
-      "Choose an Impact Player from the four on the bench.",
-    );
-    expect(xiProblem(SQUAD, ids(0, 11), "c12")).toBeNull();
+    expect(xiProblem(SQUAD, { ...DONE, captain: null })).toBe("Choose a captain.");
+    expect(xiProblem(SQUAD, { ...DONE, viceCaptain: null })).toBe("Choose a vice captain.");
+    expect(xiProblem(SQUAD, DONE)).toBeNull();
   });
 
-  it("refuses a fifth Overseas Cricketer", () => {
-    const squad = [...SQUAD, cricketer("c16", "England")];
-    expect(xiProblem(squad, [...ids(0, 6), ...ids(11, 15), "c16"], "c7")).toBe(
-      "Your XI has 5 Overseas Cricketers, but at most 4 may play.",
-    );
-  });
-
-  it("counts Bowlers and All-rounders as the usual bowling options", () => {
-    const squad = [
-      cricketer("a", "India", "Bowler"),
-      cricketer("b", "India", "All-rounder"),
-      cricketer("c"),
-    ];
-    expect(bowlingHint(squad, ["a", "b", "c"])).toBe(
-      "2 of your XI are Bowlers or All-rounders. You need at least 5 bowling options; the game checks this when you Lock.",
+  it("refuses a fifth Overseas Cricketer among the twelve", () => {
+    const xi = [...ELEVEN.slice(0, 7), "c12", "c13", "c14", "c15"];
+    const squad = [...SQUAD, { ...indian, id: "c16", country: "England" }];
+    expect(xiProblem(squad, { ...DONE, xi, impactPlayer: "c16" })).toBe(
+      "Your XI and Impact Player have 5 Overseas Cricketers, but at most 4 are allowed.",
     );
   });
 });

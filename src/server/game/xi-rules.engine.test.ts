@@ -39,46 +39,76 @@ function bowlingOf(id: string): number {
 
 /** A legal XI: five Bowlers, two Batters, one Wicketkeeper, one All-rounder and the rest from the Squad. */
 const XI = ["t1", "t2", "k1", "b1", "b2", "b3", "b4", "b5", "a1", "o1", "t3"];
+/** Two members of that XI who wear the armbands. */
+const BANDS = { captain: "t1", viceCaptain: "b1" };
 
 describe("which Playing XIs are legal", () => {
   it("accepts a legal XI with an Impact Player from the bench", () => {
-    expect(checkXi(SQUAD, XI, "b6", bowlingOf)).toBeNull();
+    expect(checkXi(SQUAD, { xi: XI, impactPlayer: "b6", ...BANDS }, bowlingOf)).toBeNull();
   });
 
   it("refuses someone who is not in the Squad, or the same Cricketer twice", () => {
-    expect(checkXi(SQUAD, [...XI.slice(0, 10), "ghost"], "b6", bowlingOf)).toBe("xi_not_in_squad");
-    expect(checkXi(SQUAD, [...XI.slice(0, 10), "t1"], "b6", bowlingOf)).toBe("xi_duplicate");
+    expect(
+      checkXi(
+        SQUAD,
+        { xi: [...XI.slice(0, 10), "ghost"], impactPlayer: "b6", ...BANDS },
+        bowlingOf,
+      ),
+    ).toBe("xi_not_in_squad");
+    expect(
+      checkXi(SQUAD, { xi: [...XI.slice(0, 10), "t1"], impactPlayer: "b6", ...BANDS }, bowlingOf),
+    ).toBe("xi_duplicate");
   });
 
   it("refuses an Impact Player who is in the XI or not in the Squad", () => {
-    expect(checkXi(SQUAD, XI, "t1", bowlingOf)).toBe("impact_invalid");
-    expect(checkXi(SQUAD, XI, "ghost", bowlingOf)).toBe("impact_invalid");
+    expect(checkXi(SQUAD, { xi: XI, impactPlayer: "t1", ...BANDS }, bowlingOf)).toBe(
+      "impact_invalid",
+    );
+    expect(checkXi(SQUAD, { xi: XI, impactPlayer: "ghost", ...BANDS }, bowlingOf)).toBe(
+      "impact_invalid",
+    );
   });
 
   it("refuses more than four Overseas Cricketers", () => {
     const squad = [...SQUAD, ...["o3", "o4", "o5"].map((id) => cricketer(id, "Batter", "England"))];
     const xi = ["o1", "o2", "o3", "o4", "o5", "b1", "b2", "b3", "b4", "b5", "k1"];
-    expect(checkXi(squad, xi, "b6", bowlingOf)).toBe("xi_overseas");
+    expect(checkXi(squad, { xi: xi, impactPlayer: "b6", ...BANDS }, bowlingOf)).toBe("xi_overseas");
+  });
+
+  it("counts the Impact Player towards the four Overseas", () => {
+    const squad = [...SQUAD, ...["o3", "o4", "o5"].map((id) => cricketer(id, "Batter", "England"))];
+    const xi = ["o1", "o2", "o3", "o4", "t1", "b1", "b2", "b3", "b4", "b5", "k1"];
+    expect(checkXi(squad, { xi, impactPlayer: "o5", ...BANDS }, bowlingOf)).toBe("xi_overseas");
+    expect(checkXi(squad, { xi, impactPlayer: "b6", ...BANDS }, bowlingOf)).toBeNull();
+  });
+
+  it("refuses a captain or vice captain outside the XI, or one Cricketer wearing both", () => {
+    const legal = { xi: XI, impactPlayer: "b6", ...BANDS };
+    expect(checkXi(SQUAD, { ...legal, captain: "b6" }, bowlingOf)).toBe("captain_invalid");
+    expect(checkXi(SQUAD, { ...legal, viceCaptain: "ghost" }, bowlingOf)).toBe("captain_invalid");
+    expect(checkXi(SQUAD, { ...legal, viceCaptain: "t1" }, bowlingOf)).toBe("captain_invalid");
   });
 
   it("refuses fewer than five bowling options", () => {
     const xi = ["t1", "t2", "t3", "k1", "k2", "o1", "o2", "b1", "b2", "b3", "b4"];
-    expect(checkXi(SQUAD, xi, "b6", bowlingOf)).toBe("xi_bowling_options");
+    expect(checkXi(SQUAD, { xi: xi, impactPlayer: "b6", ...BANDS }, bowlingOf)).toBe(
+      "xi_bowling_options",
+    );
   });
 
   it("refuses an Impact Player who could never swap in without breaking a rule", () => {
-    // Four Overseas Bowlers and one Indian Bowler are the only bowling options, and the XI already has four Overseas.
+    // Six Wicketkeepers cannot be replaced, and the other five are the only bowling options.
     const squad = [
-      cricketer("k1", "Wicketkeeper"),
-      ...["ob1", "ob2", "ob3", "ob4"].map((id) => cricketer(id, "Bowler", "England")),
-      cricketer("b1", "Bowler"),
-      ...["t1", "t2", "t3", "t4", "t5"].map((id) => cricketer(id, "Batter")),
-      cricketer("oi", "Batter", "England"),
+      ...["k1", "k2", "k3", "k4", "k5", "k6"].map((id) => cricketer(id, "Wicketkeeper")),
+      ...["b1", "b2", "b3", "b4", "b5"].map((id) => cricketer(id, "Bowler")),
+      cricketer("t1", "Batter"),
+      cricketer("b6", "Bowler"),
     ];
-    const xi = ["k1", "ob1", "ob2", "ob3", "ob4", "b1", "t1", "t2", "t3", "t4", "t5"];
-    expect(checkXi(squad, xi, "oi", bowlingOf)).toBe("impact_swap");
-    // An Indian Impact Player can take a Batter's place.
-    expect(checkXi([...squad, cricketer("t6", "Batter")], xi, "t6", bowlingOf)).toBeNull();
+    const xi = ["k1", "k2", "k3", "k4", "k5", "k6", "b1", "b2", "b3", "b4", "b5"];
+    const picks = { xi, captain: "k1", viceCaptain: "b1" };
+    expect(checkXi(squad, { ...picks, impactPlayer: "t1" }, bowlingOf)).toBe("impact_swap");
+    // An Impact Player who bowls can take a Bowler's place.
+    expect(checkXi(squad, { ...picks, impactPlayer: "b6" }, bowlingOf)).toBeNull();
   });
 });
 
@@ -92,8 +122,29 @@ describe("the automatic Playing XI", () => {
     expect(pick).not.toBeNull();
     if (!pick) return;
     expect(pick.xi).toHaveLength(11);
-    expect(checkXi(SQUAD, pick.xi, pick.impactPlayer ?? "", bowlingOf)).toBeNull();
+    expect(checkXi(SQUAD, pick, bowlingOf)).toBeNull();
     expect(pick.xi.slice(0, 3).every((id) => id.startsWith("t"))).toBe(true);
+  });
+
+  it("gives the armbands to the two strongest of the XI", () => {
+    const pick = autoPickXi(SQUAD, (id) => ({
+      batting: id === "t3" ? 95 : id === "t2" ? 90 : 30,
+      bowling: bowlingOf(id),
+    }));
+    expect([pick?.captain, pick?.viceCaptain]).toEqual(["t3", "t2"]);
+  });
+
+  it("keeps the Impact Player Indian when the XI already has four Overseas", () => {
+    const squad = [
+      ...SQUAD,
+      ...["o3", "o4", "o5", "o6"].map((id) => cricketer(id, "Batter", "England")),
+    ];
+    const pick = autoPickXi(squad, (id) => ({
+      batting: id.startsWith("o") ? 99 : 30,
+      bowling: bowlingOf(id),
+    }));
+    const twelve = [...(pick?.xi ?? []), pick?.impactPlayer ?? ""];
+    expect(twelve.filter((id) => id.startsWith("o"))).toHaveLength(4);
   });
 
   it("keeps to four Overseas even when the best Cricketers are all Overseas", () => {

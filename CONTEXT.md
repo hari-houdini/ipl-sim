@@ -55,7 +55,7 @@ Whether an Indian Cricketer has played for the national team. Uncapped Cricketer
 _Avoid_: Domestic, rookie
 
 **Overseas**:
-A Cricketer who is not Indian. A Squad holds four to six of them and a Playing XI at most four.
+A Cricketer who is not Indian. A Squad holds four to six of them; a Playing XI and its Impact Player hold at most four between them.
 _Avoid_: Foreign, international
 
 **Base Price**:
@@ -95,6 +95,10 @@ _Avoid_: Lineup, team sheet
 **Impact Player**:
 A substitute Cricketer named alongside the Playing XI who may replace a member of the XI during a Match.
 _Avoid_: Sub, twelfth man
+
+**Captain** and **Vice captain**:
+Two different members of a Playing XI. Their Award points count twice (Captain) and one and a half times (Vice captain). Match results and scorecards are not changed.
+_Avoid_: Skipper, armband (in text shown to players)
 
 **Match**:
 One simulated cricket game between two Franchises. Its ball-by-ball record is always kept, whatever the Participants get to see live.

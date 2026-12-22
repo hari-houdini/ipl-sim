@@ -13,6 +13,8 @@ const SIMPLE: AwardWeights = {
   wicket: 10,
   fieldingAction: 5,
   winningSideMultiplier: 1,
+  captainMultiplier: 2,
+  viceCaptainMultiplier: 1.5,
   stage: { league: 1, qualifier: 1, eliminator: 1, final: 1 },
   pricePerLakh: 0.05,
 };
@@ -119,6 +121,26 @@ describe("weights and stages", () => {
     // Home won (default log result), so X scored 6 x 1.5 x 2.
     expect(final.players.find((stats) => stats.playerId === "X")?.points).toBe(18);
     expect(final.players.find((stats) => stats.playerId === "Q1")?.points).toBe(20);
+  });
+
+  it("counts a captain's points twice and a vice captain's one and a half times", () => {
+    const [batterX, batterY, ...bowlers] = tiePlayers;
+    const awards = computeAwards(
+      tieSeason,
+      [{ ...batterX, armband: "captain" }, { ...batterY, armband: "viceCaptain" }, ...bowlers],
+      SIMPLE,
+    );
+    /**
+     * Reads a Cricketer's points.
+     *
+     * @param id - The Cricketer's id.
+     * @returns Their season points.
+     */
+    const pointsOf = (id: string) => awards.players.find((stats) => stats.playerId === id)?.points;
+    expect([pointsOf("X"), pointsOf("Y"), pointsOf("Q2")]).toEqual([12, 9, 10]);
+    expect(awards.mostValuable).toEqual({ playerId: "X", value: 12 });
+    // Runs are not doubled: the Orange Cap still counts what was scored.
+    expect(awards.orangeCap).toEqual({ playerId: "X", value: 6 });
   });
 
   it("uses the shared default weights when none are given", () => {

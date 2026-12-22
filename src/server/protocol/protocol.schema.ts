@@ -27,6 +27,14 @@ export const ParticipantId = z.string().min(1).max(32);
 /** A display name: 1 to 24 characters after trimming spaces. */
 const Name = z.string().trim().min(1).max(NAME_MAX);
 
+/** A Participant's choices for the Playing XI: eleven Cricketer ids in batting order, the Impact Player, and who is captain and vice captain. */
+export const XiPicks = z.object({
+  xi: z.array(z.string().min(1)).length(XI_SIZE),
+  impactPlayer: z.string().min(1),
+  captain: z.string().min(1),
+  viceCaptain: z.string().min(1),
+});
+
 /** Everything a person can ask the game to do. Each message has a `type` field that says which kind it is (a discriminated union), and the server checks the shape before acting. */
 export const Command = z.discriminatedUnion("type", [
   z.object({ type: z.literal("join"), name: Name }),
@@ -37,11 +45,7 @@ export const Command = z.discriminatedUnion("type", [
     lot: z.number().int().nonnegative(),
     amountLakh: z.number().int().positive(),
   }),
-  z.object({
-    type: z.literal("setXI"),
-    xi: z.array(z.string().min(1)).length(XI_SIZE),
-    impactPlayer: z.string().min(1),
-  }),
+  XiPicks.extend({ type: z.literal("setXI") }),
   z.object({ type: z.literal("voteSkip") }),
   z.object({ type: z.literal("advance") }),
   z.object({ type: z.literal("leave") }),
@@ -88,7 +92,7 @@ export const BidRefusal = z.enum([
   "squad_minimums",
 ]);
 
-/** The rules that can refuse a Playing XI: someone not in the Squad, the same Cricketer twice, too many Overseas, too few bowling options, an Impact Player who is not on the bench, or one who could never swap in without breaking a rule. */
+/** The rules that can refuse a Playing XI: someone not in the Squad, the same Cricketer twice, too many Overseas, too few bowling options, an Impact Player who is not on the bench, one who could never swap in without breaking a rule, or armbands not worn by two different members of the XI. */
 export const XiRefusal = z.enum([
   "xi_not_in_squad",
   "xi_duplicate",
@@ -96,14 +100,11 @@ export const XiRefusal = z.enum([
   "xi_bowling_options",
   "impact_invalid",
   "impact_swap",
+  "captain_invalid",
 ]);
 
-/** Your own Playing XI: the eleven Cricketer ids in batting order, the Impact Player, and whether it is Locked. Others only see that you have Locked. */
-export const YourXi = z.object({
-  xi: z.array(z.string().min(1)).length(11),
-  impactPlayer: z.string().min(1).nullable(),
-  locked: z.boolean(),
-});
+/** Your own Playing XI: your picks and whether they are Locked. Others only see that you have Locked. */
+export const YourXi = XiPicks.extend({ locked: z.boolean() });
 
 /** How a batter was dismissed, with the bowler's and fielder's names (null when no bowler or fielder was involved). */
 export const DismissalView = z.object({
@@ -560,6 +561,8 @@ export type SquadEntry = z.infer<typeof SquadEntry>;
 export type XiRefusal = z.infer<typeof XiRefusal>;
 /** Your own Playing XI, as a TypeScript type. */
 export type YourXi = z.infer<typeof YourXi>;
+/** A Participant's Playing XI choices, as a TypeScript type. */
+export type XiPicks = z.infer<typeof XiPicks>;
 /** One line of the League table, as a TypeScript type. */
 export type StandingRow = z.infer<typeof StandingRow>;
 /** One Cricketer Award, as a TypeScript type. */

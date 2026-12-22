@@ -30,6 +30,7 @@ import {
   type Resume,
   type Snapshot,
   type Timing,
+  type XiPicks,
   type YourXi,
 } from "../protocol/protocol.schema";
 import { HOME_COUNTRY } from "../protocol/squad-rules.const";
@@ -246,12 +247,12 @@ export class MockLobby implements LobbyAdapter {
    * Locks a Playing XI for a Participant and tells everyone that it is Locked (never what is in it).
    *
    * @param person - Whose XI.
-   * @param xi - The eleven Cricketer ids, in batting order.
-   * @param impactPlayer - The Impact Player's id.
+   * @param picks - The XI in batting order, the Impact Player and the armbands.
    * @param auto - True when the server picked it.
    */
-  private lockXiFor(person: Person, xi: string[], impactPlayer: string | null, auto: boolean) {
-    this.xis.set(person.id, { xi, impactPlayer, locked: true });
+  private lockXiFor(person: Person, picks: XiPicks, auto: boolean) {
+    const { xi, impactPlayer, captain, viceCaptain } = picks;
+    this.xis.set(person.id, { xi, impactPlayer, captain, viceCaptain, locked: true });
     person.xiLocked = true;
     this.emit({ type: "xiLocked", id: person.id, auto });
   }
@@ -265,14 +266,13 @@ export class MockLobby implements LobbyAdapter {
     const pastDeadline = this.deadlinePassed();
     for (const person of this.people) {
       if (person.xiLocked || !(person.isBot || pastDeadline)) continue;
-      const draft = this.xis.get(person.id);
-      const pick = draft
-        ? { xi: draft.xi, impactPlayer: draft.impactPlayer }
-        : autoPickXi(
-            person.squad.map((entry) => entry.cricketer),
-            hiddenRatingsOf,
-          );
-      if (pick) this.lockXiFor(person, pick.xi, pick.impactPlayer, true);
+      const pick =
+        this.xis.get(person.id) ??
+        autoPickXi(
+          person.squad.map((entry) => entry.cricketer),
+          hiddenRatingsOf,
+        );
+      if (pick) this.lockXiFor(person, pick, true);
     }
   }
 
@@ -293,7 +293,7 @@ export class MockLobby implements LobbyAdapter {
   private leagueEntries(): LeagueEntry[] {
     return this.people.flatMap((person) => {
       const pick = this.xis.get(person.id);
-      return person.franchise && pick?.impactPlayer
+      return person.franchise && pick
         ? [{ franchise: person.franchise, xi: pick.xi, impactPlayer: pick.impactPlayer }]
         : [];
     });
@@ -352,6 +352,7 @@ export class MockLobby implements LobbyAdapter {
       franchiseId,
       uncapped: !entry.cricketer.capped && entry.cricketer.country === HOME_COUNTRY,
       pricePaidLakh: entry.priceLakh,
+      armband: this.armbandOf(entry.cricketer.id),
     }));
     const matches = [
       ...(this.league?.seasonMatches() ?? []),
@@ -362,6 +363,18 @@ export class MockLobby implements LobbyAdapter {
       roster,
       this.eliminators?.champion() ?? "",
     );
+  }
+
+  /**
+   * Says which armband a Cricketer wears in the Playing XI that took them.
+   *
+   * @param id - The Cricketer's id.
+   * @returns "captain", "vice", or undefined for neither.
+   */
+  private armbandOf(id: string): "captain" | "vice" | undefined {
+    const picks = [...this.xis.values()];
+    if (picks.some((pick) => pick.captain === id)) return "captain";
+    return picks.some((pick) => pick.viceCaptain === id) ? "vice" : undefined;
   }
 
   /**
@@ -647,12 +660,11 @@ export class MockLobby implements LobbyAdapter {
         if (me.xiLocked) return { ok: false, error: "already_locked" };
         const refusal = checkXi(
           me.squad.map((entry) => entry.cricketer),
-          cmd.xi,
-          cmd.impactPlayer,
+          cmd,
           (id) => hiddenRatingsOf(id).bowling,
         );
         if (refusal) return { ok: false, error: refusal };
-        this.lockXiFor(me, cmd.xi, cmd.impactPlayer, false);
+        this.lockXiFor(me, cmd, false);
         return { ok: true, seq: this.seq };
       }
       case "unlock": {

@@ -1,0 +1,352 @@
+/* The Playing XI. Tokens come from global.css; the dock, dialog, tooltip and badges are the earlier Phases'. */
+.xi {
+  max-width: var(--app-width);
+  margin: 0 auto;
+  /* A tooltip waiting off the edge must not widen the page. */
+  overflow-x: clip;
+}
+.xi ol,
+.xi ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.xi fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+.xi section {
+  min-inline-size: 0;
+}
+.xi .glass-panel {
+  border-radius: 1.25rem;
+}
+.xi section > h3 {
+  font: 700 var(--text-base) var(--font-name);
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+  margin: var(--space-3) 0 var(--space-1);
+}
+html:has(.xi) {
+  scroll-padding-block-end: 8rem;
+}
+
+.xi-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid transparent;
+  border-block-end-color: var(--glass-panel-border);
+}
+.xi-who {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 7rem;
+  min-inline-size: 0;
+}
+.xi-name {
+  font: 600 var(--text-lg) / 1.15 var(--font-name);
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+.xi-pictures {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.xi-named {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.5rem;
+  min-block-size: 1.5rem;
+}
+.xi-pictures .squad-badge,
+.xi-pictures .squad-mark {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+.xi-pictures .squad-icon {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+.xi-flag {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.25);
+}
+.xi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
+.xi-action,
+.drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-inline-size: var(--target-size);
+  min-block-size: var(--target-size);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--glass-raised-border);
+  border-radius: var(--radius-pill);
+  background: rgb(0 0 0 / 0.25);
+  color: var(--color-text);
+  font: 700 var(--text-base) var(--font-name);
+  cursor: pointer;
+  transition:
+    transform var(--motion-fast) var(--motion-ease),
+    background-color var(--motion-base);
+}
+.xi-action[aria-pressed="true"] {
+  background: var(--ambient-gold);
+  border-color: var(--ambient-gold);
+  color: #000;
+}
+.xi-band-vice[aria-pressed="true"] {
+  background: var(--color-text);
+  border-color: var(--color-text);
+}
+.xi-impact[aria-pressed="true"] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  box-shadow: 0 6px 18px -6px var(--color-accent);
+}
+.xi [aria-disabled="true"]:is(.xi-action, .drag-handle) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.xi .tip-start .tip {
+  inset-inline: 0 auto;
+  translate: none;
+}
+.xi .tip-end .tip {
+  inset-inline: auto 0;
+  translate: none;
+}
+.xi .tip-wrap:not([data-dismissed]):focus-within .tip {
+  opacity: 1;
+  visibility: visible;
+}
+.xi .tip-wrap:has(.tip:is(:hover)),
+.xi .tip-wrap:hover,
+.xi .tip-wrap:focus-within {
+  z-index: 40;
+}
+.xi-row:is(:hover, :focus-within) {
+  position: relative;
+  z-index: 3;
+}
+
+.drag-handle {
+  touch-action: none;
+  cursor: grab;
+  padding-inline: var(--space-2);
+  font-variant-numeric: tabular-nums;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.drag-handle[aria-pressed="true"] {
+  border-color: var(--ambient-gold);
+  background: rgb(249 205 5 / 0.18);
+}
+.xi-row[data-held] {
+  z-index: 6 !important;
+  position: relative;
+  background: var(--color-surface-raised);
+  border-color: var(--ambient-gold);
+  border-radius: 1rem;
+  box-shadow: 0 16px 28px -14px #000;
+}
+.xi-row[data-over] {
+  border-color: var(--color-accent);
+  border-radius: 1rem;
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+.xi-row[data-impact] {
+  border-color: var(--color-accent);
+  border-radius: 1rem;
+}
+
+.impact-slot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--color-border);
+  border-radius: 1rem;
+}
+.impact-slot[data-filled] {
+  border: 1px solid var(--color-accent);
+  background: rgb(95 224 160 / 0.1);
+}
+.impact-mark {
+  display: grid;
+  place-items: center;
+  inline-size: var(--target-size);
+  block-size: var(--target-size);
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.impact-slot > .muted {
+  flex: 1 1 10rem;
+}
+
+.xi-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: 1rem;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.bench-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-block-end: var(--space-2) !important;
+}
+.bench-filter label {
+  display: inline-flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-block-size: var(--target-size);
+  min-inline-size: var(--target-size);
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.bench-filter input {
+  position: absolute;
+  opacity: 0;
+}
+.bench-filter label:has(:checked) {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.xi label:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.xi-key-title {
+  margin-block-start: var(--space-3) !important;
+}
+.xi-key {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-2);
+  list-style: none;
+  padding: 0;
+  font-size: var(--text-sm);
+}
+.xi-key li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.squad-dialog form {
+  margin: 0;
+}
+
+/* The order and the bench: two columns on wide screens. */
+.split {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+.split > .glass-panel {
+  margin: 0 !important;
+}
+@media (min-width: 62rem) {
+  .split {
+    grid-template-columns: 3fr 2fr;
+  }
+}
+
+/* Motion: rows rise in, controls give under the finger, the armband and bolt pop. Reorders use view transitions. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="paused"]) .xi :is(.xi-row, .impact-slot, .xi-empty) {
+    animation: xi-rise var(--motion-base) var(--motion-ease) backwards;
+  }
+  html:not([data-motion="paused"]) .xi .xi-row:nth-child(2n) {
+    animation-delay: 40ms;
+  }
+  html:not([data-motion="paused"]) .xi :is(.xi-action):not([aria-disabled]):active {
+    transform: scale(0.9);
+  }
+  html:not([data-motion="paused"]) .xi :is(.xi-action[aria-pressed="true"]) {
+    animation: xi-pop var(--motion-slow) var(--motion-ease);
+  }
+  html:not([data-motion="paused"]) .impact-slot[data-filled] .impact-mark {
+    animation: xi-pop var(--motion-slow) var(--motion-ease);
+  }
+}
+@keyframes xi-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+@keyframes xi-pop {
+  35% {
+    transform: scale(1.2) rotate(-8deg);
+  }
+}
+@media (forced-colors: active) {
+  .xi :is([aria-pressed="true"], label:has(:checked)) {
+    outline: 3px solid Highlight;
+  }
+  .xi .squad-icon {
+    stroke: CanvasText;
+  }
+}
+.xi .squad-dialog h2 {
+  margin: 0;
+}
+/* Phones: the number sits over the grip and the row tightens, so a name and its buttons share one line. */
+@media (max-width: 36rem) {
+  .xi .glass-panel {
+    padding: var(--space-3);
+  }
+  .xi .xi-row {
+    padding-inline: 0;
+    column-gap: var(--space-1);
+  }
+  .xi .drag-handle {
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    line-height: 1;
+  }
+  .xi .drag-handle .squad-icon {
+    block-size: 0.75rem;
+  }
+  .xi .xi-who {
+    flex-basis: 5.5rem;
+  }
+  .xi .xi-row[data-impact] {
+    padding-inline: var(--space-2);
+  }
+}

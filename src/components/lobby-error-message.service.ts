@@ -113,7 +113,7 @@ const MESSAGES: Record<ErrorCode, FriendlyMessage> = {
     action: "Choose eleven different Cricketers.",
   },
   xi_overseas: {
-    problem: "Your XI has more than four Overseas Cricketers.",
+    problem: "Your XI and Impact Player have more than four Overseas Cricketers between them.",
     action: "Swap an Overseas Cricketer for an Indian one.",
   },
   xi_bowling_options: {
@@ -125,9 +125,12 @@ const MESSAGES: Record<ErrorCode, FriendlyMessage> = {
     action: "Choose someone who is not in your XI.",
   },
   impact_swap: {
-    problem:
-      "That Impact Player could not replace anyone without breaking the Overseas or bowling limits.",
-    action: "Choose a different Impact Player, such as an Indian Cricketer.",
+    problem: "That Impact Player could not replace anyone and leave five bowling options.",
+    action: "Choose an Impact Player who can bowl.",
+  },
+  captain_invalid: {
+    problem: "The captain and vice captain must be two different members of your XI.",
+    action: "Choose them from your eleven.",
   },
   too_late: {
     problem: "The Deadline has passed, so Franchises are final.",

@@ -25,6 +25,16 @@ function squadOf(lobby: MockLobby, name: string) {
   return person.squad.map((entry) => entry.cricketer);
 }
 
+/**
+ * Names the first two of a list as captain and vice captain.
+ *
+ * @param ids - Cricketer ids.
+ * @returns The two armbands.
+ */
+function bandsOf(ids: readonly string[]) {
+  return { captain: ids[0] ?? "none", viceCaptain: ids[1] ?? "nobody" };
+}
+
 describe("the Playing XI Phase", () => {
   it("starts with a three-minute Deadline, Bots already Locked and humans not", () => {
     const { clock, lobby } = inPlayingXi();
@@ -44,14 +54,8 @@ describe("the Playing XI Phase", () => {
     const { lobby } = inPlayingXi();
     const pick = autoPickXi(squadOf(lobby, "Hari"), hiddenRatingsOf);
     if (!pick?.impactPlayer) throw new Error("no legal XI to lock");
-    expect(
-      lobby.send("a", { type: "setXI", xi: pick.xi, impactPlayer: pick.impactPlayer }).ok,
-    ).toBe(true);
-    expect(seen(lobby, "a").yourXi).toEqual({
-      xi: pick.xi,
-      impactPlayer: pick.impactPlayer,
-      locked: true,
-    });
+    expect(lobby.send("a", { type: "setXI", ...pick }).ok).toBe(true);
+    expect(seen(lobby, "a").yourXi).toEqual({ ...pick, locked: true });
     const others = seen(lobby, "b");
     expect(others.yourXi).toBeNull();
     expect(others.participants.find((person) => person.name === "Hari")?.xiLocked).toBe(true);
@@ -62,10 +66,8 @@ describe("the Playing XI Phase", () => {
     const { lobby } = inPlayingXi();
     const pick = autoPickXi(squadOf(lobby, "Hari"), hiddenRatingsOf);
     if (!pick?.impactPlayer) throw new Error("no legal XI to lock");
-    lobby.send("a", { type: "setXI", xi: pick.xi, impactPlayer: pick.impactPlayer });
-    expect(
-      lobby.send("a", { type: "setXI", xi: pick.xi, impactPlayer: pick.impactPlayer }),
-    ).toEqual({
+    lobby.send("a", { type: "setXI", ...pick });
+    expect(lobby.send("a", { type: "setXI", ...pick })).toEqual({
       ok: false,
       error: "already_locked",
     });
@@ -75,9 +77,7 @@ describe("the Playing XI Phase", () => {
       false,
     );
     const reordered = [...pick.xi].reverse();
-    expect(
-      lobby.send("a", { type: "setXI", xi: reordered, impactPlayer: pick.impactPlayer }).ok,
-    ).toBe(true);
+    expect(lobby.send("a", { type: "setXI", ...pick, xi: reordered }).ok).toBe(true);
     expect(seen(lobby, "a").yourXi?.xi).toEqual(reordered);
   });
 
@@ -86,18 +86,35 @@ describe("the Playing XI Phase", () => {
     const squad = squadOf(lobby, "Hari");
     const ids = squad.map((member) => member.id);
     expect(
-      lobby.send("a", { type: "setXI", xi: [...ids.slice(0, 10), "ghost"], impactPlayer: ids[11] }),
+      lobby.send("a", {
+        type: "setXI",
+        xi: [...ids.slice(0, 10), "ghost"],
+        impactPlayer: ids[11],
+        ...bandsOf(ids),
+      }),
     ).toEqual({
       ok: false,
       error: "xi_not_in_squad",
     });
     expect(
-      lobby.send("a", { type: "setXI", xi: [...ids.slice(0, 10), ids[0]], impactPlayer: ids[11] }),
+      lobby.send("a", {
+        type: "setXI",
+        xi: [...ids.slice(0, 10), ids[0]],
+        impactPlayer: ids[11],
+        ...bandsOf(ids),
+      }),
     ).toEqual({
       ok: false,
       error: "xi_duplicate",
     });
-    expect(lobby.send("a", { type: "setXI", xi: ids.slice(0, 11), impactPlayer: ids[0] })).toEqual({
+    expect(
+      lobby.send("a", {
+        type: "setXI",
+        xi: ids.slice(0, 11),
+        impactPlayer: ids[0],
+        ...bandsOf(ids),
+      }),
+    ).toEqual({
       ok: false,
       error: "impact_invalid",
     });
@@ -113,7 +130,7 @@ describe("the Playing XI Phase", () => {
     if (overseas.length >= 5) {
       const xi = [...overseas.slice(0, 5), ...indians].slice(0, 11);
       const impact = squad.map((member) => member.id).find((id) => !xi.includes(id)) ?? "";
-      expect(lobby.send("a", { type: "setXI", xi, impactPlayer: impact })).toEqual({
+      expect(lobby.send("a", { type: "setXI", xi, impactPlayer: impact, ...bandsOf(xi) })).toEqual({
         ok: false,
         error: "xi_overseas",
       });
@@ -124,11 +141,21 @@ describe("the Playing XI Phase", () => {
     if (nonBowlers.length >= 11) {
       const xi = nonBowlers.slice(0, 11);
       const impact = squad.map((member) => member.id).find((id) => !xi.includes(id)) ?? "";
-      expect(lobby.send("a", { type: "setXI", xi, impactPlayer: impact })).toEqual({
+      expect(lobby.send("a", { type: "setXI", xi, impactPlayer: impact, ...bandsOf(xi) })).toEqual({
         ok: false,
         error: "xi_bowling_options",
       });
     }
+  });
+
+  it("refuses an armband outside the XI, naming the rule", () => {
+    const { lobby } = inPlayingXi();
+    const pick = autoPickXi(squadOf(lobby, "Hari"), hiddenRatingsOf);
+    if (!pick) throw new Error("no legal XI to lock");
+    expect(lobby.send("a", { type: "setXI", ...pick, captain: pick.impactPlayer })).toEqual({
+      ok: false,
+      error: "captain_invalid",
+    });
   });
 
   it("refuses Unlock when nothing is Locked, and after the Deadline", () => {
@@ -162,6 +189,7 @@ describe("the Playing XI Phase", () => {
         type: "setXI",
         xi: mine?.xi ?? [],
         impactPlayer: mine?.impactPlayer ?? "x",
+        ...bandsOf(mine?.xi ?? []),
       }),
     ).toEqual({
       ok: false,
@@ -178,6 +206,8 @@ describe("the Playing XI Phase", () => {
         type: "setXI",
         xi: Array.from({ length: 11 }, (_, index) => `c${index}`),
         impactPlayer: "c11",
+        captain: "c0",
+        viceCaptain: "c1",
       }),
     ).toEqual({ ok: false, error: "wrong_phase" });
   });

@@ -11,7 +11,7 @@ import {
   RELAXED_MULTIPLIER,
 } from "../server/protocol/phase-flow.const";
 import { nextPhase } from "../server/protocol/phase-flow.service";
-import type { Command, Snapshot } from "../server/protocol/protocol.schema";
+import type { Command, Snapshot, XiPicks } from "../server/protocol/protocol.schema";
 import AdvanceControl from "./advance-control.component";
 import { advanceBlockReason, stageIsOver } from "./advance-rule.service";
 import Alert from "./alert.component";
@@ -288,7 +288,7 @@ export default function LobbyScreen({
             onLock={(franchise) => act({ type: "lock", franchise })}
             onUnlock={() => act({ type: "unlock" })}
             onBid={(lot, amountLakh) => act({ type: "bid", lot, amountLakh })}
-            onLockXi={(xi, impactPlayer) => act({ type: "setXI", xi, impactPlayer })}
+            onLockXi={(picks) => act({ type: "setXI", ...picks })}
             onVoteSkip={() => act({ type: "voteSkip" })}
             now={now}
             tickMs={clockTickMs}
@@ -300,7 +300,7 @@ export default function LobbyScreen({
         pulse={pulse}
         advance={advance}
         action={
-          picking ? (
+          picking || (snapshot.phase === "playing-xi" && me) ? (
             <span className="dock-slot" ref={setSlot} />
           ) : snapshot.phase === "auction" && me ? (
             <SquadRules squad={me.squad} auctionOver={snapshot.auction?.finished === true} />
@@ -452,8 +452,8 @@ interface StageSectionProps {
   onUnlock: () => void;
   /** Called with the Lot number and price when this person bids. */
   onBid: (lot: number, amountLakh: number) => void;
-  /** Called with the eleven ids in batting order and the Impact Player when this person Locks their Playing XI. */
-  onLockXi: (xi: string[], impactPlayer: string) => void;
+  /** Called with this person's picks when they Lock their Playing XI. */
+  onLockXi: (picks: XiPicks) => void;
   /** Called when this person votes to skip to the final League table. */
   onVoteSkip: () => void;
   /** Reads this device's clock in milliseconds (tests pass a controllable one). */
@@ -536,7 +536,7 @@ function StageSection({
       ) : null}
       {snapshot.phase === "playing-xi" && me ? (
         <PlayingXi
-          key={`${yourXi?.locked}-${yourXi?.xi.join(",")}-${yourXi?.impactPlayer}`}
+          slot={slot}
           squad={me.squad}
           yourXi={yourXi}
           deadlinePassed={remainingMs === 0}

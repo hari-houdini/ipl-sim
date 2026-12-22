@@ -178,6 +178,10 @@ export const AwardWeightsSchema = z.object({
   fieldingAction: z.number(),
   /** Multiplier on a player's points in a Match their side won (the match-winning contribution). */
   winningSideMultiplier: z.number(),
+  /** Multiplier on the captain's points. */
+  captainMultiplier: z.number(),
+  /** Multiplier on the vice captain's points. */
+  viceCaptainMultiplier: z.number(),
   /** Multiplier on a player's points by stage of the season. */
   stage: z.object({
     league: z.number(),
@@ -198,6 +202,8 @@ export const AwardPlayerSchema = z.object({
   uncapped: z.boolean(),
   /** What the Franchise paid at the Auction, in lakh of rupees. */
   pricePaidLakh: z.number(),
+  /** The armband they wore in their Playing XI, if any. */
+  armband: z.enum(["captain", "vice"]).optional(),
 });
 /** What the Awards need to know about one Cricketer. */
 export type AwardPlayer = z.infer<typeof AwardPlayerSchema>;

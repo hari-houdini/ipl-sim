@@ -77,6 +77,13 @@ export function computeAwards(
       },
     ]),
   );
+  const info = new Map(players.map((player) => [player.id, player]));
+  /** How much a Cricketer's armband multiplies their points. */
+  const armbandOf = (id: string) => {
+    const armband = info.get(id)?.armband;
+    if (!armband) return 1;
+    return armband === "captain" ? weights.captainMultiplier : weights.viceCaptainMultiplier;
+  };
   for (const match of matches) {
     const scorecard = deriveScorecard(match.log);
     for (const line of derivePlayerMatchStats(scorecard, match.log.result.winner, weights)) {
@@ -88,7 +95,7 @@ export function computeAwards(
       stats.runsConceded += line.runsConceded;
       stats.legalBallsBowled += line.legalBallsBowled;
       stats.fieldingActions += line.fieldingActions;
-      stats.points += line.points * weights.stage[match.stage];
+      stats.points += line.points * weights.stage[match.stage] * armbandOf(line.playerId);
     }
   }
   const all = [...totals.values()];
@@ -97,7 +104,6 @@ export function computeAwards(
     stats.economy = economyOf(stats.runsConceded, stats.legalBallsBowled);
   }
   const playedAny = matches.length > 0;
-  const info = new Map(players.map((player) => [player.id, player]));
   /** Points above what the Cricketer cost at the Auction. */
   const valueFor = (stats: PlayerSeasonStats): number =>
     stats.points - (info.get(stats.playerId)?.pricePaidLakh ?? 0) * weights.pricePerLakh;

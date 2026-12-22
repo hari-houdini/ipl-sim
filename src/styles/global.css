@@ -1,4 +1,5 @@
 @import "./auction.module.css";
+@import "./playing-xi.module.css";
 
 /* Turf: a dark, minimal, glass-surfaced pitch at night. Dark only (no light theme).
    Every colour pair is checked for WCAG 2.2 AA in tests. Fonts come from Astro's Fonts API (astro.config.mjs). */

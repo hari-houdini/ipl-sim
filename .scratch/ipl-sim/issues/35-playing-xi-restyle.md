@@ -18,11 +18,14 @@
 
 ## Acceptance criteria
 
-- [ ] The batting order is a numbered team sheet with the bench below; the existing tick, Move up, Move down and Impact Player interaction is kept, so no dragging is required
-- [ ] A sticky status strip says, for example, "Selected 9 of 11, Overseas 3 of 4, Impact Player not chosen" in a polite live region
-- [ ] The Lock button links the reason when it is unavailable; the Deadline countdown is shown
-- [ ] The Squad can be viewed in a drawer without losing the XI (modal is fine here)
-- [ ] Drag-to-reorder is not built
+The design was chosen from prototypes on 2026-12-22 and replaces the earlier criteria (status strip, drawer, no dragging).
+
+- [ ] Batting order and bench are two panels; + and − add and remove; Role, Overseas, Uncapped Indian and country are icons and flags with tooltips, and words for screen readers
+- [ ] The order changes by dragging, by pressing one number and then another, or with the arrow keys (so no dragging is required)
+- [ ] The Playing XI and Impact Player hold at most four Overseas between them, on the server and on screen
+- [ ] A captain (Award points ×2) and a vice captain (×1.5) are chosen and needed to Lock
+- [ ] The rules and Lock are in the game dock; blocked buttons stay, show not-allowed and say why; every empty list says why
+- [ ] All fifteen are on screen at once, so there is no separate Squad drawer
 - [ ] Aria snapshots for every state of this view are written first and committed, and styling alone never changes them
 - [ ] The view is reviewed at 360, 768, 1280, 1440 and 2560 pixels wide (screenshots are local only and gitignored)
 - [ ] The automated check reports no WCAG 2.2 AA failures; text meets contrast against the worst-case glass backdrop; focus is always visible and never covered by a sticky bar

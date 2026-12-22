@@ -308,7 +308,7 @@ describe("the Playing XI as it is Locked", () => {
   });
 
   it("marks your own XI as Unlocked but keeps what you had chosen", () => {
-    const mine = { xi: ["c1"], impactPlayer: "c2", locked: true };
+    const mine = { xi: ["c1"], impactPlayer: "c2", captain: "c1", viceCaptain: "c3", locked: true };
     const next = applyDeltas({ ...inXi, yourXi: mine }, [
       delta(3, { type: "xiUnlocked", id: "ann" }),
     ]);

@@ -689,28 +689,27 @@ describe("the Playing XI", () => {
     return (person?.squad ?? []).map((entry) => entry.cricketer);
   }
 
-  it("shows the picker with a Deadline countdown and Squad of fifteen", async () => {
+  it("shows the picker with a Deadline countdown, the rules in the dock and a bench of fifteen", async () => {
     inPlayingXi("ann");
     expect(await screen.findByRole("heading", { name: "Playing XI" })).toBeTruthy();
     expect(screen.getByText(/Time left in Playing XI/)).toBeTruthy();
-    expect(screen.getByText(/0 of 11 chosen/)).toBeTruthy();
-    expect(screen.getAllByRole("checkbox")).toHaveLength(15);
+    expect(screen.getByRole("button", { name: "Playing XI rules, 0 of 11 players" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Add to XI: / })).toHaveLength(15);
   });
 
   it("Locks a legal XI from the screen, and everyone else sees only that it is Locked", async () => {
     const { hub } = inPlayingXi("ann");
-    await screen.findByText(/0 of 11 chosen/);
+    await screen.findByRole("button", { name: "Lock Playing XI" });
     const squad = squadOf(hub, "Ann");
     const pick = autoPickXi(squad, hiddenRatingsOf);
-    if (!pick?.impactPlayer) throw new Error("no legal XI");
+    if (!pick) throw new Error("no legal XI");
     const nameOf = (id: string) => squad.find((member) => member.id === id)?.name ?? id;
-    for (const id of pick.xi) {
-      fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(`^${nameOf(id)}\\b`) }));
-    }
-    fireEvent.click(
-      screen.getByRole("radio", { name: new RegExp(`^${nameOf(pick.impactPlayer)}\\b`) }),
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Lock Playing XI" }));
+    const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    for (const id of pick.xi) press(`Add to XI: ${nameOf(id)}`);
+    press(`Impact Player: ${nameOf(pick.impactPlayer)}`);
+    press(`C, Captain 2×: ${nameOf(pick.captain)}`);
+    press(`VC, Vice captain 1.5×: ${nameOf(pick.viceCaptain)}`);
+    press("Lock Playing XI");
     expect(await screen.findByRole("button", { name: "Unlock Playing XI" })).toBeTruthy();
     const host = hub.connect("ABC234", "host");
     expect(
@@ -722,17 +721,17 @@ describe("the Playing XI", () => {
 
   it("can be Unlocked and Locked again", async () => {
     const { hub } = inPlayingXi("ann");
-    await screen.findByText(/0 of 11 chosen/);
+    await screen.findByRole("button", { name: "Lock Playing XI" });
     const pick = autoPickXi(squadOf(hub, "Ann"), hiddenRatingsOf);
-    if (!pick?.impactPlayer) throw new Error("no legal XI");
-    hub.send("ABC234", "ann", { type: "setXI", xi: pick.xi, impactPlayer: pick.impactPlayer });
+    if (!pick) throw new Error("no legal XI");
+    hub.send("ABC234", "ann", { type: "setXI", ...pick });
     fireEvent.click(await screen.findByRole("button", { name: "Unlock Playing XI" }));
     expect(await screen.findByRole("button", { name: "Lock Playing XI" })).toBeTruthy();
   });
 
   it("picks an XI for anyone who misses the Deadline, tells them, and waits for the Admin", async () => {
     const { hub, clock } = inPlayingXi("ann");
-    await screen.findByText(/0 of 11 chosen/);
+    await screen.findByRole("button", { name: "Lock Playing XI" });
     for (let step = 0; step < 40; step += 1) {
       clock.advance(5000);
       hub.connect("ABC234", "host");
@@ -743,7 +742,7 @@ describe("the Playing XI", () => {
     await waitFor(() =>
       expect(document.body.textContent).toMatch(/Playing XIs? (was|were) picked automatically/),
     );
-    expect(screen.getByRole("list", { name: "Batting order" }).children).toHaveLength(11);
+    expect(screen.getAllByRole("button", { name: /^Remove / })).toHaveLength(11);
   });
 });
 

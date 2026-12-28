@@ -36,7 +36,7 @@
     "@types/react-dom": "19.3.0",
     "@vitest/coverage-v8": "5.1.2",
     "axe-core": "4.14.1",
-    "browserslist": "4.29.6",
+    "browserslist": "4.30.0",
     "cf": "1.1.0",
     "jsdom": "31.3.0",
     "lightningcss": "1.33.0",
